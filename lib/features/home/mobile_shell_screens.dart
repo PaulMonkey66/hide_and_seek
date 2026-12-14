@@ -1,0 +1,548 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../../app/design_tokens.dart';
+import '../../app/theme.dart';
+import '../../core/widgets/jetlag_hud/hide_seek_wordmark.dart';
+import '../../core/widgets/jetlag_hud/placeholder_card.dart';
+import '../../core/widgets/jetlag_hud/version_badge.dart';
+
+/// Mobile 5-tab navigation shell (Home/Lobby, Live Map, Questions, Deck, History).
+class MobileAppShell extends StatelessWidget {
+  const MobileAppShell({super.key, required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  static const _tabTitles = [
+    'LOBBY & SETUP',
+    'LIVE MAP',
+    'QUESTION MENU',
+    'HIDER DECK',
+    'SAVED GAMES',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final idx = navigationShell.currentIndex;
+    return Scaffold(
+      appBar: AppBar(
+        title: const HideSeekWordmark(fontSize: 18, showSubtitle: true),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: JetLagColors.cardPureWhite.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                ),
+                child: Text(
+                  _tabTitles[idx],
+                  style: GoogleFonts.montserrat(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                    color: JetLagColors.cardPureWhite,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: navigationShell,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: idx,
+        onDestinationSelected: (targetIndex) {
+          navigationShell.goBranch(
+            targetIndex,
+            initialLocation: targetIndex == idx,
+          );
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.map_outlined),
+            selectedIcon: Icon(Icons.map),
+            label: 'Live Map',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.grid_view_outlined),
+            selectedIcon: Icon(Icons.grid_view_rounded),
+            label: 'Questions',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.style_outlined),
+            selectedIcon: Icon(Icons.style),
+            label: 'Deck',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.history_outlined),
+            selectedIcon: Icon(Icons.history),
+            label: 'History',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tab 1: Home / Lobby placeholder (Auth + Lobby arrive in Steps 2 & 10).
+class MobileHomePlaceholderView extends StatelessWidget {
+  const MobileHomePlaceholderView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // Mock Auth Banner (Step 1 placeholder per plan)
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: JetLagColors.midnightNavy,
+            borderRadius: BorderRadius.circular(JetLagRadii.hudCardRadius),
+          ),
+          child: Row(
+            children: [
+              const CircleAvatar(
+                backgroundColor: JetLagColors.warmMarigold,
+                foregroundColor: JetLagColors.midnightNavy,
+                child: Icon(Icons.person),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'SIGNED IN AS DEV PLAYER',
+                      style: GoogleFonts.montserrat(
+                        color: JetLagColors.cardPureWhite,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Mock Session — Apple & Google Sign-In wired in Step 2',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: JetLagColors.cardPureWhite.withValues(
+                          alpha: 0.78,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        const StepPlaceholderCard(
+          title: 'Create / Join Game Room',
+          description:
+              'Transit-only Lower Mainland lobby (1 Hider vs. 1–3 Seekers) with 6-character room codes, Metric defaults, and Option A Auto-Send policy.',
+          stepBadge: 'Coming in Step 10',
+          accentColor: JetLagColors.signalRed,
+          icon: Icons.groups_2_outlined,
+        ),
+        const StepPlaceholderCard(
+          title: 'Rules, 80 Questions & 180 Cards Reference',
+          description:
+              'Offline Base Game + Expansion Pack Vol. 1 browser and customizable Card Packs.',
+          stepBadge: 'Coming in Step 3–4',
+          accentColor: JetLagColors.expansionPurple,
+          icon: Icons.menu_book_outlined,
+        ),
+        const StepPlaceholderCard(
+          title: 'Metro Vancouver Area Packs',
+          description:
+              'Pick curated municipality packs (North Shore, Vancouver, Full Region) authored in Web Curator Studio.',
+          stepBadge: 'Coming in Step 8',
+          accentColor: JetLagColors.measuringGreen,
+          icon: Icons.public_outlined,
+        ),
+        const SizedBox(height: 12),
+        const Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'JET LAG: HIDE + SEEK',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.0,
+                color: JetLagColors.midnightNavy,
+              ),
+            ),
+            VersionBadge(),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Tab 2: Live Map placeholder styled with Maps.png cartographic palette.
+class MobileMapPlaceholderView extends StatelessWidget {
+  const MobileMapPlaceholderView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const JetLagBannerHeader(
+          title: 'Metro Vancouver Transit Grid',
+          subtitle: '49.2827° N, 123.1207° W • Street View Disabled',
+          color: JetLagColors.midnightNavy,
+        ),
+        Expanded(
+          child: Container(
+            width: double.infinity,
+            margin: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: JetLagColors.mapWater,
+              borderRadius: BorderRadius.circular(JetLagRadii.hudCardRadius),
+              border: Border.all(
+                color: JetLagColors.midnightNavy.withValues(alpha: 0.2),
+              ),
+            ),
+            child: Stack(
+              children: [
+                Center(
+                  child: Container(
+                    margin: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: JetLagColors.mapActiveLand,
+                      borderRadius: BorderRadius.circular(
+                        JetLagRadii.hudCardRadius,
+                      ),
+                      border: Border.all(color: JetLagColors.mapRoadTan),
+                      boxShadow: [
+                        BoxShadow(
+                          color: JetLagColors.midnightNavy.withValues(
+                            alpha: 0.12,
+                          ),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.map_outlined,
+                          size: 40,
+                          color: JetLagColors.stationPillNavy,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Google Map Placeholder — Step 5',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.montserrat(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: JetLagColors.midnightNavy,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Uncluttered cartographic style, TransLink live future departures (Step 9), background GPS pins (Step 12), and hatched Fog-of-War cutdowns (Step 16).',
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: JetLagColors.curseFloatingPurple.withValues(
+                        alpha: 0.9,
+                      ),
+                      borderRadius: BorderRadius.circular(
+                        JetLagRadii.cursePillRadius,
+                      ),
+                    ),
+                    child: Text(
+                      'ETA TOGGLE: OFF (STEP 9)',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: JetLagColors.cardPureWhite,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Tab 3: Questions placeholder modeled after Question Overview.png.
+class MobileQuestionsPlaceholderView extends StatelessWidget {
+  const MobileQuestionsPlaceholderView({super.key});
+
+  static const _categories = [
+    ('MATCHING', 'DRAW 3, PICK 1', JetLagColors.matchingNavy, Icons.compare),
+    (
+      'MEASURING',
+      'DRAW 3, PICK 1',
+      JetLagColors.measuringGreen,
+      Icons.straighten,
+    ),
+    (
+      'THERMOMETER',
+      'DRAW 2, PICK 1',
+      JetLagColors.thermometerYellow,
+      Icons.thermostat,
+    ),
+    ('RADAR', 'DRAW 2, PICK 1', JetLagColors.radarOrange, Icons.radar),
+    ('TENTACLES', 'DRAW 4, PICK 2', JetLagColors.tentaclesPurple, Icons.hub),
+    ('PHOTOS', 'DRAW 1', JetLagColors.photosSkyBlue, Icons.photo_camera),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const JetLagBannerHeader(
+          title: 'QUESTION MENU',
+          subtitle: 'All 80 questions & Option A Auto-Send arrive in Steps 3 & 14',
+          color: JetLagColors.menuBannerRed,
+        ),
+        Expanded(
+          child: GridView.builder(
+            padding: const EdgeInsets.all(16),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 1.35,
+            ),
+            itemCount: _categories.length,
+            itemBuilder: (context, index) {
+              final (name, cost, color, icon) = _categories[index];
+              return Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: JetLagColors.cardPureWhite,
+                  borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                  border: Border(top: BorderSide(color: color, width: 5)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: color,
+                            borderRadius: BorderRadius.circular(
+                              JetLagRadii.tileRadius,
+                            ),
+                          ),
+                          child: Icon(
+                            icon,
+                            color: JetLagColors.cardPureWhite,
+                            size: 18,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            name,
+                            style: GoogleFonts.montserrat(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: JetLagColors.midnightNavy,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    Text(
+                      cost,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: JetLagColors.midnightNavy.withValues(alpha: 0.7),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Coming in Step 14',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Tab 4: Hider Deck placeholder modeled after Hand.png 6-slot slate tray.
+class MobileDeckPlaceholderView extends StatelessWidget {
+  const MobileDeckPlaceholderView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const JetLagBannerHeader(
+          title: 'HIDER HAND & CURSES',
+          subtitle: '180-Card Deck & 74-Curse Engine arrive in Steps 17–18',
+          color: JetLagColors.expansionPurple,
+        ),
+        Expanded(
+          child: Container(
+            width: double.infinity,
+            color: JetLagColors.handMatSlate,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '6-SLOT HAND TRAY PREVIEW (STEP 17)',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                    color: JetLagColors.cardPureWhite,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: GridView.builder(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                          childAspectRatio: 0.72,
+                        ),
+                    itemCount: 6,
+                    itemBuilder: (context, index) {
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: JetLagColors.emptyHandSlot,
+                          borderRadius: BorderRadius.circular(
+                            JetLagRadii.cardRadius,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            'SLOT ${index + 1}',
+                            style: GoogleFonts.montserrat(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: JetLagColors.cardPureWhite.withValues(
+                                alpha: 0.65,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Tab 5: History & Broadcast HUD preview (Timers and Curses.png + Step 20).
+class MobileHistoryPlaceholderView extends StatelessWidget {
+  const MobileHistoryPlaceholderView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: JetLagColors.hudOffWhite,
+            borderRadius: BorderRadius.circular(JetLagRadii.hudCardRadius),
+            border: const Border(
+              right: BorderSide(color: JetLagColors.midnightNavy, width: 6),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: JetLagColors.rankGold,
+                  borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                ),
+                child: Text(
+                  '1st',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: JetLagColors.cardPureWhite,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '00:00:00',
+                    style: JetLagTheme.tabularClockStyle.copyWith(fontSize: 28),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              const VersionBadge(compact: true),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        const StepPlaceholderCard(
+          title: 'Saved Games, Breadcrumb Replay & Stats',
+          description:
+              'Revisit any completed Metro Vancouver match, scrub through GPS trails & Fog-of-War cuts, view MVP questions, and launch rematches.',
+          stepBadge: 'Coming in Step 20',
+          accentColor: JetLagColors.midnightNavy,
+          icon: Icons.analytics_outlined,
+        ),
+      ],
+    );
+  }
+}
