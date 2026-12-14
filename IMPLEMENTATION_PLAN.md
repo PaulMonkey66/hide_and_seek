@@ -82,13 +82,13 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 
 | Key | Current Value | Updated At Step |
 | :--- | :--- | :--- |
-| **GitHub Repository URL** | *Local git initialized; waiting on user's GitHub remote URL* | Step 1 |
+| **GitHub Repository URL** | `https://github.com/PaulMonkey66/hide_and_seek` | Step 1 |
 | **iOS Bundle ID / Android App ID** | `com.paulmonkey.hideandseek` (Apple Team ID: `PGGZ473ZY3`) | Step 1 |
 | **Firebase Project ID (Blaze)** | *TBD during Step 2* | Step 2 |
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | *TBD during Step 8* | Step 8 |
 | **Saved Dev Card Pack IDs** | *TBD during Step 4* | Step 4 |
-| **Last Completed Step & Commit** | `Step 1 (v0.1.0+1)` — Local commit ready to push once GitHub remote is added | Step 1 |
+| **Last Completed Step & Commit** | `Step 1 (v0.1.0+1)` — Pushed to `origin/main` (code commit `2d74fca`) | Step 1 |
 | **Known Device / Env Notes** | Pixel 9 Pro XL (`4A181FDAS002ED`, Android 17) verified via `flutter install --debug`; `flutter analyze` & `flutter test` clean | Step 1 |
 
 ---

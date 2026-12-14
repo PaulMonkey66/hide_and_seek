@@ -14,8 +14,8 @@
 | **Next Step to Build** | **Step 2:** Firebase Setup, Local Emulators & Required Sign-In |
 | **Last Installed on Pixel 9 Pro XL** | `v0.1.0+1` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Not yet built (first checkpoint at Step 2) |
-| **Last GitHub Commit** | Local `main` initialized & committed (pending `origin` remote URL from user) |
-| **Open Blockers / Pending User Inputs** | GitHub repo URL (to push Step 1 backup) + Step 2 Firebase / Apple Sign-In / Codemagic inputs |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 1 code @ `2d74fca`) |
+| **Open Blockers / Pending User Inputs** | Step 2 Firebase Project ID (Blaze), Auth providers (Google + Apple), and Codemagic timing |
 
 ---
 
@@ -85,7 +85,7 @@ Every single code change (whether a full step or a small bugfix) **must** follow
   * Automated: `flutter analyze` passed (0 issues); `flutter test` passed (4/4 tests, including Pixel-sized `412×915` viewport overflow verification); `flutter build web` succeeded (`build/web`).
   * Pixel 9 Pro XL (`4A181FDAS002ED`): Built debug APK, installed `v0.1.0+1` via USB, and launched `com.paulmonkey.hideandseek`.
   * iPhone 17 Pro (TestFlight): Deferred to Step 2 per user instruction.
-* **GitHub Backup:** Local `main` committed (awaiting user's GitHub remote URL to push `origin`).
+* **GitHub Backup:** `main` @ `2d74fca` (pushed to `https://github.com/PaulMonkey66/hide_and_seek`)
 * **Next Up / Notes for Next Session:** Attach GitHub remote URL and push Step 1; then collect Step 2 User Inputs (Firebase Project ID, Android SHA-1/SHA-256, Apple Sign-In key/Services ID, Codemagic App Store Connect API key).
 
 ### v0.0.0+0 — 2026-12-14 — Planning, Game Reference & Visual System Complete
