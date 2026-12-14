@@ -32,4 +32,24 @@ abstract final class PlatformGuards {
     }
     return null;
   }
+
+  /// Combines mandatory authentication gating with Web vs. Mobile platform guards.
+  static String? redirectForAuthAndPlatform({
+    required String location,
+    required bool isAuthenticated,
+    required bool isAuthLoading,
+    bool? overrideIsWeb,
+  }) {
+    final isWeb = isWebCurator(overrideIsWeb: overrideIsWeb);
+
+    if (isAuthLoading || !isAuthenticated) {
+      return location == '/auth' ? null : '/auth';
+    }
+
+    if (location == '/auth') {
+      return isWeb ? '/curator/areas' : '/play/home';
+    }
+
+    return redirectForLocation(location, overrideIsWeb: isWeb);
+  }
 }

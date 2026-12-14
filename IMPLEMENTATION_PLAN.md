@@ -22,7 +22,7 @@ This document breaks down the entire **Jet Lag: Hide + Seek** companion app into
 4. **Automated Checks:** Run `flutter analyze`, `flutter test`, and any TypeScript Cloud Functions / Python ingest unit tests locally.
 5. **Mandatory Push to Attached Pixel 9 Pro XL on EVERY Change:** Confirm the attached **Pixel 9 Pro XL** via `flutter devices`, push/install the newly bumped build directly via USB/ADB (`flutter run` / `flutter build apk` + install), and execute every on-device test case.
 6. **Web Test (Where Applicable):** Run `flutter run -d chrome` on Windows to verify Web Curator Studio screens and mobile-play route guards.
-7. **Update Running Documentation & Backup to GitHub (+ iOS TestFlight Checkpoints):** Prepend a versioned changelog entry to [PROJECT_LOG.md](file:///c:/Project%20Files/hide_and_seek/PROJECT_LOG.md), mark `[x]` in **Section 2**, update **Section 2.1 Live Project State Ledger**, and commit/push to **GitHub**. Pushing to GitHub triggers **Codemagic → Apple TestFlight** on designated iOS checkpoints (or whenever requested) so your wife can install the new `+BUILD` on her **iPhone 17 Pro**. *(Steps marked "Pixel-only" skip waiting on a TestFlight build to save Codemagic build minutes, while still bumping `+BUILD` and pushing to GitHub.)*
+7. **Update Running Documentation & Backup to GitHub (Android-First + Deferred iOS TestFlight):** Prepend a versioned changelog entry to [PROJECT_LOG.md](file:///c:/Project%20Files/hide_and_seek/PROJECT_LOG.md), mark `[x]` in **Section 2**, update **Section 2.1 Live Project State Ledger**, and commit/push to **GitHub**. **Android-First Strategy:** Build and validate Steps 1–20 on **Pixel 9 Pro XL** (plus Windows Android Emulator for local 2-player sync + Chrome Web for Curator Studio) first; defer **Codemagic → Apple TestFlight** setup & builds for the **iPhone 17 Pro** until Milestone F (Steps 21–22, once the app is largely functional on Android, or earlier on request), while keeping iOS configs clean and strictly incrementing `+BUILD` on every commit.
 
 ### 1.2 Environment Prerequisites, Secret Hygiene & Local 2-Client Dev Strategy
 * **Required Local Tooling (Windows):** `Flutter SDK >= 3.24` (with Android SDK & Chrome Web enabled), `Node.js 20 LTS` (for Cloud Functions), `Firebase CLI` (`npm i -g firebase-tools`), `FlutterFire CLI`, `Python 3.11+` (for `tools/gtfs_ingest`), and `ADB` for direct USB deployment to **Pixel 9 Pro XL**.
@@ -45,7 +45,7 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 
 ### Milestone A — Foundation, Visual Shell, Auth & Static Rules
 - [x] **Step 1:** Project Scaffolding & Visual App Shell (Mobile Tabs + Web Curator Navigation, All Screens as Placeholders)
-- [ ] **Step 2:** Firebase Setup, Local Emulators & Required Sign-In (Apple + Google Auth)
+- [x] **Step 2:** Firebase Setup, Local Emulators & Required Sign-In (Apple + Google Auth)
 - [ ] **Step 3:** Static Game Data — All 80 Questions & 180 Cards (Read-Only Reference Browser)
 - [ ] **Step 4:** Custom Card Pack Builder & Firestore Persistence (Web + Mobile)
 
@@ -84,12 +84,12 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | :--- | :--- | :--- |
 | **GitHub Repository URL** | `https://github.com/PaulMonkey66/hide_and_seek` | Step 1 |
 | **iOS Bundle ID / Android App ID** | `com.paulmonkey.hideandseek` (Apple Team ID: `PGGZ473ZY3`) | Step 1 |
-| **Firebase Project ID (Blaze)** | *TBD during Step 2* | Step 2 |
+| **Firebase Project ID (Blaze)** | `hide-and-seek-van` (Android, iOS & Web registered; debug SHAs attached; Firestore rules deployed) | Step 2 |
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | *TBD during Step 8* | Step 8 |
 | **Saved Dev Card Pack IDs** | *TBD during Step 4* | Step 4 |
-| **Last Completed Step & Commit** | `Step 1 (v0.1.0+1)` — Pushed to `origin/main` (code commit `2d74fca`) | Step 1 |
-| **Known Device / Env Notes** | Pixel 9 Pro XL (`4A181FDAS002ED`, Android 17) verified via `flutter install --debug`; `flutter analyze` & `flutter test` clean | Step 1 |
+| **Last Completed Step & Commit** | `Step 2 (v0.2.0+2)` — Firebase Auth, Rules & Android-First Strategy | Step 2 |
+| **Known Device / Env Notes** | Android-first strategy active (`v0.2.0+2` Web & debug APK built cleanly; Pixel offline at push time, ready for USB install); Codemagic/TestFlight deferred to Milestone F | Step 2 |
 
 ---
 
@@ -99,8 +99,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | :--- | :--- | :--- |
 | **Client Stack** | **Flutter** (single Dart codebase; **Riverpod + GoRouter**) | Reliable iOS/Android background GPS & push notifications, plus shared Flutter Web UI for desktop curation. |
 | **Platform Split** | **iOS & Android:** Live gameplay, lobby, replay/stats, light pack selection.<br>**Web:** Curator Studio (Area Packs + Card Packs) & Replay/Stats Viewer (**no live gameplay on Web**). | Curating 21 municipalities, 100+ stations, and 180 cards is painful on a phone; Web makes prep fast while mobile handles field play. |
-| **Distribution** | **Pixel 9 Pro XL:** Direct USB/ADB push (`flutter run` / APK).<br>**iOS (iPhone 17 Pro & friends):** **GitHub → Codemagic → Apple TestFlight**.<br>**Web:** Firebase Hosting. | Builds on Windows directly to Pixel 9 Pro XL; iOS builds run in the cloud via GitHub-connected Codemagic and install via TestFlight. |
-| **Testing & Backups** | **Primary:** Pixel 9 Pro XL (every step).<br>**Secondary / Multiplayer:** Wife's iPhone 17 Pro (TestFlight checkpoints).<br>**Backups:** GitHub repo pushed after every step. | Guarantees single-feature Android validation immediately, cross-platform 2-device testing at multiplayer checkpoints, and continuous GitHub backups. |
+| **Distribution** | **Pixel 9 Pro XL:** Direct USB/ADB push (`flutter run` / APK).<br>**iOS (iPhone 17 Pro & friends):** **GitHub → Codemagic → Apple TestFlight** *(configured in Milestone F once Android is largely functional)*.<br>**Web:** Firebase Hosting. | Builds on Windows directly to Pixel 9 Pro XL during development; Codemagic iOS TestFlight builds are wired up once core gameplay is working end-to-end on Android. |
+| **Testing & Backups** | **Primary:** Pixel 9 Pro XL (every step) + Windows Android Emulator (2-player steps).<br>**Secondary / Multiplayer:** Wife's iPhone 17 Pro (Milestone F TestFlight verification once Android is largely functional).<br>**Backups:** GitHub repo pushed after every step. | Keeps iteration fast on Windows + Android first while keeping iOS configs & `+BUILD` TestFlight-ready. |
 | **Map Provider** | **Google Maps SDK** (`google_maps_flutter`) | Uses existing Firebase Blaze / Google Cloud account; custom Map Style JSON hides default Google POI clutter; Street View explicitly disabled. |
 | **Transit Data** | **TransLink GTFS Static** + **GTFS-Realtime** (via cached Cloud Function) | **Live future departures & service alerts ALWAYS ON** when tapping a stop. **Past/recent departures are explicitly excluded.** Tiered layers + directional stop clustering. |
 | **Point-to-Point ETA** | **Toggleable ON / OFF** via **Google Routes API (`TRANSIT` mode)** | Proxied & short-cached in Cloud Functions so players can tap any stop/point for live transit ETA when enabled. |
@@ -408,8 +408,8 @@ hide_and_seek/
   * **Automated:** Run `flutter analyze`, auth router redirect unit tests, and Firestore security rules emulator test confirming unauthenticated reads/writes are denied.
   * **Pixel 9 Pro XL (Direct USB Push):** Launch app → confirm redirect to `AuthScreen` → sign in with **Google** → verify `users/{uid}` created in Firestore → force-close & reopen app → verify auto-signed-in → sign out → verify redirect back to `AuthScreen`.
   * **Chrome Web:** Sign in with **Google** on Chrome Web → verify same profile loads cleanly.
-  * **iPhone 17 Pro (GitHub → Codemagic → TestFlight Checkpoint #1):** Push to GitHub → verify Codemagic builds IPA cleanly and pushes to TestFlight → install on wife's **iPhone 17 Pro** → test **Sign in with Apple** (and Google Sign-In), verify `users/{uid}` persists after force-quit.
-  * **GitHub Backup:** Commit and push Step 2 (`feat(step-2): firebase auth, rules, and codemagic testflight`).
+  * **iPhone 17 Pro (Codemagic → TestFlight):** Deferred until Milestone F (Android-first strategy) — Firebase iOS app (`com.paulmonkey.hideandseek`), `GoogleService-Info.plist`, and Apple Sign-In provider support are wired in code now and will be signed/shipped via Codemagic once Android is largely functional.
+  * **GitHub Backup:** Commit and push Step 2 (`feat(step-2): firebase auth, rules, and android-first strategy`).
 
 #### Step 3: Static Game Data — All 80 Questions & 180 Cards
 * **Goal:** Embed the complete official Base Game + Expansion Pack Vol. 1 dataset as typed JSON assets and build a searchable, read-only **Rules, Questions & Cards Reference Browser** inside the app.

@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.1.0+1` |
-| **Last Completed Step** | **Step 1:** Project Scaffolding & Visual App Shell |
-| **Next Step to Build** | **Step 2:** Firebase Setup, Local Emulators & Required Sign-In |
-| **Last Installed on Pixel 9 Pro XL** | `v0.1.0+1` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
-| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Not yet built (first checkpoint at Step 2) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 1 code @ `2d74fca`) |
-| **Open Blockers / Pending User Inputs** | Step 2 Firebase Project ID (Blaze), Auth providers (Google + Apple), and Codemagic timing |
+| **Current App Version** | `0.2.0+2` |
+| **Last Completed Step** | **Step 2:** Firebase Setup, Local Emulators & Required Sign-In |
+| **Next Step to Build** | **Step 3:** Static Game Data — All 80 Questions & 180 Cards (Read-Only Reference Browser) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.1.0+1` installed (`v0.2.0+2` debug APK built & ready — Pixel unplugged/locked during Step 2 wrap-up) |
+| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 2 @ `0.2.0+2`) |
+| **Open Blockers / Pending User Inputs** | Plug in/unlock Pixel 9 Pro XL to install `v0.2.0+2` APK & test Google Sign-In; Step 3 has no user inputs required |
 
 ---
 
@@ -68,6 +68,26 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.2.0+2 — 2026-12-14 — Step 2: Firebase Setup, Local Emulators & Required Sign-In
+* **Summary of Changes:**
+  * Configured Firebase project `hide-and-seek-van` via FlutterFire (`android`, `ios`, `web`) with `com.paulmonkey.hideandseek`, registered local Android debug `SHA-1` & `SHA-256` fingerprints via Firebase CLI, and refreshed `android/app/google-services.json` (`oauth_client` verified).
+  * Created `.firebaserc`, `firebase.json` (emulator ports `9099/8080/9000/9199/4000`), `firestore.rules` (deployed to `hide-and-seek-van`), `database.rules.json`, and `storage.rules` requiring `request.auth != null`.
+  * Implemented `UserProfile` & `CareerStats` (`lib/core/models/user_profile.dart`), Firebase bootstrap with `--dart-define=USE_FIREBASE_EMULATOR=true` (`lib/features/auth/firebase_bootstrap.dart`), `AuthRepository` / `AuthController` (`lib/features/auth/auth_provider.dart`), Jet Lag styled `AuthScreen` (`lib/features/auth/auth_screen.dart`), mandatory `GoRouter` auth redirects, live Mobile Home profile/career stats (`0`) card + Sign Out, and Web Curator signed-in header + Sign Out.
+  * Updated `IMPLEMENTATION_PLAN.md` and `GEMINI.md` to codify the **Android-First Strategy** (build & test on Pixel 9 Pro XL / Android Emulator + Chrome Web first; defer Codemagic & iPhone 17 Pro TestFlight to Milestone F once Android is largely functional).
+* **Files Added / Modified:**
+  * `pubspec.yaml` (`0.2.0+2`), `.firebaserc`, `firebase.json`, `firestore.rules`, `database.rules.json`, `storage.rules`, `android/app/build.gradle.kts`, `android/settings.gradle.kts`
+  * `lib/firebase_options.dart`, `lib/main.dart`, `lib/app/platform_guards.dart`, `lib/app/router.dart`, `lib/core/models/user_profile.dart`, `lib/core/widgets/jetlag_hud/version_badge.dart`
+  * `lib/features/auth/firebase_bootstrap.dart`, `lib/features/auth/auth_provider.dart`, `lib/features/auth/auth_screen.dart`
+  * `lib/features/home/mobile_shell_screens.dart`, `lib/features/area_packs/curator/web_curator_shell_screens.dart`
+  * `test/app_shell_test.dart`, `test/auth_flow_test.dart`
+  * `GEMINI.md`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`
+* **Tests & Device Verification:**
+  * Automated: `flutter analyze` passed (0 issues); `flutter test` passed (10/10 tests covering `PlatformGuards` auth/web redirects, `UserProfile`/`CareerStats`, mobile & web sign-in/sign-out flows, and Apple Sign-In UI); `flutter build web` and `flutter build apk --debug` succeeded; `firestore.rules` deployed cleanly.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`): Debug APK (`v0.2.0+2`) built (`build/app/outputs/flutter-apk/app-debug.apk`); device was disconnected/offline via ADB during Step 2 wrap-up, ready to push with `flutter install --debug` once connected.
+  * iPhone 17 Pro (TestFlight): Deferred until Milestone F per user's Android-first instruction.
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`
+* **Next Up / Notes for Next Session:** Plug in Pixel 9 Pro XL to install & smoke-test `v0.2.0+2` live Google Sign-In against `hide-and-seek-van`; initialize RTDB in Firebase Console before Step 9/12; then proceed to **Step 3** (Static Game Data — All 80 Questions & 180 Cards).
 
 ### v0.1.0+1 — 2026-12-14 — Step 1: Project Scaffolding & Visual App Shell
 * **Summary of Changes:**

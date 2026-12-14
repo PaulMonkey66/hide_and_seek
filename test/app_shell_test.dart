@@ -1,14 +1,58 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hide_and_seek/app/platform_guards.dart';
+import 'package:hide_and_seek/core/models/user_profile.dart';
+import 'package:hide_and_seek/features/auth/auth_provider.dart';
 import 'package:hide_and_seek/main.dart';
+
+class _SignedInFakeAuthRepository implements AuthRepository {
+  _SignedInFakeAuthRepository(this._currentProfile);
+
+  UserProfile? _currentProfile;
+  final StreamController<UserProfile?> _controller =
+      StreamController<UserProfile?>.broadcast();
+
+  @override
+  Stream<UserProfile?> watchSignedInUser() async* {
+    yield _currentProfile;
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<UserProfile> signInWithGoogle() async {
+    return _currentProfile!;
+  }
+
+  @override
+  Future<UserProfile> signInWithApple() async {
+    return _currentProfile!;
+  }
+
+  @override
+  Future<void> signOut() async {
+    _currentProfile = null;
+    if (!_controller.isClosed) {
+      _controller.add(null);
+    }
+  }
+
+  void dispose() => _controller.close();
+}
 
 void main() {
   setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
+
+  const testUser = UserProfile(
+    uid: 'user-1',
+    displayName: 'Scott Besse',
+    email: 'scott@example.com',
+  );
 
   group('PlatformGuards', () {
     test('redirects /play routes on Web to Curator Studio', () {
@@ -47,17 +91,24 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(412, 915));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
+    final fakeRepo = _SignedInFakeAuthRepository(testUser);
+    addTearDown(fakeRepo.dispose);
+
     await tester.pumpWidget(
-      const ProviderScope(child: HideAndSeekApp(overrideIsWeb: false)),
+      ProviderScope(
+        overrides: [authRepositoryProvider.overrideWithValue(fakeRepo)],
+        child: const HideAndSeekApp(overrideIsWeb: false),
+      ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('HIDE'), findsOneWidget);
     expect(find.text('SEEK'), findsOneWidget);
-    expect(find.text('SIGNED IN AS DEV PLAYER'), findsOneWidget);
+    expect(find.text('SCOTT BESSE'), findsOneWidget);
+    expect(find.text('CAREER STATS'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('v0.1.0+1'), 150);
-    expect(find.text('v0.1.0+1'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('v0.2.0+2'), 150);
+    expect(find.text('v0.2.0+2'), findsOneWidget);
 
     await tester.tap(find.text('Live Map'));
     await tester.pumpAndSettle();
@@ -88,14 +139,21 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1280, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
+    final fakeRepo = _SignedInFakeAuthRepository(testUser);
+    addTearDown(fakeRepo.dispose);
+
     await tester.pumpWidget(
-      const ProviderScope(child: HideAndSeekApp(overrideIsWeb: true)),
+      ProviderScope(
+        overrides: [authRepositoryProvider.overrideWithValue(fakeRepo)],
+        child: const HideAndSeekApp(overrideIsWeb: true),
+      ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('CURATOR STUDIO (WEB)'), findsOneWidget);
     expect(find.text('AREA PACK CURATOR STUDIO'), findsOneWidget);
-    expect(find.text('v0.1.0+1'), findsOneWidget);
+    expect(find.text('Scott Besse'), findsOneWidget);
+    expect(find.text('v0.2.0+2'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.style_outlined));
     await tester.pumpAndSettle();

@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/design_tokens.dart';
 import '../../app/theme.dart';
+import '../../core/models/user_profile.dart';
 import '../../core/widgets/jetlag_hud/hide_seek_wordmark.dart';
 import '../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../../core/widgets/jetlag_hud/version_badge.dart';
+import '../auth/auth_provider.dart';
 
 /// Mobile 5-tab navigation shell (Home/Lobby, Live Map, Questions, Deck, History).
 class MobileAppShell extends StatelessWidget {
@@ -93,16 +96,19 @@ class MobileAppShell extends StatelessWidget {
   }
 }
 
-/// Tab 1: Home / Lobby placeholder (Auth + Lobby arrive in Steps 2 & 10).
-class MobileHomePlaceholderView extends StatelessWidget {
+/// Tab 1: Home / Lobby placeholder (Auth live in Step 2; Lobby arrives in Step 10).
+class MobileHomePlaceholderView extends ConsumerWidget {
   const MobileHomePlaceholderView({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authState = ref.watch(authControllerProvider);
+    final profile = authState.profile;
+    final stats = profile?.careerStats ?? const CareerStats();
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Mock Auth Banner (Step 1 placeholder per plan)
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -111,10 +117,16 @@ class MobileHomePlaceholderView extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 backgroundColor: JetLagColors.warmMarigold,
                 foregroundColor: JetLagColors.midnightNavy,
-                child: Icon(Icons.person),
+                child: Text(
+                  profile?.initials ?? 'JL',
+                  style: GoogleFonts.montserrat(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -122,7 +134,8 @@ class MobileHomePlaceholderView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'SIGNED IN AS DEV PLAYER',
+                      (profile?.displayName ?? 'Player').toUpperCase(),
+                      overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.montserrat(
                         color: JetLagColors.cardPureWhite,
                         fontSize: 13,
@@ -132,7 +145,8 @@ class MobileHomePlaceholderView extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Mock Session — Apple & Google Sign-In wired in Step 2',
+                      profile?.email ?? 'Signed in via Firebase Auth',
+                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: JetLagColors.cardPureWhite.withValues(
                           alpha: 0.78,
@@ -142,7 +156,82 @@ class MobileHomePlaceholderView extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: authState.isBusy
+                    ? null
+                    : () => ref.read(authControllerProvider.notifier).signOut(),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: JetLagColors.cardPureWhite,
+                  side: BorderSide(
+                    color: JetLagColors.cardPureWhite.withValues(alpha: 0.4),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: const Icon(Icons.logout, size: 15),
+                label: Text(
+                  'SIGN OUT',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ),
             ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'CAREER STATS',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                    color: JetLagColors.midnightNavy,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    _CareerStatCell(
+                      label: 'GAMES',
+                      value: '${stats.gamesPlayed}',
+                    ),
+                    _CareerStatCell(
+                      label: 'ROUNDS',
+                      value: '${stats.roundsHidden}',
+                    ),
+                    _CareerStatCell(
+                      label: 'BEST RUN',
+                      value: stats.formattedBestHidingTime,
+                    ),
+                    _CareerStatCell(
+                      label: 'DIST KM',
+                      value: stats.totalDistanceKm.toStringAsFixed(0),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'No saved games yet — No saved packs yet',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: JetLagColors.midnightNavy.withValues(alpha: 0.65),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -187,6 +276,43 @@ class MobileHomePlaceholderView extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _CareerStatCell extends StatelessWidget {
+  const _CareerStatCell({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: GoogleFonts.montserrat(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
+              color: JetLagColors.midnightNavy,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: GoogleFonts.montserrat(
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+              color: JetLagColors.midnightNavy.withValues(alpha: 0.6),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

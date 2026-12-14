@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -6,9 +7,10 @@ import '../../../app/design_tokens.dart';
 import '../../../core/widgets/jetlag_hud/hide_seek_wordmark.dart';
 import '../../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../../../core/widgets/jetlag_hud/version_badge.dart';
+import '../../auth/auth_provider.dart';
 
 /// Web-only Curator Studio shell (Area Packs, Card Packs, Replays & Stats).
-class WebCuratorShell extends StatefulWidget {
+class WebCuratorShell extends ConsumerStatefulWidget {
   const WebCuratorShell({
     super.key,
     required this.navigationShell,
@@ -19,15 +21,18 @@ class WebCuratorShell extends StatefulWidget {
   final bool blockedLivePlayNotice;
 
   @override
-  State<WebCuratorShell> createState() => _WebCuratorShellState();
+  ConsumerState<WebCuratorShell> createState() => _WebCuratorShellState();
 }
 
-class _WebCuratorShellState extends State<WebCuratorShell> {
+class _WebCuratorShellState extends ConsumerState<WebCuratorShell> {
   bool _dismissedNotice = false;
 
   @override
   Widget build(BuildContext context) {
     final idx = widget.navigationShell.currentIndex;
+    final authState = ref.watch(authControllerProvider);
+    final profile = authState.profile;
+
     return Scaffold(
       appBar: AppBar(
         title: const Row(
@@ -40,8 +45,39 @@ class _WebCuratorShellState extends State<WebCuratorShell> {
             ),
           ],
         ),
-        actions: const [
-          Padding(
+        actions: [
+          if (profile != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: JetLagColors.cardPureWhite.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                  ),
+                  child: Text(
+                    profile.displayName,
+                    style: GoogleFonts.montserrat(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: JetLagColors.cardPureWhite,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          IconButton(
+            onPressed: authState.isBusy
+                ? null
+                : () => ref.read(authControllerProvider.notifier).signOut(),
+            tooltip: 'Sign out',
+            icon: const Icon(Icons.logout, size: 20),
+          ),
+          const Padding(
             padding: EdgeInsets.only(right: 16),
             child: Center(child: VersionBadge(compact: true)),
           ),
@@ -130,7 +166,7 @@ class WebAreaPacksPlaceholderView extends StatelessWidget {
         StepPlaceholderCard(
           title: 'Metro Vancouver Municipality & POI Curator',
           description:
-              'Select Metro Vancouver municipalities, draw custom borders or exclusion zones, toggle SkyTrain/SeaBus/RapidBus hubs, and edit auto-seeded POIs.',
+              'Select Metro Vancouver municipalities, draw custom borders or exclusion zones, toggle SkyTrain/SeaBus/RapidBus hubs, and edit auto-seeded POIs.\n\nStatus: No saved packs yet.',
           stepBadge: 'Coming in Step 8',
           accentColor: JetLagColors.measuringGreen,
           icon: Icons.edit_location_alt_outlined,
@@ -158,7 +194,7 @@ class WebCardPacksPlaceholderView extends StatelessWidget {
         StepPlaceholderCard(
           title: 'Custom Card Pack Builder',
           description:
-              'Toggle Base & Expansion 1 cards, adjust quantities and S/M/L values, create custom curses, and save reusable packs to Firestore.',
+              'Toggle Base & Expansion 1 cards, adjust quantities and S/M/L values, create custom curses, and save reusable packs to Firestore.\n\nStatus: No saved packs yet.',
           stepBadge: 'Coming in Step 4',
           accentColor: JetLagColors.expansionPurple,
           icon: Icons.style_outlined,
@@ -186,7 +222,7 @@ class WebReplaysPlaceholderView extends StatelessWidget {
         StepPlaceholderCard(
           title: 'Saved Game Breadcrumb Replay & Stats',
           description:
-              'Scrub through completed Lower Mainland games at 1x / 5x / 20x speed and review MVP elimination questions.',
+              'Scrub through completed Lower Mainland games at 1x / 5x / 20x speed and review MVP elimination questions.\n\nStatus: No saved games yet.',
           stepBadge: 'Coming in Step 20',
           accentColor: JetLagColors.midnightNavy,
           icon: Icons.analytics_outlined,

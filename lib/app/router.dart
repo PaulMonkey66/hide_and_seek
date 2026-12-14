@@ -2,23 +2,37 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/area_packs/curator/web_curator_shell_screens.dart';
+import '../features/auth/auth_provider.dart';
+import '../features/auth/auth_screen.dart';
 import '../features/home/mobile_shell_screens.dart';
 import 'platform_guards.dart';
 
-/// Creates the application router, separating Mobile Live Play (/play/*) from
-/// the Web Curator Studio (/curator/*).
-GoRouter createAppRouter({bool? overrideIsWeb}) {
+/// Creates the application router, enforcing Firebase Auth and separating
+/// Mobile Live Play (/play/*) from the Web Curator Studio (/curator/*).
+GoRouter createAppRouter({
+  required AuthState Function() readAuthState,
+  Listenable? refreshListenable,
+  bool? overrideIsWeb,
+}) {
   final isWeb = PlatformGuards.isWebCurator(overrideIsWeb: overrideIsWeb);
 
   return GoRouter(
-    initialLocation: isWeb ? '/curator/areas' : '/play/home',
+    initialLocation: '/auth',
+    refreshListenable: refreshListenable,
     redirect: (BuildContext context, GoRouterState state) {
-      return PlatformGuards.redirectForLocation(
-        state.matchedLocation,
+      final authState = readAuthState();
+      return PlatformGuards.redirectForAuthAndPlatform(
+        location: state.matchedLocation,
+        isAuthenticated: authState.isAuthenticated,
+        isAuthLoading: authState.isLoading,
         overrideIsWeb: isWeb,
       );
     },
     routes: [
+      GoRoute(
+        path: '/auth',
+        builder: (context, state) => AuthScreen(overrideIsWeb: isWeb),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return MobileAppShell(navigationShell: navigationShell);
