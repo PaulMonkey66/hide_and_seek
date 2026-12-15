@@ -5,7 +5,7 @@ import '../../../app/design_tokens.dart';
 import '../../../core/models/game_session.dart';
 import '../../../core/models/round_state.dart';
 
-/// Live Round State Machine & Pause / Hiding Zone Lock-In controls card.
+/// Live 5-Step Round Workflow, Pause / Rest & Hiding Zone Lock-In controls card.
 class RoundHudBar extends StatelessWidget {
   const RoundHudBar({
     super.key,
@@ -20,6 +20,7 @@ class RoundHudBar extends StatelessWidget {
     this.onPickStartStation,
     this.onStartHiding,
     this.onPickHidingZone,
+    this.onZoomToHidingZone,
     this.onBeginSeeking,
     this.onTogglePause,
     this.onTriggerEndgame,
@@ -38,6 +39,7 @@ class RoundHudBar extends StatelessWidget {
   final VoidCallback? onPickStartStation;
   final void Function(int? devDurationSec)? onStartHiding;
   final VoidCallback? onPickHidingZone;
+  final VoidCallback? onZoomToHidingZone;
   final VoidCallback? onBeginSeeking;
   final VoidCallback? onTogglePause;
   final VoidCallback? onTriggerEndgame;
@@ -45,6 +47,21 @@ class RoundHudBar extends StatelessWidget {
 
   bool get _isHider => myRole == PlayerRole.hider;
   bool get _canControlStart => isHost || _isHider;
+
+  int get _stepIndex {
+    switch (round.phase) {
+      case RoundPhase.prep:
+        return 1;
+      case RoundPhase.hiding:
+        return 2;
+      case RoundPhase.seeking:
+        return 3;
+      case RoundPhase.endgame:
+        return 4;
+      case RoundPhase.found:
+        return 5;
+    }
+  }
 
   Color _phaseColor() {
     if (clockSnapshot.isPaused) return JetLagColors.warmMarigold;
@@ -74,10 +91,39 @@ class RoundHudBar extends StatelessWidget {
     }
   }
 
+  String _roleGuidanceText() {
+    switch (round.phase) {
+      case RoundPhase.prep:
+        return _isHider
+            ? 'Step 1 (Prep): Agree on your Starting Hub, then start the Hiding Period to head out.'
+            : 'Step 1 (Prep): Meet at the Starting Hub while Host/Hider starts the Hiding Period.';
+      case RoundPhase.hiding:
+        if (_isHider) {
+          return round.hidingZoneLocked
+              ? 'Step 2 (Hiding): Private ${round.formattedZoneRadius} zone locked. Head inside before Seeking starts.'
+              : 'Step 2 (Hiding): Travel on transit & tap Lock Hiding Zone before the countdown hits 00:00:00.';
+        }
+        return round.hidingZoneLocked
+            ? 'Step 2 (Hiding): Hider locked their private stop. Wait for the countdown to start Seeking.'
+            : 'Step 2 (Hiding): Stay put while the Hider rides transit to pick a station.';
+      case RoundPhase.seeking:
+        return _isHider
+            ? 'Step 3 (Seeking): Seekers are hunting. Stay inside your ${round.formattedZoneRadius} circle! (Q&A + Deck arrive in Steps 14–17.)'
+            : 'Step 3 (Seeking): Ride transit to narrow down the Hider\'s station. (Q&A + Cutdown arrive in Steps 14–16.)';
+      case RoundPhase.endgame:
+        return _isHider
+            ? 'Step 4 (ENDGAME ACTIVE): Seekers reached your zone. Stay put in your hiding spot until tagged!'
+            : 'Step 4 (ENDGAME ACTIVE): Search on foot inside the station zone until you spot the Hider.';
+      case RoundPhase.found:
+        return 'Step 5 (Found): Hiding clock locked at ${clockSnapshot.formattedClock}. Multi-round rotation arrives in Step 19.';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final phaseColor = _phaseColor();
     final isPaused = clockSnapshot.isPaused;
+    final hasLockedZone = _isHider && (hiderPrivate?.hasZone ?? false);
 
     return Card(
       child: Padding(
@@ -97,7 +143,9 @@ class RoundHudBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
                   ),
                   child: Text(
-                    isPaused ? 'PAUSED • ${round.phase.badgeLabel}' : round.phase.label.toUpperCase(),
+                    isPaused
+                        ? 'PAUSED • ${round.phase.badgeLabel}'
+                        : round.phase.label.toUpperCase(),
                     style: GoogleFonts.montserrat(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
@@ -111,25 +159,54 @@ class RoundHudBar extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    clockSnapshot.isCountdown ? 'REMAINING' : 'HIDING TIME',
+                    clockSnapshot.isCountdown
+                        ? 'COUNTDOWN ON MAP'
+                        : 'HIDING CLOCK ON MAP',
                     style: GoogleFonts.montserrat(
                       fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.6,
-                      color: JetLagColors.midnightNavy.withValues(alpha: 0.72),
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                      color: JetLagColors.midnightNavy.withValues(alpha: 0.68),
                     ),
                   ),
                 ),
-                Text(
-                  clockSnapshot.formattedClock,
-                  style: GoogleFonts.montserrat(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: JetLagColors.midnightNavy,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: JetLagColors.trayOffWhite,
+                    borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                    border: Border.all(
+                      color: JetLagColors.midnightNavy.withValues(alpha: 0.16),
+                    ),
+                  ),
+                  child: Text(
+                    'STEP $_stepIndex/5',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: JetLagColors.midnightNavy,
+                    ),
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            _PhaseStepperStrip(activeStep: _stepIndex),
+            const SizedBox(height: 8),
+            Text(
+              _roleGuidanceText(),
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.3,
+                fontWeight: FontWeight.w600,
+                color: round.phase == RoundPhase.endgame
+                    ? JetLagColors.signalRed
+                    : JetLagColors.midnightNavy,
+              ),
             ),
             if (isPaused || clockSnapshot.totalPausedSec > 0) ...[
               const SizedBox(height: 8),
@@ -149,7 +226,7 @@ class RoundHudBar extends StatelessWidget {
                 ),
                 child: Text(
                   isPaused
-                      ? 'Rest / Pause active (${formatBroadcastClock(Duration(seconds: clockSnapshot.totalPausedSec))} total paused). Timers are frozen for all players.'
+                      ? 'Rest / Pause active (${formatBroadcastClock(Duration(seconds: clockSnapshot.totalPausedSec))} total paused). Map clock is frozen for all players.'
                       : 'Cumulative rest / pause time: ${formatBroadcastClock(Duration(seconds: clockSnapshot.totalPausedSec))}',
                   style: const TextStyle(
                     fontSize: 11.5,
@@ -168,7 +245,7 @@ class RoundHudBar extends StatelessWidget {
                     : 'Starting Hub: Not picked (optional)',
                 style: const TextStyle(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   color: JetLagColors.midnightNavy,
                 ),
               ),
@@ -202,16 +279,11 @@ class RoundHudBar extends StatelessWidget {
                   if (_canControlStart)
                     ActionChip(
                       avatar: const Icon(Icons.timer_outlined, size: 15),
-                      label: const Text('1m Dev Timer'),
+                      label: const Text('Quick Test: 1m Hide'),
                       onPressed: isBusy ? null : () => onStartHiding?.call(60),
                     ),
                 ],
               ),
-              if (!_canControlStart)
-                const Text(
-                  'Waiting for Host or Hider to start the Hiding Period.',
-                  style: TextStyle(fontSize: 12),
-                ),
             ] else if (round.phase == RoundPhase.hiding) ...[
               if (_isHider) ...[
                 Container(
@@ -228,21 +300,18 @@ class RoundHudBar extends StatelessWidget {
                           : JetLagColors.signalRed,
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        round.hidingZoneLocked &&
-                                hiderPrivate?.chosenStationName != null
-                            ? 'LOCKED: ${hiderPrivate!.chosenStationName} (${round.formattedZoneRadius} zone)'
-                            : 'Pick your private Hiding Zone center stop (${round.formattedZoneRadius} radius). Seekers cannot see this.',
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: JetLagColors.midnightNavy,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    round.hidingZoneLocked &&
+                            hiderPrivate?.chosenStationName != null
+                        ? 'LOCKED ZONE: ${hiderPrivate!.chosenStationName} (${round.formattedZoneRadius})'
+                        : round.hidingZoneLocked
+                            ? 'Zone Locked (${round.formattedZoneRadius}) — syncing center...'
+                            : 'No Hiding Zone locked yet (${round.formattedZoneRadius} circle on your map only).',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: JetLagColors.midnightNavy,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -261,10 +330,16 @@ class RoundHudBar extends StatelessWidget {
                       icon: const Icon(Icons.my_location, size: 17),
                       label: Text(
                         round.hidingZoneLocked
-                            ? 'Change Hiding Zone'
-                            : 'Pick Hiding Zone',
+                            ? 'Change Zone'
+                            : 'Lock Hiding Zone',
                       ),
                     ),
+                    if (hasLockedZone)
+                      OutlinedButton.icon(
+                        onPressed: onZoomToHidingZone,
+                        icon: const Icon(Icons.zoom_in, size: 17),
+                        label: const Text('Zoom to Zone'),
+                      ),
                     if (round.hidingZoneLocked || clockSnapshot.isExpired)
                       FilledButton.icon(
                         onPressed: isBusy ? null : onBeginSeeking,
@@ -273,7 +348,7 @@ class RoundHudBar extends StatelessWidget {
                           foregroundColor: JetLagColors.cardPureWhite,
                         ),
                         icon: const Icon(Icons.directions_run, size: 17),
-                        label: const Text('Start Seeking'),
+                        label: const Text('End Hiding → Start Seeking'),
                       ),
                   ],
                 ),
@@ -318,11 +393,13 @@ class RoundHudBar extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
-                    'Your Locked Zone: ${hiderPrivate!.chosenStationName} (${round.formattedZoneRadius})',
-                    style: const TextStyle(
+                    'Private Zone: ${hiderPrivate!.chosenStationName} (${round.formattedZoneRadius})',
+                    style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
-                      color: JetLagColors.measuringGreen,
+                      color: round.phase == RoundPhase.endgame
+                          ? JetLagColors.signalRed
+                          : JetLagColors.measuringGreen,
                     ),
                   ),
                 ),
@@ -330,11 +407,17 @@ class RoundHudBar extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  if (hasLockedZone)
+                    OutlinedButton.icon(
+                      onPressed: onZoomToHidingZone,
+                      icon: const Icon(Icons.zoom_in, size: 17),
+                      label: const Text('Zoom to Zone'),
+                    ),
                   if (round.phase == RoundPhase.seeking && _canControlStart)
                     OutlinedButton.icon(
                       onPressed: isBusy ? null : onTriggerEndgame,
                       icon: const Icon(Icons.center_focus_strong, size: 16),
-                      label: const Text('Dev: Trigger Endgame'),
+                      label: const Text('Simulate Endgame (Step 13 Preview)'),
                     ),
                   FilledButton.icon(
                     onPressed: isBusy ? null : onMarkFound,
@@ -343,7 +426,7 @@ class RoundHudBar extends StatelessWidget {
                       foregroundColor: JetLagColors.cardPureWhite,
                     ),
                     icon: const Icon(Icons.check_circle_outline, size: 17),
-                    label: const Text('Dev: Mark Found'),
+                    label: const Text('Mark Found (Step 19 Preview)'),
                   ),
                 ],
               ),
@@ -357,8 +440,7 @@ class RoundHudBar extends StatelessWidget {
                   border: Border.all(color: JetLagColors.measuringGreen),
                 ),
                 child: Text(
-                  'Hider Found! Final Raw Hiding Time: ${clockSnapshot.formattedClock}. '
-                  'Full Time Bonus & multi-round rotation arrive in Step 19.',
+                  'Hider Found! Final Raw Hiding Time: ${clockSnapshot.formattedClock}.',
                   style: const TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
@@ -369,22 +451,76 @@ class RoundHudBar extends StatelessWidget {
             ],
             if (round.phase != RoundPhase.found) ...[
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: isBusy ? null : onTogglePause,
-                    icon: Icon(
-                      isPaused ? Icons.play_arrow : Icons.pause,
-                      size: 17,
-                    ),
-                    label: Text(isPaused ? 'Resume Round' : 'Pause / Rest'),
-                  ),
-                ],
+              OutlinedButton.icon(
+                onPressed: isBusy ? null : onTogglePause,
+                icon: Icon(
+                  isPaused ? Icons.play_arrow : Icons.pause,
+                  size: 17,
+                ),
+                label: Text(isPaused ? 'Resume Round' : 'Pause / Rest'),
               ),
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PhaseStepperStrip extends StatelessWidget {
+  const _PhaseStepperStrip({required this.activeStep});
+
+  final int activeStep;
+
+  static const _labels = <String>[
+    '1 Prep',
+    '2 Hide',
+    '3 Seek',
+    '4 Endgame',
+    '5 Found',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < _labels.length; i++) ...[
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              decoration: BoxDecoration(
+                color: (i + 1) == activeStep
+                    ? JetLagColors.midnightNavy
+                    : (i + 1) < activeStep
+                    ? JetLagColors.measuringGreen.withValues(alpha: 0.16)
+                    : JetLagColors.trayOffWhite,
+                borderRadius: BorderRadius.circular(3),
+                border: Border.all(
+                  color: (i + 1) == activeStep
+                      ? JetLagColors.midnightNavy
+                      : JetLagColors.midnightNavy.withValues(alpha: 0.12),
+                ),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                _labels[i],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.montserrat(
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w800,
+                  color: (i + 1) == activeStep
+                      ? JetLagColors.cardPureWhite
+                      : JetLagColors.midnightNavy.withValues(
+                          alpha: (i + 1) < activeStep ? 0.9 : 0.55,
+                        ),
+                ),
+              ),
+            ),
+          ),
+          if (i < _labels.length - 1) const SizedBox(width: 4),
+        ],
+      ],
     );
   }
 }

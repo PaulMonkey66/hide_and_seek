@@ -190,7 +190,32 @@ class _InMemoryRoundRepo implements RoundRepository {
   }
 
   @override
-  Future<void> triggerEndgame({required String gameId}) async {}
+  Future<void> triggerEndgame({required String gameId}) async {
+    round = RoundState(
+      roundId: round.roundId,
+      roundNumber: round.roundNumber,
+      hiderUid: round.hiderUid,
+      seekerUids: round.seekerUids,
+      phase: RoundPhase.endgame,
+      scale: round.scale,
+      unitSystem: round.unitSystem,
+      zoneRadiusMeters: round.zoneRadiusMeters,
+      startStationId: round.startStationId,
+      startStationName: round.startStationName,
+      hidingZoneLocked: round.hidingZoneLocked,
+      timers: RoundTimers(
+        prepStartedAtEpochMs: round.timers.prepStartedAtEpochMs,
+        prepEndsAtEpochMs: round.timers.prepEndsAtEpochMs,
+        hidingStartedAtEpochMs: round.timers.hidingStartedAtEpochMs,
+        hidingEndsAtEpochMs: round.timers.hidingEndsAtEpochMs,
+        seekingStartedAtEpochMs: round.timers.seekingStartedAtEpochMs,
+        endgameStartedAtEpochMs: nowMs,
+        totalPausedSec: round.timers.totalPausedSec,
+        seekingPausedSec: round.timers.seekingPausedSec,
+      ),
+    );
+    _roundCtrl.add(round);
+  }
 
   @override
   Future<void> markFound({required String gameId}) async {}
@@ -458,11 +483,12 @@ void main() {
         ),
       );
 
-      expect(find.text('08:56:35'), findsWidgets);
+      // Main clock shows active Hider once; only other completed runs stack below.
+      expect(find.text('08:56:35'), findsOneWidget);
       expect(find.text('13:09:28'), findsOneWidget);
       expect(find.text('11:21:32'), findsOneWidget);
 
-      final mainText = tester.widget<Text>(find.text('08:56:35').first);
+      final mainText = tester.widget<Text>(find.text('08:56:35'));
       expect(
         mainText.style?.fontFeatures,
         contains(const FontFeature.tabularFigures()),
@@ -522,6 +548,8 @@ void main() {
     testWidgets(
       'Hider sees private Hiding Zone circle and locked station; Pause/Resume toggles cleanly',
       (tester) async {
+        await tester.binding.setSurfaceSize(const Size(412, 915));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
         final region = (await _FakeRegionRepo().loadRegion('lower_mainland_bc'))!;
         final areaPack = AreaPackTemplates.northShoreOnly(
           ownerUid: 'u_hider',
@@ -601,14 +629,120 @@ void main() {
           'hider_zone_circle',
         );
         expect(capturedConfig!.circles.first.radius, 500);
-        expect(find.textContaining('Lonsdale Quay'), findsOneWidget);
-        expect(find.text('00:00:50'), findsWidgets);
+        expect(capturedConfig!.circles.first.strokeWidth, 3);
+        expect(find.textContaining('Lonsdale Quay'), findsWidgets);
+        // Single active broadcast clock on screen (not duplicated inside RoundHudBar).
+        expect(find.text('00:00:50'), findsOneWidget);
+        expect(find.text('STEP 2/5'), findsOneWidget);
 
-        await tester.scrollUntilVisible(find.text('Pause / Rest'), 200);
+        await tester.scrollUntilVisible(
+          find.text('Pause / Rest'),
+          150,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.ensureVisible(find.text('Pause / Rest'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Pause / Rest'));
         await tester.pumpAndSettle();
 
         expect(find.text('Resume Round'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Endgame highlights Hiding Zone circle and shows ENDGAME map banner for Hider',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(412, 915));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final region = (await _FakeRegionRepo().loadRegion('lower_mainland_bc'))!;
+        final areaPack = AreaPackTemplates.northShoreOnly(
+          ownerUid: 'u_hider',
+          region: region,
+        );
+        final roundRepo = _InMemoryRoundRepo(
+          round: const RoundState(
+            roundId: 'round_1',
+            roundNumber: 1,
+            hiderUid: 'u_hider',
+            seekerUids: ['u_seeker'],
+            phase: RoundPhase.seeking,
+            scale: GameScale.small,
+            unitSystem: 'metric',
+            zoneRadiusMeters: 500,
+            hidingZoneLocked: true,
+            timers: RoundTimers(
+              prepStartedAtEpochMs: 900_000,
+              prepEndsAtEpochMs: 1_500_000,
+              seekingStartedAtEpochMs: 970_000,
+            ),
+          ),
+          hiderPrivate: const HiderPrivateState(
+            hiderUid: 'u_hider',
+            chosenStationId: 'hub_lonsdale',
+            chosenStationName: 'Lonsdale Quay',
+            zoneCenterLat: 49.3105,
+            zoneCenterLng: -123.0835,
+            zoneRadiusMeters: 500,
+          ),
+        );
+        addTearDown(roundRepo.dispose);
+
+        GameMapSurfaceConfig? capturedConfig;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              authRepositoryProvider.overrideWithValue(
+                _StaticAuthRepo(
+                  const UserProfile(
+                    uid: 'u_hider',
+                    displayName: 'Scott',
+                    email: 'scott@example.com',
+                    providerIds: ['google.com'],
+                  ),
+                ),
+              ),
+              gameRepositoryProvider.overrideWithValue(
+                _TestRoundGameRepo(buildSession(), areaPack),
+              ),
+              regionRepositoryProvider.overrideWithValue(_FakeRegionRepo()),
+              gtfsRepositoryProvider.overrideWithValue(_FakeGtfsRepo()),
+              roundRepositoryProvider.overrideWithValue(roundRepo),
+              serverClockOffsetProvider.overrideWith((ref) => Stream.value(0)),
+              clockTickEpochMsProvider.overrideWith(
+                (ref) => Stream.value(1_000_000),
+              ),
+              unclutteredMapStyleProvider.overrideWith((ref) => '[]'),
+              gameMapSurfaceBuilderProvider.overrideWithValue((context, cfg) {
+                capturedConfig = cfg;
+                return const ColoredBox(color: Color(0xFF9EC6DC));
+              }),
+            ],
+            child: const MaterialApp(
+              home: ActiveGameShellScreen(gameId: 'g_1'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(capturedConfig!.circles.first.strokeWidth, 3);
+        expect(find.text('STEP 3/5'), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.text('Simulate Endgame (Step 13 Preview)'),
+          150,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.ensureVisible(
+          find.text('Simulate Endgame (Step 13 Preview)'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Simulate Endgame (Step 13 Preview)'));
+        await tester.pumpAndSettle();
+
+        expect(capturedConfig!.circles.first.strokeWidth, 5);
+        expect(find.text('ENDGAME — STAY INSIDE ZONE'), findsOneWidget);
+        expect(find.text('STEP 4/5'), findsOneWidget);
       },
     );
 

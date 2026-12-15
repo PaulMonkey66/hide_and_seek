@@ -80,6 +80,9 @@ class GameMapWidget extends ConsumerStatefulWidget {
     this.extraMarkers = const <Marker>{},
     this.extraPolylines = const <Polyline>{},
     this.extraCircles = const <Circle>{},
+    this.focusTarget,
+    this.focusZoom = 14.2,
+    this.focusRequestNonce = 0,
     this.onTap,
     this.onCameraViewportChanged,
   });
@@ -97,6 +100,9 @@ class GameMapWidget extends ConsumerStatefulWidget {
   final Set<Marker> extraMarkers;
   final Set<Polyline> extraPolylines;
   final Set<Circle> extraCircles;
+  final LatLng? focusTarget;
+  final double focusZoom;
+  final int focusRequestNonce;
   final void Function(LatLng)? onTap;
   final void Function(double zoom, LatLngBounds? visibleRegion)?
   onCameraViewportChanged;
@@ -127,11 +133,33 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
   @override
   void didUpdateWidget(covariant GameMapWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.focusTarget != null &&
+        widget.focusRequestNonce != oldWidget.focusRequestNonce) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _focusCamera(widget.focusTarget!, widget.focusZoom);
+      });
+      return;
+    }
     if (widget.initialBounds != null &&
         widget.initialBounds != oldWidget.initialBounds) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _fitCameraToBounds(widget.initialBounds!);
       });
+    }
+  }
+
+  Future<void> _focusCamera(LatLng target, double zoom) async {
+    final controller = _mapController;
+    if (controller == null) return;
+    try {
+      await controller.animateCamera(
+        CameraUpdate.newCameraPosition(
+          CameraPosition(target: target, zoom: zoom),
+        ),
+      );
+      await _notifyViewportChanged();
+    } catch (_) {
+      // Ignore transient platform-view sizing exceptions.
     }
   }
 

@@ -73,6 +73,7 @@ class BroadcastTimerCard extends StatelessWidget {
         clockSnapshot.phase == RoundPhase.found;
     final activeRank = _activeHiderRank();
     final stripeColor = _accentStripeColor();
+    final otherStandings = standings.where((r) => !r.isLiveHider).take(3).toList();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -154,9 +155,9 @@ class BroadcastTimerCard extends StatelessWidget {
             ),
           ),
         ),
-        if (standings.isNotEmpty) const SizedBox(height: 5),
-        // Stacked 1st / 2nd / 3rd standings rows with square player avatars
-        for (final row in standings.take(3))
+        if (otherStandings.isNotEmpty) const SizedBox(height: 5),
+        // Stacked completed standings rows for OTHER players with square avatars
+        for (final row in otherStandings)
           Padding(
             padding: const EdgeInsets.only(top: 3),
             child: Container(

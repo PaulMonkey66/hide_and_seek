@@ -9,12 +9,12 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.11.0+19` |
-| **Last Completed Step** | **Step 11:** Round State Machine, Server-Anchored Timers, Pause/Rest & Hiding Zone Lock-In |
+| **Current App Version** | `0.11.1+20` |
+| **Last Completed Step** | **Step 11 (`v0.11.1+20`):** Round State Machine, Single Broadcast Clock, Pause/Rest, Private Zone Zoom & 5-Step UX |
 | **Next Step to Build** | **Step 12:** Background Live GPS Tracking (RTDB), Role-Based Visibility & Offline Breadcrumb Buffering |
-| **Last Installed on Pixel 9 Pro XL** | `v0.11.0+19` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.11.1+20` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 11 @ `0.11.0+19`) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 11 polish @ `0.11.1+20`) |
 | **Open Blockers / Pending User Inputs** | Step 12: Confirm background location ("Allow all the time") when testing live GPS on Pixel 9 Pro XL + Android Tablet (`SM_X820`). |
 
 ---
@@ -68,6 +68,21 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.11.1+20 — 2026-12-15 — Step 11 Polish: Fix `hiderPrivate` Rule Race, Single Clock, Zone Zoom & 5-Step Workflow UX
+* **Summary of Changes:**
+  * Updated [firestore.rules](file:///c:/Project%20Files/hide_and_seek/firestore.rules) `rounds/{roundId}/hiderPrivate/{docId}` rule with a safe `exists(...)` check on `rounds/{roundId}` (falling back to `games/{gameId}.currentHiderUid` before the round subdoc exists) and guarded the listener in [active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart) (`isHider && round != null` + cache invalidation on `lockHidingZone`/`beginSeeking`) plus concise `FirebaseFunctionsException` SnackBar messages.
+  * Fixed duplicate on-screen clocks in [broadcast_timer_card.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/widgets/jetlag_hud/broadcast_timer_card.dart) (only other players' completed rounds stack below the active clock; never duplicates the live Hider row underneath itself) and [round_hud_bar.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/state/round_hud_bar.dart) (replaced redundant right-hand timer with `STEP X/5` indicator).
+  * Added a 5-step phase progress strip (`1 Prep` → `5 Found`), role-specific step guidance, `Zoom to Zone` / auto-pan-and-zoom map camera support (`focusTarget` / `focusRequestNonce` in [game_map_widget.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/game_map_widget.dart)), shared Starting Hub Azure pin, thicker high-alert Endgame circle (`strokeWidth: 5`, `#E53935` + floating `ENDGAME — STAY INSIDE ZONE` map banner).
+  * Updated [roundTransitions.test.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/roundTransitions.test.ts), [round_state_test.dart](file:///c:/Project%20Files/hide_and_seek/test/round_state_test.dart), and [app_shell_test.dart](file:///c:/Project%20Files/hide_and_seek/test/app_shell_test.dart), and bumped version to `0.11.1+20`.
+* **Files Modified:**
+  * `firestore.rules`, `functions/src/game/roundTransitions.test.ts`, `lib/core/widgets/jetlag_hud/broadcast_timer_card.dart`, `lib/features/gameplay/map/game_map_widget.dart`, `lib/features/gameplay/state/round_hud_bar.dart`, `lib/features/game_lobby/active_game_shell_screen.dart`, `pubspec.yaml`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `test/app_shell_test.dart`, `test/round_state_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Verification / Tests Run:**
+  * `npm --prefix functions test`: **18/18 Vitest passed**; `firebase deploy --only firestore:rules --force`: **released cleanly**.
+  * `flutter analyze`: **0 issues**; `flutter test`: **46/46 passed**.
+  * `flutter build apk --debug` + USB install/launch on attached Android device(s).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`.
+* **Next Up / Notes for Next Session:** Test `v0.11.1+20` on Pixel + tablet, then proceed to **Step 12**.
 
 ### v0.11.0+19 — 2026-12-15 — Step 11: Round State Machine, Server-Anchored Timers, Pause/Rest & Hiding Zone Lock-In
 * **Summary of Changes:**

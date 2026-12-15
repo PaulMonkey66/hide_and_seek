@@ -153,6 +153,7 @@ describe('roundLogic (Step 11)', () => {
     expect(rulesText).toContain('match /rounds/{roundId}');
     expect(rulesText).toContain('request.auth.uid in get(/databases/$(database)/documents/games/$(gameId)).data.playerUids');
     expect(rulesText).toContain('get(/databases/$(database)/documents/games/$(gameId)/rounds/$(roundId)).data.hiderUid == request.auth.uid');
+    expect(rulesText).toContain('currentHiderUid == request.auth.uid');
     expect(rulesText).toContain('allow write: if false;');
   });
 });
