@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.4.0+6
+version: 0.5.0+7
 
 environment:
   sdk: ^3.11.5
@@ -46,6 +46,7 @@ dependencies:
   firebase_database: ^11.3.5
   firebase_storage: ^12.4.5
   google_sign_in: ^6.2.2
+  google_maps_flutter: ^2.10.1
 
 dev_dependencies:
   flutter_test:
@@ -74,6 +75,7 @@ flutter:
     - assets/seed/base_and_exp1_cards.json
     - assets/icons/questions/
     - assets/icons/cards/
+    - assets/map_styles/uncluttered_transit.json
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.4.0+6` |
-| **Last Completed Step** | **Step 4:** Custom Card Pack Builder & Firestore Persistence |
-| **Next Step to Build** | **Step 5:** Google Maps Integration & Uncluttered Custom Map Style |
-| **Last Installed on Pixel 9 Pro XL** | `v0.4.0+6` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Current App Version** | `0.5.0+7` |
+| **Last Completed Step** | **Step 5:** Google Maps Integration & Uncluttered Custom Map Style |
+| **Next Step to Build** | **Step 6:** TransLink GTFS Static Ingestion Pipeline (Tiered Routes + Clustered Station Hubs) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.5.0+7` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 4 @ `0.4.0+6`) |
-| **Open Blockers / Pending User Inputs** | Step 5 User Input Gate: Google Maps API keys (Android + Web required now; iOS optional until Codemagic) + billing budget alerts confirmation |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 5 @ `0.5.0+7`) |
+| **Open Blockers / Pending User Inputs** | Step 6 User Input Gate: Confirm TransLink GTFS Static terms agreement & Firebase Admin / Cloud Storage upload credentials (`gcloud auth application-default login` or gitignored `serviceAccountKey.json`) |
 
 ---
 
@@ -68,6 +68,25 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.5.0+7 — 2026-12-14 — Step 5: Google Maps Integration & Uncluttered Custom Map Style
+* **Summary of Changes:**
+  * Configured secret-safe Google Maps API keys for Android (gitignored [local.properties](file:///c:/Project%20Files/hide_and_seek/android/local.properties) read via [build.gradle.kts](file:///c:/Project%20Files/hide_and_seek/android/app/build.gradle.kts) `manifestPlaceholders["GOOGLE_MAPS_API_KEY"]` into [AndroidManifest.xml](file:///c:/Project%20Files/hide_and_seek/android/app/src/main/AndroidManifest.xml)) and Web (gitignored `web/maps_config.local.js` loaded by [index.html](file:///c:/Project%20Files/hide_and_seek/web/index.html), plus safe tracked [maps_config.example.js](file:///c:/Project%20Files/hide_and_seek/web/maps_config.example.js)). Updated [.gitignore](file:///c:/Project%20Files/hide_and_seek/.gitignore).
+  * Created Jet Lag uncluttered cartographic style JSON [uncluttered_transit.json](file:///c:/Project%20Files/hide_and_seek/assets/map_styles/uncluttered_transit.json) matching `Maps.png` / `Seeker Map.png` (`#9EC6DC` water, `#F5F7F8` land, `#D9C9A3` roads, hidden Google POI icons across business/attraction/medical/school/government/worship/sports).
+  * Built reusable [game_map_widget.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/game_map_widget.dart) centered on Metro Vancouver (`49.2827, -123.1207`, zoom `11.8`), strictly disabling Street View / external Maps toolbar / 3D buildings / indoor view / traffic, adding Jet Lag status & ETA placeholder pills, a recenter button, and `gameMapSurfaceBuilderProvider` for hermetic widget tests.
+  * Wired live `GameMapWidget` into Mobile Tab 2 (`Live Map`) in [mobile_shell_screens.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/home/mobile_shell_screens.dart) and Web Curator Area Packs preview in [web_curator_shell_screens.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/curator/web_curator_shell_screens.dart).
+* **Files Added / Modified:**
+  * `pubspec.yaml` (`0.5.0+7`, `google_maps_flutter: ^2.10.1`), `lib/core/widgets/jetlag_hud/version_badge.dart`
+  * `.gitignore`, `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`, `web/index.html`, `web/maps_config.example.js` (plus gitignored `android/local.properties` & `web/maps_config.local.js`)
+  * `assets/map_styles/uncluttered_transit.json`, `lib/features/gameplay/map/game_map_widget.dart`
+  * `lib/features/home/mobile_shell_screens.dart`, `lib/features/area_packs/curator/web_curator_shell_screens.dart`
+  * `test/map_style_test.dart`, `test/app_shell_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`
+* **Tests & Device Verification:**
+  * Automated: `flutter analyze` passed (0 issues); `flutter test` passed (21/21 tests incl. `map_style_test.dart` color/POI checks and `GameMapWidget` config); `flutter build web` & `flutter build apk --debug` succeeded.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`): Installed `v0.5.0+7` via USB and launched `MainActivity`.
+  * iPhone 17 Pro (TestFlight): Deferred until Milestone F (Android-first strategy; iOS Maps key optional until Codemagic).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`
+* **Next Up / Notes for Next Session:** Request **Step 6 User Inputs** (confirm TransLink GTFS Static terms agreement + Firebase Admin / Cloud Storage upload credentials) before building **Step 6: TransLink GTFS Static Ingestion Pipeline**.
 
 ### v0.4.0+6 — 2026-12-14 — Step 4: Custom Card Pack Builder & Firestore Persistence
 * **Summary of Changes:**

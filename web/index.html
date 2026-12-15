@@ -31,16 +31,37 @@
 
   <title>Hide + Seek — Curator Studio</title>
   <link rel="manifest" href="manifest.json">
+  <script src="maps_config.local.js"></script>
 </head>
 <body>
   <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
+    Load Google Maps JavaScript SDK (using gitignored web/maps_config.local.js)
+    before bootstrapping Flutter Web so GoogleMap mounts cleanly.
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    (function () {
+      function bootFlutter() {
+        var script = document.createElement('script');
+        script.src = 'flutter_bootstrap.js';
+        script.async = true;
+        document.body.appendChild(script);
+      }
+
+      var mapsKey = window.__HIDE_AND_SEEK_MAPS_API_KEY__;
+      if (mapsKey && mapsKey.trim().length > 0) {
+        var mapsScript = document.createElement('script');
+        mapsScript.src =
+          'https://maps.googleapis.com/maps/api/js?key=' +
+          encodeURIComponent(mapsKey.trim());
+        mapsScript.async = true;
+        mapsScript.defer = true;
+        mapsScript.onload = bootFlutter;
+        mapsScript.onerror = bootFlutter;
+        document.head.appendChild(mapsScript);
+      } else {
+        bootFlutter();
+      }
+    })();
+  </script>
 </body>
 </html>

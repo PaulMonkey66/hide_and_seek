@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,6 +10,7 @@ import 'package:hide_and_seek/core/models/card_pack.dart';
 import 'package:hide_and_seek/core/models/user_profile.dart';
 import 'package:hide_and_seek/features/auth/auth_provider.dart';
 import 'package:hide_and_seek/features/card_packs/card_pack_repository.dart';
+import 'package:hide_and_seek/features/gameplay/map/game_map_widget.dart';
 import 'package:hide_and_seek/features/reference/reference_repository.dart';
 import 'package:hide_and_seek/main.dart';
 
@@ -64,11 +66,13 @@ class _SignedInFakeAuthRepository implements AuthRepository {
 
 void main() {
   late GameCatalog preloadedCatalog;
+  late String preloadedMapStyle;
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     GoogleFonts.config.allowRuntimeFetching = false;
     preloadedCatalog = await ReferenceRepository().loadCatalog();
+    preloadedMapStyle = await rootBundle.loadString(kUnclutteredMapStyleAsset);
   });
 
   const testUser = UserProfile(
@@ -125,6 +129,13 @@ void main() {
           cardPackRepositoryProvider.overrideWithValue(
             _ShellFakeCardPackRepository(),
           ),
+          unclutteredMapStyleProvider.overrideWith((ref) => preloadedMapStyle),
+          gameMapSurfaceBuilderProvider.overrideWithValue(
+            (context, config) => const ColoredBox(
+              color: Color(0xFF9EC6DC),
+              child: Center(child: Text('Mock GoogleMap Surface')),
+            ),
+          ),
         ],
         child: const HideAndSeekApp(overrideIsWeb: false),
       ),
@@ -136,12 +147,14 @@ void main() {
     expect(find.text('SCOTT BESSE'), findsOneWidget);
     expect(find.text('CAREER STATS'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('v0.4.0+6'), 150);
-    expect(find.text('v0.4.0+6'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('v0.5.0+7'), 150);
+    expect(find.text('v0.5.0+7'), findsOneWidget);
 
     await tester.tap(find.text('Live Map'));
     await tester.pumpAndSettle();
-    expect(find.text('Google Map Placeholder — Step 5'), findsOneWidget);
+    expect(find.text('METRO VANCOUVER TRANSIT GRID'), findsOneWidget);
+    expect(find.text('STREET VIEW DISABLED • BASE STYLE'), findsOneWidget);
+    expect(find.text('Mock GoogleMap Surface'), findsOneWidget);
 
     await tester.tap(find.text('Questions'));
     await tester.pumpAndSettle();
@@ -176,6 +189,13 @@ void main() {
           cardPackRepositoryProvider.overrideWithValue(
             _ShellFakeCardPackRepository(),
           ),
+          unclutteredMapStyleProvider.overrideWith((ref) => preloadedMapStyle),
+          gameMapSurfaceBuilderProvider.overrideWithValue(
+            (context, config) => const ColoredBox(
+              color: Color(0xFF9EC6DC),
+              child: Center(child: Text('Mock GoogleMap Surface')),
+            ),
+          ),
         ],
         child: const HideAndSeekApp(overrideIsWeb: true),
       ),
@@ -184,8 +204,9 @@ void main() {
 
     expect(find.text('CURATOR STUDIO (WEB)'), findsOneWidget);
     expect(find.text('AREA PACK CURATOR STUDIO'), findsOneWidget);
+    expect(find.text('STREET VIEW DISABLED • CURATOR PREVIEW'), findsOneWidget);
     expect(find.text('Scott Besse'), findsOneWidget);
-    expect(find.text('v0.4.0+6'), findsOneWidget);
+    expect(find.text('v0.5.0+7'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.style_outlined));
     await tester.pumpAndSettle();

@@ -11,6 +11,7 @@ import '../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../../core/widgets/jetlag_hud/version_badge.dart';
 import '../auth/auth_provider.dart';
 import '../card_packs/card_pack_repository.dart';
+import '../gameplay/map/game_map_widget.dart';
 import '../reference/reference_browser_screen.dart';
 
 /// Mobile 5-tab navigation shell (Home/Lobby, Live Map, Questions, Deck, History).
@@ -333,110 +334,16 @@ class _CareerStatCell extends StatelessWidget {
   }
 }
 
-/// Tab 2: Live Map placeholder styled with Maps.png cartographic palette.
+/// Tab 2: Live Map backed by GoogleMap with Jet Lag cartographic style.
 class MobileMapPlaceholderView extends StatelessWidget {
   const MobileMapPlaceholderView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const JetLagBannerHeader(
-          title: 'Metro Vancouver Transit Grid',
-          subtitle: '49.2827° N, 123.1207° W • Street View Disabled',
-          color: JetLagColors.midnightNavy,
-        ),
-        Expanded(
-          child: Container(
-            width: double.infinity,
-            margin: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: JetLagColors.mapWater,
-              borderRadius: BorderRadius.circular(JetLagRadii.hudCardRadius),
-              border: Border.all(
-                color: JetLagColors.midnightNavy.withValues(alpha: 0.2),
-              ),
-            ),
-            child: Stack(
-              children: [
-                Center(
-                  child: Container(
-                    margin: const EdgeInsets.all(24),
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: JetLagColors.mapActiveLand,
-                      borderRadius: BorderRadius.circular(
-                        JetLagRadii.hudCardRadius,
-                      ),
-                      border: Border.all(color: JetLagColors.mapRoadTan),
-                      boxShadow: [
-                        BoxShadow(
-                          color: JetLagColors.midnightNavy.withValues(
-                            alpha: 0.12,
-                          ),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.map_outlined,
-                          size: 40,
-                          color: JetLagColors.stationPillNavy,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'Google Map Placeholder — Step 5',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.montserrat(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: JetLagColors.midnightNavy,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Uncluttered cartographic style, TransLink live future departures (Step 9), background GPS pins (Step 12), and hatched Fog-of-War cutdowns (Step 16).',
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 12,
-                  right: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: JetLagColors.curseFloatingPurple.withValues(
-                        alpha: 0.9,
-                      ),
-                      borderRadius: BorderRadius.circular(
-                        JetLagRadii.cursePillRadius,
-                      ),
-                    ),
-                    child: Text(
-                      'ETA TOGGLE: OFF (STEP 9)',
-                      style: GoogleFonts.montserrat(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: JetLagColors.cardPureWhite,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+    return const GameMapWidget(
+      showHeader: true,
+      showEtaPlaceholder: true,
+      statusBadgeText: 'STREET VIEW DISABLED • BASE STYLE',
     );
   }
 }

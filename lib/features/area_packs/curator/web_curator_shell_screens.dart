@@ -9,6 +9,7 @@ import '../../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../../../core/widgets/jetlag_hud/version_badge.dart';
 import '../../auth/auth_provider.dart';
 import '../../card_packs/card_pack_list_screen.dart';
+import '../../gameplay/map/game_map_widget.dart';
 import '../../reference/reference_browser_screen.dart';
 
 /// Web-only Curator Studio shell (Area Packs, Card Packs, Replays & Stats).
@@ -162,15 +163,31 @@ class WebAreaPacksPlaceholderView extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(24),
-      children: const [
-        JetLagBannerHeader(
+      children: [
+        const JetLagBannerHeader(
           title: 'AREA PACK CURATOR STUDIO',
           subtitle:
               'Metro Vancouver Municipalities, Borders, Transit Tiers & Editable POIs',
           color: JetLagColors.measuringGreen,
         ),
-        SizedBox(height: 16),
-        StepPlaceholderCard(
+        const SizedBox(height: 16),
+        Container(
+          height: 440,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(JetLagRadii.hudCardRadius),
+            border: Border.all(
+              color: JetLagColors.midnightNavy.withValues(alpha: 0.2),
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: const GameMapWidget(
+            showHeader: false,
+            showEtaPlaceholder: false,
+            statusBadgeText: 'STREET VIEW DISABLED • CURATOR PREVIEW',
+          ),
+        ),
+        const SizedBox(height: 16),
+        const StepPlaceholderCard(
           title: 'Metro Vancouver Municipality & POI Curator',
           description:
               'Select Metro Vancouver municipalities, draw custom borders or exclusion zones, toggle SkyTrain/SeaBus/RapidBus hubs, and edit auto-seeded POIs.\n\nStatus: No saved packs yet.',

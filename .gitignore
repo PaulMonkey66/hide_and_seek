@@ -47,6 +47,7 @@ app.*.map.json
 # Secrets & Firebase / Signing credentials (never commit)
 ios/Runner/GoogleService-Info.plist
 android/app/google-services.json
+web/maps_config.local.js
 serviceAccountKey.json
 .env
 .env.*

@@ -50,7 +50,7 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 - [x] **Step 4:** Custom Card Pack Builder & Firestore Persistence (Web + Mobile)
 
 ### Milestone B — Google Maps, Lower Mainland Data & Area Pack Curator
-- [ ] **Step 5:** Google Maps Integration & Uncluttered Custom Map Style (Street View Disabled)
+- [x] **Step 5:** Google Maps Integration & Uncluttered Custom Map Style (Street View Disabled)
 - [ ] **Step 6:** TransLink GTFS Static Ingestion Pipeline (Tiered Routes + Clustered Station Hubs)
 - [ ] **Step 7:** Municipality Polygons & Auto-Seeded POI / Landmass Ingestion (Metro Vancouver + Portable OSM Pipeline)
 - [ ] **Step 8:** Web Area Pack Curator Studio (Municipalities, Borders, Stations & Curated POIs)
@@ -88,8 +88,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | *TBD during Step 8* | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 4 (v0.4.0+6)` — Custom Card Pack Builder & Firestore Persistence | Step 4 |
-| **Known Device / Env Notes** | `v0.4.0+6` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Web built; `18/18` tests clean; Android-first strategy + Hybrid Firestore/RTDB confirmed | Step 4 |
+| **Last Completed Step & Commit** | `Step 5 (v0.5.0+7)` — Google Maps Integration & Uncluttered Custom Map Style | Step 5 |
+| **Known Device / Env Notes** | `v0.5.0+7` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Web built; `21/21` tests clean; Android + Web Maps API keys wired via gitignored local configs; iOS Maps key deferred to Milestone F | Step 5 |
 
 ---
 
