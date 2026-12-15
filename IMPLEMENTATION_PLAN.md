@@ -47,7 +47,7 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 - [x] **Step 1:** Project Scaffolding & Visual App Shell (Mobile Tabs + Web Curator Navigation, All Screens as Placeholders)
 - [x] **Step 2:** Firebase Setup, Local Emulators & Required Sign-In (Apple + Google Auth)
 - [x] **Step 3:** Static Game Data — All 80 Questions & 180 Cards (Read-Only Reference Browser)
-- [ ] **Step 4:** Custom Card Pack Builder & Firestore Persistence (Web + Mobile)
+- [x] **Step 4:** Custom Card Pack Builder & Firestore Persistence (Web + Mobile)
 
 ### Milestone B — Google Maps, Lower Mainland Data & Area Pack Curator
 - [ ] **Step 5:** Google Maps Integration & Uncluttered Custom Map Style (Street View Disabled)
@@ -87,9 +87,9 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Firebase Project ID (Blaze)** | `hide-and-seek-van` (Android, iOS & Web registered; debug SHAs attached; Firestore + RTDB `hide-and-seek-van-default-rtdb` rules deployed & `databaseURL` wired) | Step 3 |
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | *TBD during Step 8* | Step 8 |
-| **Saved Dev Card Pack IDs** | *TBD during Step 4* | Step 4 |
-| **Last Completed Step & Commit** | `Step 3 Polish v2 (v0.3.2+5)` — Tile Labels & Scrollable Detailed View Toggle | Step 3 |
-| **Known Device / Env Notes** | `v0.3.2+5` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Web built; `15/15` tests clean; Android-first strategy + Hybrid Firestore/RTDB confirmed | Step 3 |
+| **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
+| **Last Completed Step & Commit** | `Step 4 (v0.4.0+6)` — Custom Card Pack Builder & Firestore Persistence | Step 4 |
+| **Known Device / Env Notes** | `v0.4.0+6` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Web built; `18/18` tests clean; Android-first strategy + Hybrid Firestore/RTDB confirmed | Step 4 |
 
 ---
 

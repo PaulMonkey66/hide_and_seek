@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/models/card_pack.dart';
 import '../features/area_packs/curator/web_curator_shell_screens.dart';
 import '../features/auth/auth_provider.dart';
 import '../features/auth/auth_screen.dart';
+import '../features/card_packs/card_pack_editor_screen.dart';
+import '../features/card_packs/card_pack_list_screen.dart';
 import '../features/home/mobile_shell_screens.dart';
 import '../features/reference/reference_browser_screen.dart';
 import 'platform_guards.dart';
@@ -45,6 +48,27 @@ GoRouter createAppRouter({
           };
           return ReferenceBrowserScreen(initialTabIndex: initialIndex);
         },
+      ),
+      GoRoute(
+        path: '/play/card-packs',
+        builder: (context, state) => const CardPackListScreen(
+          showScaffoldAppBar: true,
+          editRoute: '/play/card-packs/edit',
+        ),
+      ),
+      GoRoute(
+        path: '/play/card-packs/edit',
+        redirect: (context, state) =>
+            state.extra is CardPack ? null : '/play/card-packs',
+        builder: (context, state) =>
+            CardPackEditorScreen(initialPack: state.extra! as CardPack),
+      ),
+      GoRoute(
+        path: '/curator/cards/edit',
+        redirect: (context, state) =>
+            state.extra is CardPack ? null : '/curator/cards',
+        builder: (context, state) =>
+            CardPackEditorScreen(initialPack: state.extra! as CardPack),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -94,18 +118,6 @@ GoRouter createAppRouter({
             ],
           ),
         ],
-      ),
-      GoRoute(
-        path: '/play/reference',
-        builder: (context, state) {
-          final tab = state.uri.queryParameters['tab'];
-          final initialIndex = switch (tab) {
-            'cards' => 1,
-            'rules' => 2,
-            _ => 0,
-          };
-          return ReferenceBrowserScreen(initialTabIndex: initialIndex);
-        },
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

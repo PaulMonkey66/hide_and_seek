@@ -5,10 +5,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hide_and_seek/app/platform_guards.dart';
+import 'package:hide_and_seek/core/models/card_pack.dart';
 import 'package:hide_and_seek/core/models/user_profile.dart';
 import 'package:hide_and_seek/features/auth/auth_provider.dart';
 import 'package:hide_and_seek/features/auth/auth_screen.dart';
+import 'package:hide_and_seek/features/card_packs/card_pack_repository.dart';
 import 'package:hide_and_seek/main.dart';
+
+class _EmptyFakeCardPackRepository implements CardPackRepository {
+  @override
+  Stream<List<CardPack>> watchUserPacks(String ownerUid) =>
+      Stream<List<CardPack>>.value(const <CardPack>[]);
+
+  @override
+  Future<CardPack> savePack(CardPack pack) async => pack;
+
+  @override
+  Future<CardPack> duplicatePack(CardPack source, {required String ownerUid}) =>
+      savePack(source);
+
+  @override
+  Future<void> deletePack(String packId) async {}
+}
 
 class _InteractiveFakeAuthRepository implements AuthRepository {
   _InteractiveFakeAuthRepository({UserProfile? initialProfile})
@@ -188,7 +206,12 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          cardPackRepositoryProvider.overrideWithValue(
+            _EmptyFakeCardPackRepository(),
+          ),
+        ],
         child: const HideAndSeekApp(overrideIsWeb: false),
       ),
     );
@@ -221,7 +244,12 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          cardPackRepositoryProvider.overrideWithValue(
+            _EmptyFakeCardPackRepository(),
+          ),
+        ],
         child: const HideAndSeekApp(overrideIsWeb: true),
       ),
     );

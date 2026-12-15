@@ -8,6 +8,7 @@ import '../../../core/widgets/jetlag_hud/hide_seek_wordmark.dart';
 import '../../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../../../core/widgets/jetlag_hud/version_badge.dart';
 import '../../auth/auth_provider.dart';
+import '../../card_packs/card_pack_list_screen.dart';
 import '../../reference/reference_browser_screen.dart';
 
 /// Web-only Curator Studio shell (Area Packs, Card Packs, Replays & Stats).
@@ -187,25 +188,9 @@ class WebCardPacksPlaceholderView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: const [
-        JetLagBannerHeader(
-          title: 'CARD PACK EDITOR',
-          subtitle:
-              'Base Game (100) ± Expansion Pack Vol. 1 (80) + Custom Cards',
-          color: JetLagColors.expansionPurple,
-        ),
-        SizedBox(height: 16),
-        StepPlaceholderCard(
-          title: 'Custom Card Pack Builder',
-          description:
-              'Toggle Base & Expansion 1 cards, adjust quantities and S/M/L values, create custom curses, and save reusable packs to Firestore.\n\nStatus: No saved packs yet.',
-          stepBadge: 'Coming in Step 4',
-          accentColor: JetLagColors.expansionPurple,
-          icon: Icons.style_outlined,
-        ),
-      ],
+    return const CardPackListScreen(
+      showScaffoldAppBar: false,
+      editRoute: '/curator/cards/edit',
     );
   }
 }

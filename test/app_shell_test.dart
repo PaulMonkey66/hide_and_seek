@@ -5,10 +5,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hide_and_seek/app/platform_guards.dart';
+import 'package:hide_and_seek/core/models/card_pack.dart';
 import 'package:hide_and_seek/core/models/user_profile.dart';
 import 'package:hide_and_seek/features/auth/auth_provider.dart';
+import 'package:hide_and_seek/features/card_packs/card_pack_repository.dart';
 import 'package:hide_and_seek/features/reference/reference_repository.dart';
 import 'package:hide_and_seek/main.dart';
+
+class _ShellFakeCardPackRepository implements CardPackRepository {
+  @override
+  Stream<List<CardPack>> watchUserPacks(String ownerUid) =>
+      Stream<List<CardPack>>.value(const <CardPack>[]);
+
+  @override
+  Future<CardPack> savePack(CardPack pack) async => pack;
+
+  @override
+  Future<CardPack> duplicatePack(CardPack source, {required String ownerUid}) =>
+      savePack(source);
+
+  @override
+  Future<void> deletePack(String packId) async {}
+}
 
 class _SignedInFakeAuthRepository implements AuthRepository {
   _SignedInFakeAuthRepository(this._currentProfile);
@@ -104,6 +122,9 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeRepo),
           gameCatalogProvider.overrideWith((ref) => preloadedCatalog),
+          cardPackRepositoryProvider.overrideWithValue(
+            _ShellFakeCardPackRepository(),
+          ),
         ],
         child: const HideAndSeekApp(overrideIsWeb: false),
       ),
@@ -115,8 +136,8 @@ void main() {
     expect(find.text('SCOTT BESSE'), findsOneWidget);
     expect(find.text('CAREER STATS'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('v0.3.2+5'), 150);
-    expect(find.text('v0.3.2+5'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('v0.4.0+6'), 150);
+    expect(find.text('v0.4.0+6'), findsOneWidget);
 
     await tester.tap(find.text('Live Map'));
     await tester.pumpAndSettle();
@@ -152,6 +173,9 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeRepo),
           gameCatalogProvider.overrideWith((ref) => preloadedCatalog),
+          cardPackRepositoryProvider.overrideWithValue(
+            _ShellFakeCardPackRepository(),
+          ),
         ],
         child: const HideAndSeekApp(overrideIsWeb: true),
       ),
@@ -161,11 +185,11 @@ void main() {
     expect(find.text('CURATOR STUDIO (WEB)'), findsOneWidget);
     expect(find.text('AREA PACK CURATOR STUDIO'), findsOneWidget);
     expect(find.text('Scott Besse'), findsOneWidget);
-    expect(find.text('v0.3.2+5'), findsOneWidget);
+    expect(find.text('v0.4.0+6'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.style_outlined));
     await tester.pumpAndSettle();
-    expect(find.text('CARD PACK EDITOR'), findsOneWidget);
+    expect(find.text('CARD PACK BUILDER'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.replay_circle_filled_outlined));
     await tester.pumpAndSettle();

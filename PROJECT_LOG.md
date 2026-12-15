@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.3.2+5` |
-| **Last Completed Step** | **Step 3 (Polish v2):** Question Tile Labels & Scrollable Detailed View Toggle |
-| **Next Step to Build** | **Step 4:** Custom Card Pack Builder & Firestore Persistence |
-| **Last Installed on Pixel 9 Pro XL** | `v0.3.2+5` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Current App Version** | `0.4.0+6` |
+| **Last Completed Step** | **Step 4:** Custom Card Pack Builder & Firestore Persistence |
+| **Next Step to Build** | **Step 5:** Google Maps Integration & Uncluttered Custom Map Style |
+| **Last Installed on Pixel 9 Pro XL** | `v0.4.0+6` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 3 Polish v2 @ `0.3.2+5`) |
-| **Open Blockers / Pending User Inputs** | None — Step 4 uses existing Firebase Auth/Firestore (no new keys required) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 4 @ `0.4.0+6`) |
+| **Open Blockers / Pending User Inputs** | Step 5 User Input Gate: Google Maps API keys (Android + Web required now; iOS optional until Codemagic) + billing budget alerts confirmation |
 
 ---
 
@@ -68,6 +68,24 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.4.0+6 — 2026-12-14 — Step 4: Custom Card Pack Builder & Firestore Persistence
+* **Summary of Changes:**
+  * Updated [firestore.rules](file:///c:/Project%20Files/hide_and_seek/firestore.rules) with owner-scoped `/cardPacks/{packId}` read/create/update/delete rules and deployed to `hide-and-seek-van`.
+  * Implemented `CardPack`, `CardPackEntry` (auto-tagging 8 money-spending curses), `CardRulesConfig` (`Move`, `Time Trap`, `Nothing`), and `DeckBalanceBreakdown` (`50% / 25% / 25%` guideline) in [card_pack.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/card_pack.dart).
+  * Built `FirestoreCardPackRepository` & Riverpod providers ([card_pack_repository.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/card_packs/card_pack_repository.dart)), [card_pack_list_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/card_packs/card_pack_list_screen.dart) (`Standard Base Game (100)` & `Base + Expansion 1 (180)` templates, live `DeckBalanceBar`, Edit/Duplicate/Delete), and [card_pack_editor_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/card_packs/card_pack_editor_screen.dart) (set toggles, `Hide Money Curses`, quantity steppers, inline edit & `Add Custom Card` modal with live `Hand.png` card-face preview, and rule-defaults editor).
+  * Wired routes `/play/card-packs`, `/play/card-packs/edit`, `/curator/cards`, and `/curator/cards/edit` in [router.dart](file:///c:/Project%20Files/hide_and_seek/lib/app/router.dart), [mobile_shell_screens.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/home/mobile_shell_screens.dart), and [web_curator_shell_screens.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/curator/web_curator_shell_screens.dart).
+* **Files Added / Modified:**
+  * `pubspec.yaml` (`0.4.0+6`), `lib/core/widgets/jetlag_hud/version_badge.dart`, `firestore.rules`
+  * `lib/core/models/card_pack.dart`, `lib/features/card_packs/card_pack_repository.dart`, `lib/features/card_packs/card_pack_list_screen.dart`, `lib/features/card_packs/card_pack_editor_screen.dart`
+  * `lib/app/router.dart`, `lib/features/home/mobile_shell_screens.dart`, `lib/features/area_packs/curator/web_curator_shell_screens.dart`
+  * `test/card_pack_test.dart`, `test/app_shell_test.dart`, `test/auth_flow_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`
+* **Tests & Device Verification:**
+  * Automated: `firebase deploy --only firestore:rules` succeeded; `flutter analyze` passed (0 issues); `flutter test` passed (18/18 tests incl. `CardPack` JSON round-trip, money-curse toggle, and full Builder UI create/edit/custom-card/save/duplicate/delete flow); `flutter build web` & `flutter build apk --debug` succeeded.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`): Installed `v0.4.0+6` via USB and launched `MainActivity`.
+  * iPhone 17 Pro (TestFlight): Deferred until Milestone F (Android-first strategy).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`
+* **Next Up / Notes for Next Session:** Request **Step 5 User Inputs** (platform-restricted Google Maps API Keys for Android + Web + optional iOS, and billing alerts confirmation) before building **Step 5: Google Maps Integration & Uncluttered Custom Map Style**.
 
 ### v0.3.2+5 — 2026-12-14 — Step 3 Polish v2: Option A Tile Labels & Scrollable Detailed View Toggle
 * **Summary of Changes:**

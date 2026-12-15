@@ -10,6 +10,7 @@ import '../../core/widgets/jetlag_hud/hide_seek_wordmark.dart';
 import '../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../../core/widgets/jetlag_hud/version_badge.dart';
 import '../auth/auth_provider.dart';
+import '../card_packs/card_pack_repository.dart';
 import '../reference/reference_browser_screen.dart';
 
 /// Mobile 5-tab navigation shell (Home/Lobby, Live Map, Questions, Deck, History).
@@ -106,6 +107,8 @@ class MobileHomePlaceholderView extends ConsumerWidget {
     final authState = ref.watch(authControllerProvider);
     final profile = authState.profile;
     final stats = profile?.careerStats ?? const CareerStats();
+    final savedPacksCount =
+        ref.watch(userCardPacksProvider).valueOrNull?.length ?? 0;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -226,7 +229,9 @@ class MobileHomePlaceholderView extends ConsumerWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'No saved games yet — No saved packs yet',
+                  savedPacksCount == 0
+                      ? 'No saved games yet — No saved packs yet'
+                      : 'No saved games yet — $savedPacksCount saved card pack${savedPacksCount == 1 ? "" : "s"}',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: JetLagColors.midnightNavy.withValues(alpha: 0.65),
                   ),
@@ -247,11 +252,20 @@ class MobileHomePlaceholderView extends ConsumerWidget {
         StepPlaceholderCard(
           title: 'Rules, 80 Questions & 180 Cards Reference',
           description:
-              'Offline Base Game + Expansion Pack Vol. 1 browser with S/M/L & Metric/Imperial resolution. (Custom Card Packs arrive in Step 4.)',
+              'Offline Base Game + Expansion Pack Vol. 1 browser with S/M/L & Metric/Imperial resolution.',
           stepBadge: 'Live — Step 3',
-          accentColor: JetLagColors.expansionPurple,
+          accentColor: JetLagColors.midnightNavy,
           icon: Icons.menu_book_outlined,
           onTap: () => context.push('/play/reference'),
+        ),
+        StepPlaceholderCard(
+          title: 'Custom Card Packs',
+          description:
+              'Create Base ± Expansion 1 decks, hide money curses, add custom cards, and save to Firestore.',
+          stepBadge: 'Live — Step 4',
+          accentColor: JetLagColors.expansionPurple,
+          icon: Icons.style_outlined,
+          onTap: () => context.push('/play/card-packs'),
         ),
         const StepPlaceholderCard(
           title: 'Metro Vancouver Area Packs',
