@@ -10,6 +10,7 @@ import 'package:hide_and_seek/core/models/area_pack.dart';
 import 'package:hide_and_seek/core/models/card_pack.dart';
 import 'package:hide_and_seek/core/models/game_session.dart';
 import 'package:hide_and_seek/core/models/region_data.dart';
+import 'package:hide_and_seek/core/models/round_state.dart';
 import 'package:hide_and_seek/core/models/transit_data.dart';
 import 'package:hide_and_seek/core/models/user_profile.dart';
 import 'package:hide_and_seek/core/utils/geo_polygon_utils.dart';
@@ -20,6 +21,7 @@ import 'package:hide_and_seek/features/card_packs/card_pack_repository.dart';
 import 'package:hide_and_seek/features/game_lobby/game_repository.dart';
 import 'package:hide_and_seek/features/gameplay/map/game_map_widget.dart';
 import 'package:hide_and_seek/features/gameplay/map/gtfs_repository.dart';
+import 'package:hide_and_seek/features/gameplay/state/round_state_provider.dart';
 import 'package:hide_and_seek/features/reference/reference_repository.dart';
 
 class _InMemoryGameRepository implements GameRepository {
@@ -365,6 +367,53 @@ class _FakeCardRepo implements CardPackRepository {
   Future<void> deletePack(String packId) async {}
 }
 
+class _FakeLobbyRoundRepo implements RoundRepository {
+  @override
+  Stream<RoundState?> watchRound(String gameId, String roundId) =>
+      Stream.value(null);
+
+  @override
+  Stream<HiderPrivateState?> watchHiderPrivate(String gameId, String roundId) =>
+      Stream.value(null);
+
+  @override
+  Future<void> setStartStation({
+    required String gameId,
+    required TransitHub station,
+  }) async {}
+
+  @override
+  Future<void> startHiding({required String gameId, int? devDurationSec}) async {}
+
+  @override
+  Future<void> lockHidingZone({
+    required String gameId,
+    required TransitHub station,
+    bool autoLocked = false,
+  }) async {}
+
+  @override
+  Future<void> beginSeeking({
+    required String gameId,
+    TransitHub? fallbackStation,
+  }) async {}
+
+  @override
+  Future<void> pauseRound({required String gameId}) async {}
+
+  @override
+  Future<void> resumeRound({required String gameId}) async {}
+
+  @override
+  Future<void> triggerEndgame({required String gameId}) async {}
+
+  @override
+  Future<void> markFound({required String gameId}) async {}
+
+  @override
+  Future<void> abandonGame({required String gameId}) async {}
+}
+
 void main() {
   late GameCatalog preloadedCatalog;
 
@@ -399,6 +448,11 @@ void main() {
             gtfsRepositoryProvider.overrideWithValue(_FakeGtfsRepo()),
             areaPackRepositoryProvider.overrideWithValue(_FakeAreaRepo()),
             cardPackRepositoryProvider.overrideWithValue(_FakeCardRepo()),
+            roundRepositoryProvider.overrideWithValue(_FakeLobbyRoundRepo()),
+            serverClockOffsetProvider.overrideWith((ref) => Stream.value(0)),
+            clockTickEpochMsProvider.overrideWith(
+              (ref) => Stream.value(1000000),
+            ),
             gameCatalogProvider.overrideWith((ref) => preloadedCatalog),
             unclutteredMapStyleProvider.overrideWith((ref) => '[]'),
             gameMapSurfaceBuilderProvider.overrideWithValue(

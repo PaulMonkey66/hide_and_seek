@@ -58,7 +58,7 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 
 ### Milestone C — Real-Time Multiplayer, Round Lifecycle & Background GPS
 - [x] **Step 10:** Game Lobby, Room Codes, Pack Snapshotting & Role Assignment (1 Hider vs. 1–3 Seekers)
-- [ ] **Step 11:** Round State Machine, Server-Anchored Timers, Pause/Rest & Hiding Zone Lock-In
+- [x] **Step 11:** Round State Machine, Server-Anchored Timers, Pause/Rest & Hiding Zone Lock-In
 - [ ] **Step 12:** Background Live GPS Tracking (RTDB), Role-Based Visibility & Offline Breadcrumb Buffering
 - [ ] **Step 13:** Private Hider-Only Endgame Detection & Push Notifications (FCM)
 
@@ -88,8 +88,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | User-scoped via `areaPacks/{packId}` (`North Shore Only`, `Vancouver Only`, `Metro Vancouver` templates live) | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 10 (v0.10.0+18)` — Multiplayer Game Lobby, 6-Character Room Codes, Cloud Storage Pack Snapshotting, Role Assignment & Active Game Shell (+ Indoor GPS Fallback) | Step 10 |
-| **Known Device / Env Notes** | `v0.10.0+18` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Cloud Functions `createGame`, `joinGame`, `updateLobbyAndStart`, `getStopDepartures` & `getTransitEta` live in `us-central1`; `firestore.rules` updated for `games/{gameId}` + Hider-only `hiderPrivate/`; `38/38` Flutter tests + `12/12` Vitest + `9/9` pytest clean | Step 10 |
+| **Last Completed Step & Commit** | `Step 11 (v0.11.0+19)` — Round State Machine, Server-Anchored Broadcast Timers, Pause/Rest Period & Hider-Private Zone Lock-In | Step 11 |
+| **Known Device / Env Notes** | `v0.11.0+19` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Cloud Functions `roundTransition`, `createGame`, `joinGame`, `updateLobbyAndStart`, `getStopDepartures` & `getTransitEta` live in `us-central1`; `firestore.rules` updated for `rounds/{roundId}` & Hider-only `rounds/{roundId}/hiderPrivate/`; `45/45` Flutter tests + `18/18` Vitest + `9/9` pytest clean | Step 11 |
 
 ---
 

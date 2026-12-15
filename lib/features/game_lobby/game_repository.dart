@@ -80,7 +80,8 @@ class FirebaseGameRepository implements GameRepository {
               .where(
                 (g) =>
                     g.status == GameStatus.lobby ||
-                    g.status == GameStatus.active,
+                    g.status == GameStatus.active ||
+                    g.status == GameStatus.paused,
               )
               .toList();
           games.sort(

@@ -1,0 +1,366 @@
+import type { GameScaleWire, UnitSystemWire } from './gameLobbyLogic';
+
+export type RoundPhaseWire = 'prep' | 'hiding' | 'seeking' | 'endgame' | 'found';
+
+export interface RoundTimersWire {
+  prepStartedAtEpochMs: number;
+  prepEndsAtEpochMs: number;
+  prepDurationSec: number;
+  hidingStartedAtEpochMs?: number;
+  hidingEndsAtEpochMs?: number;
+  hidingDurationSec?: number;
+  seekingStartedAtEpochMs?: number;
+  pausedAtEpochMs?: number;
+  totalPausedSec: number;
+  seekingPausedSec: number;
+  endgameStartedAtEpochMs?: number;
+  foundAtEpochMs?: number;
+}
+
+export interface RoundDocWire {
+  roundId: string;
+  roundNumber: number;
+  hiderUid: string;
+  seekerUids: string[];
+  phase: RoundPhaseWire;
+  scale: GameScaleWire;
+  unitSystem: UnitSystemWire;
+  zoneRadiusMeters: number;
+  startStationId?: string;
+  startStationName?: string;
+  hidingZoneLocked: boolean;
+  hidingZoneLockedAtEpochMs?: number;
+  timers: RoundTimersWire;
+  finalRawHidingSec?: number;
+  updatedAtEpochMs: number;
+}
+
+export interface HiderPrivateStateWire {
+  hiderUid: string;
+  chosenStationId?: string;
+  chosenStationName?: string;
+  zoneCenterLat?: number;
+  zoneCenterLng?: number;
+  zoneRadiusMeters: number;
+  lockedAtEpochMs?: number;
+  autoLocked?: boolean;
+  updatedAtEpochMs: number;
+}
+
+export interface CompletedRoundSummaryWire {
+  roundNumber: number;
+  hiderUid: string;
+  hiderName: string;
+  hiderPhotoUrl?: string;
+  rawHidingSec: number;
+  bonusSec: number;
+  totalSec: number;
+}
+
+/** Official Metric Edition whole-number zone radii (or Imperial equivalents). */
+export function defaultZoneRadiusMeters(
+  scale: GameScaleWire,
+  unitSystem: UnitSystemWire,
+): number {
+  if (unitSystem === 'imperial') {
+    return scale === 'large' ? 805 : 402;
+  }
+  return scale === 'large' ? 1000 : 500;
+}
+
+/** Standard hiding countdown durations (Small 30m, Medium 60m, Large 180m). */
+export function defaultHidingDurationSec(scale: GameScaleWire): number {
+  switch (scale) {
+    case 'medium':
+      return 3600;
+    case 'large':
+      return 10800;
+    case 'small':
+    default:
+      return 1800;
+  }
+}
+
+/** Strips undefined keys cleanly before writing to Firestore. */
+export function stripUndefined<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+/** Initializes `rounds/round_<n>` + `hiderPrivate/state` in Prep phase. */
+export function createInitialRoundDocs(params: {
+  roundNumber: number;
+  hiderUid: string;
+  seekerUids: string[];
+  scale: GameScaleWire;
+  unitSystem: UnitSystemWire;
+  nowMs: number;
+}): {
+  roundId: string;
+  roundDoc: RoundDocWire;
+  hiderPrivateDoc: HiderPrivateStateWire;
+} {
+  const roundId = `round_${params.roundNumber}`;
+  const zoneRadiusMeters = defaultZoneRadiusMeters(
+    params.scale,
+    params.unitSystem,
+  );
+  const prepDurationSec = 600;
+
+  return {
+    roundId,
+    roundDoc: stripUndefined({
+      roundId,
+      roundNumber: params.roundNumber,
+      hiderUid: params.hiderUid,
+      seekerUids: [...params.seekerUids],
+      phase: 'prep',
+      scale: params.scale,
+      unitSystem: params.unitSystem,
+      zoneRadiusMeters,
+      hidingZoneLocked: false,
+      timers: {
+        prepStartedAtEpochMs: params.nowMs,
+        prepEndsAtEpochMs: params.nowMs + prepDurationSec * 1000,
+        prepDurationSec,
+        totalPausedSec: 0,
+        seekingPausedSec: 0,
+      },
+      updatedAtEpochMs: params.nowMs,
+    }),
+    hiderPrivateDoc: stripUndefined({
+      hiderUid: params.hiderUid,
+      zoneRadiusMeters,
+      updatedAtEpochMs: params.nowMs,
+    }),
+  };
+}
+
+/** Sets starting transit station during `prep`. */
+export function applySetStartStation(
+  round: RoundDocWire,
+  params: { stationId: string; stationName: string; nowMs: number },
+): RoundDocWire {
+  if (round.phase !== 'prep') {
+    throw new Error('Starting station can only be changed during Prep.');
+  }
+  const stationId = params.stationId.trim();
+  const stationName = params.stationName.trim();
+  if (!stationId || !stationName) {
+    throw new Error('Valid stationId and stationName are required.');
+  }
+  return stripUndefined({
+    ...round,
+    startStationId: stationId,
+    startStationName: stationName,
+    updatedAtEpochMs: params.nowMs,
+  });
+}
+
+/** Transitions `prep` -> `hiding` and starts the server-anchored hiding countdown. */
+export function applyStartHiding(
+  round: RoundDocWire,
+  params: { nowMs: number; durationSec?: number },
+): RoundDocWire {
+  if (round.phase !== 'prep') {
+    throw new Error('Can only start Hiding from the Prep phase.');
+  }
+  const rawDuration =
+    params.durationSec ?? defaultHidingDurationSec(round.scale);
+  const hidingDurationSec = Math.min(21600, Math.max(30, Math.round(rawDuration)));
+  const timers: RoundTimersWire = { ...round.timers };
+  delete timers.pausedAtEpochMs;
+
+  return stripUndefined({
+    ...round,
+    phase: 'hiding',
+    timers: {
+      ...timers,
+      hidingStartedAtEpochMs: params.nowMs,
+      hidingEndsAtEpochMs: params.nowMs + hidingDurationSec * 1000,
+      hidingDurationSec,
+    },
+    updatedAtEpochMs: params.nowMs,
+  });
+}
+
+/**
+ * Locks (or updates) the Hider's private Center Transit Station.
+ * Coordinates & station name remain strictly inside `hiderPrivate/state`.
+ */
+export function applyLockHidingZone(
+  round: RoundDocWire,
+  privateState: HiderPrivateStateWire,
+  params: {
+    stationId: string;
+    stationName: string;
+    lat: number;
+    lng: number;
+    autoLocked?: boolean;
+    nowMs: number;
+  },
+): { round: RoundDocWire; privateState: HiderPrivateStateWire } {
+  if (round.phase !== 'hiding' && round.phase !== 'prep') {
+    throw new Error('Hiding Zone can only be locked during Prep or Hiding.');
+  }
+  const stationId = params.stationId.trim();
+  const stationName = params.stationName.trim();
+  if (
+    !stationId ||
+    !stationName ||
+    !Number.isFinite(params.lat) ||
+    !Number.isFinite(params.lng)
+  ) {
+    throw new Error('Valid stationId, stationName, lat, and lng are required.');
+  }
+
+  return {
+    round: stripUndefined({
+      ...round,
+      hidingZoneLocked: true,
+      hidingZoneLockedAtEpochMs: params.nowMs,
+      updatedAtEpochMs: params.nowMs,
+    }),
+    privateState: stripUndefined({
+      ...privateState,
+      hiderUid: round.hiderUid,
+      chosenStationId: stationId,
+      chosenStationName: stationName,
+      zoneCenterLat: params.lat,
+      zoneCenterLng: params.lng,
+      zoneRadiusMeters: round.zoneRadiusMeters,
+      lockedAtEpochMs: params.nowMs,
+      autoLocked: params.autoLocked === true,
+      updatedAtEpochMs: params.nowMs,
+    }),
+  };
+}
+
+/** Transitions `hiding` -> `seeking` and anchors the stopwatch start time. */
+export function applyBeginSeeking(
+  round: RoundDocWire,
+  params: { nowMs: number },
+): RoundDocWire {
+  if (round.phase !== 'hiding') {
+    throw new Error('Can only begin Seeking from the Hiding phase.');
+  }
+  if (!round.hidingZoneLocked) {
+    throw new Error('Hiding Zone must be locked before Seeking begins.');
+  }
+  const timers: RoundTimersWire = { ...round.timers };
+  delete timers.pausedAtEpochMs;
+  timers.seekingStartedAtEpochMs = params.nowMs;
+
+  return stripUndefined({
+    ...round,
+    phase: 'seeking',
+    timers,
+    updatedAtEpochMs: params.nowMs,
+  });
+}
+
+/** Pauses the active round timer / rest period cleanly. */
+export function applyPauseRound(
+  round: RoundDocWire,
+  params: { nowMs: number },
+): RoundDocWire {
+  if (round.phase === 'found') {
+    throw new Error('Cannot pause a round that is already Found.');
+  }
+  if (round.timers.pausedAtEpochMs != null) {
+    return round;
+  }
+  return stripUndefined({
+    ...round,
+    timers: {
+      ...round.timers,
+      pausedAtEpochMs: params.nowMs,
+    },
+    updatedAtEpochMs: params.nowMs,
+  });
+}
+
+/** Resumes from a Pause / Rest period, preserving exact elapsed/remaining clocks. */
+export function applyResumeRound(
+  round: RoundDocWire,
+  params: { nowMs: number },
+): RoundDocWire {
+  if (round.phase === 'found') {
+    throw new Error('Cannot resume a round that is already Found.');
+  }
+  const pausedAt = round.timers.pausedAtEpochMs;
+  if (pausedAt == null) {
+    return round;
+  }
+
+  const deltaMs = Math.max(0, params.nowMs - pausedAt);
+  const deltaSec = Math.round(deltaMs / 1000);
+  const timers: RoundTimersWire = {
+    ...round.timers,
+    totalPausedSec: (round.timers.totalPausedSec ?? 0) + deltaSec,
+  };
+  delete timers.pausedAtEpochMs;
+
+  if (round.phase === 'prep' && timers.prepEndsAtEpochMs != null) {
+    timers.prepEndsAtEpochMs += deltaMs;
+  } else if (round.phase === 'hiding' && timers.hidingEndsAtEpochMs != null) {
+    timers.hidingEndsAtEpochMs += deltaMs;
+  } else if (round.phase === 'seeking' || round.phase === 'endgame') {
+    timers.seekingPausedSec = (timers.seekingPausedSec ?? 0) + deltaSec;
+  }
+
+  return stripUndefined({
+    ...round,
+    timers,
+    updatedAtEpochMs: params.nowMs,
+  });
+}
+
+/** Transitions `seeking` -> `endgame` (temporary dev trigger before Step 13 GPS). */
+export function applyTriggerEndgame(
+  round: RoundDocWire,
+  params: { nowMs: number },
+): RoundDocWire {
+  if (round.phase !== 'seeking') {
+    throw new Error('Can only enter Endgame from the Seeking phase.');
+  }
+  return stripUndefined({
+    ...round,
+    phase: 'endgame',
+    timers: {
+      ...round.timers,
+      endgameStartedAtEpochMs: params.nowMs,
+    },
+    updatedAtEpochMs: params.nowMs,
+  });
+}
+
+/** Transitions `seeking` | `endgame` -> `found` and locks raw hiding time. */
+export function applyMarkFound(
+  round: RoundDocWire,
+  params: { nowMs: number },
+): RoundDocWire {
+  if (round.phase !== 'seeking' && round.phase !== 'endgame') {
+    throw new Error('Round can only be marked Found during Seeking or Endgame.');
+  }
+  const unpaused =
+    round.timers.pausedAtEpochMs != null
+      ? applyResumeRound(round, params)
+      : round;
+  const seekingStart =
+    unpaused.timers.seekingStartedAtEpochMs ?? params.nowMs;
+  const seekingPausedSec = unpaused.timers.seekingPausedSec ?? 0;
+  const rawElapsedMs =
+    params.nowMs - seekingStart - seekingPausedSec * 1000;
+  const finalRawHidingSec = Math.max(0, Math.floor(rawElapsedMs / 1000));
+
+  return stripUndefined({
+    ...unpaused,
+    phase: 'found',
+    finalRawHidingSec,
+    timers: {
+      ...unpaused.timers,
+      foundAtEpochMs: params.nowMs,
+    },
+    updatedAtEpochMs: params.nowMs,
+  });
+}

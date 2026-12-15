@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.10.0+18` |
-| **Last Completed Step** | **Step 10:** Multiplayer Game Lobby, 6-Char Room Codes, Pack Snapshotting, Role Assignment & Active Game Shell (+ Indoor GPS Timeout Fallback) |
-| **Next Step to Build** | **Step 11:** Round State Machine, Server-Anchored Timers, Pause/Rest & Hiding Zone Lock-In |
-| **Last Installed on Pixel 9 Pro XL** | `v0.10.0+18` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Current App Version** | `0.11.0+19` |
+| **Last Completed Step** | **Step 11:** Round State Machine, Server-Anchored Timers, Pause/Rest & Hiding Zone Lock-In |
+| **Next Step to Build** | **Step 12:** Background Live GPS Tracking (RTDB), Role-Based Visibility & Offline Breadcrumb Buffering |
+| **Last Installed on Pixel 9 Pro XL** | `v0.11.0+19` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 10 @ `0.10.0+18`) |
-| **Open Blockers / Pending User Inputs** | Step 9 User Input Gate: TransLink Developer Portal API Key (`TRANSLINK_API_KEY`) + Google Routes API enabled & server-restricted key (`GOOGLE_ROUTES_API_KEY`) for Firebase Secret Manager. |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 11 @ `0.11.0+19`) |
+| **Open Blockers / Pending User Inputs** | Step 12: Confirm background location ("Allow all the time") when testing live GPS on Pixel 9 Pro XL + Android Tablet (`SM_X820`). |
 
 ---
 
@@ -68,6 +68,26 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.11.0+19 — 2026-12-15 — Step 11: Round State Machine, Server-Anchored Timers, Pause/Rest & Hiding Zone Lock-In
+* **Summary of Changes:**
+  * Hardened [firestore.rules](file:///c:/Project%20Files/hide_and_seek/firestore.rules) with `rounds/{roundId}` participant read access (server-only writes) and strict `rounds/{roundId}/hiderPrivate/{docId}` isolation readable only by `round.hiderUid`, and released rules to Firebase.
+  * Implemented the pure TypeScript round state machine ([roundLogic.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/roundLogic.ts)) and Cloud Functions v2 callable ([roundTransitions.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/roundTransitions.ts), exported in [index.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/index.ts)) supporting `prep -> hiding -> seeking -> endgame -> found`, server-anchored timestamps, Pause/Rest accumulation (`totalPausedSec`, `seekingPausedSec`), Hider-private Hiding Zone lock-in (`500 m / 1 km` metric, `402 m / 805 m` imperial), and host early game abandon; updated [createGame.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/createGame.ts) (`updateLobbyAndStart`) to initialize `rounds/round_1` + `hiderPrivate/state` on round launch.
+  * Added Flutter Step 11 models, server-offset clock math, and streams in [round_state.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/round_state.dart), [round_state_provider.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/state/round_state_provider.dart), [game_session.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/game_session.dart) (`GameStatus.paused`, `CompletedRoundScore`), and [game_repository.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/game_repository.dart).
+  * Built the Jet Lag Broadcast Clock & Standings HUD ([broadcast_timer_card.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/widgets/jetlag_hud/broadcast_timer_card.dart), modeled on `Timers and Curses.png` with tabular `HH:MM:SS` digits and Gold/Silver/Bronze `1st`/`2nd`/`3rd` badges), searchable Hiding Zone & Starting Hub picker ([hiding_zone_picker_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/hiding_zone_picker_sheet.dart)), and round controls ([round_hud_bar.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/state/round_hud_bar.dart)), wired into [active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart) & [game_map_widget.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/game_map_widget.dart) (drawing the private `hider_zone_circle` exclusively for the Hider plus auto-lock fallback on hiding timer expiry).
+  * Added 6 Vitest tests ([roundTransitions.test.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/roundTransitions.test.ts)), Flutter clock/HUD/Hider-vs-Seeker isolation widget tests ([round_state_test.dart](file:///c:/Project%20Files/hide_and_seek/test/round_state_test.dart)), updated [game_lobby_test.dart](file:///c:/Project%20Files/hide_and_seek/test/game_lobby_test.dart) & [app_shell_test.dart](file:///c:/Project%20Files/hide_and_seek/test/app_shell_test.dart), and bumped app version to `0.11.0+19`.
+* **Files Added / Modified:**
+  * Added: `functions/src/game/roundLogic.ts`, `functions/src/game/roundTransitions.ts`, `functions/src/game/roundTransitions.test.ts`, `lib/core/models/round_state.dart`, `lib/features/gameplay/state/round_state_provider.dart`, `lib/core/widgets/jetlag_hud/broadcast_timer_card.dart`, `lib/features/gameplay/map/hiding_zone_picker_sheet.dart`, `lib/features/gameplay/state/round_hud_bar.dart`, `test/round_state_test.dart`.
+  * Modified: `firestore.rules`, `functions/src/game/createGame.ts`, `functions/src/index.ts`, `lib/core/models/game_session.dart`, `lib/features/game_lobby/game_repository.dart`, `lib/features/gameplay/map/game_map_widget.dart`, `lib/features/game_lobby/active_game_shell_screen.dart`, `pubspec.yaml`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `test/app_shell_test.dart`, `test/game_lobby_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Verification / Tests Run:**
+  * `npm --prefix functions test`: **18/18 Vitest passed**; `npm --prefix functions run build`: **`tsc` clean**.
+  * `firebase deploy --only "functions,firestore:rules" --force`: **`roundTransition` created + 5 existing functions & `firestore.rules` updated & live**.
+  * `flutter analyze`: **0 issues** (`No issues found!`).
+  * `flutter test`: **45/45 passed**.
+  * `flutter build apk --debug` + `flutter install --debug -d 4A181FDAS002ED` + `adb shell am start`: Built and launched `v0.11.0+19` on attached Pixel 9 Pro XL (`4A181FDAS002ED`). *(Connect Android tablet `SM_X820` via USB to push `app-debug.apk` to the second device for 2-player sync test.)*
+* **Pixel 9 Pro XL Verification:** Installed and launched `v0.11.0+19` via USB (`4A181FDAS002ED`).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`.
+* **Next Up / Notes for Next Session:** Ready for **Step 12** (Background Live GPS Tracking in RTDB, Role-Based Teardrop Avatar Visibility & Offline Breadcrumb Buffering).
 
 ### v0.10.0+18 — 2026-12-15 — Step 10: Multiplayer Game Lobby, 6-Char Room Codes, Pack Snapshotting & Role Assignment
 * **Summary of Changes:**

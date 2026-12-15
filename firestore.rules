@@ -49,6 +49,18 @@ service cloud.firestore {
         allow read, write: if request.auth != null &&
           get(/databases/$(database)/documents/games/$(gameId)).data.currentHiderUid == request.auth.uid;
       }
+
+      match /rounds/{roundId} {
+        allow read: if request.auth != null &&
+          request.auth.uid in get(/databases/$(database)/documents/games/$(gameId)).data.playerUids;
+        allow write: if false;
+
+        match /hiderPrivate/{docId} {
+          allow read: if request.auth != null &&
+            get(/databases/$(database)/documents/games/$(gameId)/rounds/$(roundId)).data.hiderUid == request.auth.uid;
+          allow write: if false;
+        }
+      }
     }
 
     match /{document=**} {

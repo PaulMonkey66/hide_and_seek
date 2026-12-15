@@ -11,8 +11,8 @@ import '../../../app/design_tokens.dart';
 class VersionBadge extends StatefulWidget {
   const VersionBadge({
     super.key,
-    this.fallbackVersion = '0.10.0',
-    this.fallbackBuild = '18',
+    this.fallbackVersion = '0.11.0',
+    this.fallbackBuild = '19',
     this.compact = false,
   });
 

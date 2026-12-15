@@ -2,6 +2,10 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import {
+  createInitialRoundDocs,
+  stripUndefined,
+} from './roundLogic';
+import {
   assignHider,
   buildImmutableSnapshotJson,
   generateRoomCode,
@@ -24,7 +28,7 @@ async function allocateUniqueRoomCode(
     const existing = await db
       .collection('games')
       .where('roomCode', '==', candidate)
-      .where('status', 'in', ['lobby', 'active'])
+      .where('status', 'in', ['lobby', 'active', 'paused'])
       .limit(1)
       .get();
     if (existing.empty) return candidate;
@@ -242,7 +246,7 @@ export const joinGame = onCall(
     const matchSnap = await db
       .collection('games')
       .where('roomCode', '==', roomCode)
-      .where('status', 'in', ['lobby', 'active'])
+      .where('status', 'in', ['lobby', 'active', 'paused'])
       .limit(1)
       .get();
 
@@ -461,9 +465,39 @@ export const updateLobbyAndStart = onCall(
               e instanceof Error ? e.message : 'Invalid player count/roles.',
             );
           }
+          const roundNumber = Number(data.roundNumber ?? 1) || 1;
+          const hiderPlayer = players.find((p) => p.role === 'hider');
+          const hiderUid = String(
+            data.currentHiderUid ?? hiderPlayer?.uid ?? hostUid,
+          );
+          const seekerUids = players
+            .filter((p) => p.uid !== hiderUid)
+            .map((p) => p.uid);
+          const rawScale = String(data.scale ?? 'small') as GameScaleWire;
+          const scale: GameScaleWire = VALID_SCALES.has(rawScale)
+            ? rawScale
+            : 'small';
+          const unitSystem: UnitSystemWire =
+            data.unitSystem === 'imperial' ? 'imperial' : 'metric';
+          const { roundId, roundDoc, hiderPrivateDoc } = createInitialRoundDocs({
+            roundNumber,
+            hiderUid,
+            seekerUids,
+            scale,
+            unitSystem,
+            nowMs,
+          });
+          const roundRef = gameRef.collection('rounds').doc(roundId);
+          const privateRef = roundRef.collection('hiderPrivate').doc('state');
+          tx.set(roundRef, stripUndefined(roundDoc));
+          tx.set(privateRef, stripUndefined(hiderPrivateDoc));
           tx.update(gameRef, {
             status: 'active',
             phase: 'prep',
+            currentRoundId: roundId,
+            completedRounds: Array.isArray(data.completedRounds)
+              ? data.completedRounds
+              : [],
             roundStartedAtEpochMs: nowMs,
             updatedAtEpochMs: nowMs,
           });

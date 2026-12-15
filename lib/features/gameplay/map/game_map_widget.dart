@@ -39,6 +39,7 @@ class GameMapSurfaceConfig {
     this.markers = const <Marker>{},
     this.polylines = const <Polyline>{},
     this.polygons = const <Polygon>{},
+    this.circles = const <Circle>{},
   });
 
   final LatLng initialCenter;
@@ -49,6 +50,7 @@ class GameMapSurfaceConfig {
   final Set<Marker> markers;
   final Set<Polyline> polylines;
   final Set<Polygon> polygons;
+  final Set<Circle> circles;
 }
 
 typedef GameMapSurfaceBuilder =
@@ -77,6 +79,7 @@ class GameMapWidget extends ConsumerStatefulWidget {
     this.extraPolygons = const <Polygon>{},
     this.extraMarkers = const <Marker>{},
     this.extraPolylines = const <Polyline>{},
+    this.extraCircles = const <Circle>{},
     this.onTap,
     this.onCameraViewportChanged,
   });
@@ -93,6 +96,7 @@ class GameMapWidget extends ConsumerStatefulWidget {
   final Set<Polygon> extraPolygons;
   final Set<Marker> extraMarkers;
   final Set<Polyline> extraPolylines;
+  final Set<Circle> extraCircles;
   final void Function(LatLng)? onTap;
   final void Function(double zoom, LatLngBounds? visibleRegion)?
   onCameraViewportChanged;
@@ -233,6 +237,7 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
     final mergedMarkers = {...widget.extraMarkers, ...markers};
     final mergedPolylines = {...widget.extraPolylines, ...polylines};
     final mergedPolygons = widget.extraPolygons;
+    final mergedCircles = widget.extraCircles;
 
     final overrideBuilder = ref.watch(gameMapSurfaceBuilderProvider);
     if (overrideBuilder != null) {
@@ -247,6 +252,7 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
           markers: mergedMarkers,
           polylines: mergedPolylines,
           polygons: mergedPolygons,
+          circles: mergedCircles,
         ),
       );
     }
@@ -261,6 +267,7 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
       markers: mergedMarkers,
       polylines: mergedPolylines,
       polygons: mergedPolygons,
+      circles: mergedCircles,
       onTap: widget.onTap,
       onCameraMove: (pos) {
         _currentZoom = pos.zoom;

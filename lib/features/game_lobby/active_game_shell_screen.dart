@@ -1,25 +1,32 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../app/design_tokens.dart';
 import '../../core/models/game_session.dart';
+import '../../core/models/round_state.dart';
 import '../../core/models/transit_data.dart';
+import '../../core/widgets/jetlag_hud/broadcast_timer_card.dart';
 import '../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../area_packs/region_repository.dart';
 import '../auth/auth_provider.dart';
 import '../gameplay/map/game_map_widget.dart';
 import '../gameplay/map/gtfs_repository.dart';
+import '../gameplay/map/hiding_zone_picker_sheet.dart';
 import '../gameplay/map/map_dot_icons.dart';
 import '../gameplay/map/station_viewport_filter.dart';
+import '../gameplay/state/round_hud_bar.dart';
+import '../gameplay/state/round_state_provider.dart';
 import '../gameplay/transit/stop_details_sheet.dart';
 import 'game_repository.dart';
 
-/// Basic Active Game Shell rendered once Host taps "Start Round" (Step 10).
-/// Timers (Step 11), GPS (Step 12), Questions (Step 14) & Deck (Step 17)
-/// plug cleanly into this shell in subsequent steps.
+/// Live Active Game Screen wired to Step 11's Round State Machine,
+/// Server-Anchored Broadcast Timers, Pause/Rest & Private Hiding Zone Lock-In.
 class ActiveGameShellScreen extends ConsumerStatefulWidget {
   const ActiveGameShellScreen({super.key, required this.gameId});
 
@@ -33,6 +40,116 @@ class ActiveGameShellScreen extends ConsumerStatefulWidget {
 class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
   double _cameraZoom = kMetroVancouverDefaultZoom;
   LatLngBounds? _visibleRegion;
+  bool _actionBusy = false;
+  bool _autoLockInFlight = false;
+  String? _autoLockedRoundId;
+
+  Future<void> _runRoundAction(Future<void> Function() action) async {
+    if (_actionBusy) return;
+    setState(() => _actionBusy = true);
+    try {
+      await action();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Round update failed: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
+    }
+  }
+
+  Future<TransitHub?> _resolveFallbackStation(
+    List<TransitHub> activeStations,
+    LatLngBounds? bounds,
+  ) async {
+    if (activeStations.isEmpty) return null;
+    LatLng? anchor;
+    try {
+      final pos = await Geolocator.getLastKnownPosition();
+      if (pos != null) {
+        anchor = LatLng(pos.latitude, pos.longitude);
+      }
+    } catch (_) {
+      // Fall back to area pack center below.
+    }
+    anchor ??= bounds != null
+        ? LatLng(
+            (bounds.southwest.latitude + bounds.northeast.latitude) / 2.0,
+            (bounds.southwest.longitude + bounds.northeast.longitude) / 2.0,
+          )
+        : activeStations.first.latLng;
+    return findNearestStation(anchor, activeStations);
+  }
+
+  void _maybeAutoLockOnExpiry({
+    required GameSession session,
+    required RoundState round,
+    required RoundClockSnapshot clockSnapshot,
+    required bool isHider,
+    required List<TransitHub> activeStations,
+    required LatLngBounds? bounds,
+  }) {
+    if (!isHider) return;
+    if (round.phase != RoundPhase.hiding) return;
+    if (round.isPaused || !clockSnapshot.isExpired) return;
+    if (_autoLockInFlight || _autoLockedRoundId == round.roundId) return;
+    if (activeStations.isEmpty && round.hidingZoneLocked) return;
+
+    _autoLockInFlight = true;
+    _autoLockedRoundId = round.roundId;
+
+    Future<void>(() async {
+      try {
+        final repo = ref.read(roundRepositoryProvider);
+        TransitHub? fallback;
+        if (!round.hidingZoneLocked) {
+          fallback = await _resolveFallbackStation(activeStations, bounds);
+          if (fallback == null) return;
+        }
+        await repo.beginSeeking(
+          gameId: session.gameId,
+          fallbackStation: fallback,
+        );
+      } catch (_) {
+        // Allow retry if network transiently failed.
+        _autoLockedRoundId = null;
+      } finally {
+        _autoLockInFlight = false;
+      }
+    });
+  }
+
+  Future<void> _confirmAbandonGame(GameSession session) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('End / Abandon Game Early?'),
+        content: const Text(
+          'This ends the live round for all players and stops TransLink polling. Completed scores remain saved.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: JetLagColors.signalRed,
+              foregroundColor: JetLagColors.cardPureWhite,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Abandon Game'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _runRoundAction(() async {
+      await ref.read(roundRepositoryProvider).abandonGame(gameId: session.gameId);
+      if (mounted) context.go('/play/home');
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +161,12 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
     final gtfs = ref.watch(lowerMainlandGtfsProvider).valueOrNull;
     final dotIcons =
         ref.watch(mapDotIconsProvider).valueOrNull ?? MapDotIconSet.fallback();
+    final serverOffsetMs =
+        ref.watch(serverClockOffsetProvider).valueOrNull ?? 0;
+    final localNowMs =
+        ref.watch(clockTickEpochMsProvider).valueOrNull ??
+        DateTime.now().millisecondsSinceEpoch;
+    final serverNowMs = localNowMs + serverOffsetMs;
 
     return sessionAsync.when(
       loading: () =>
@@ -69,9 +192,31 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
             )
             .valueOrNull;
         final myRole = session.roleFor(currentUid) ?? PlayerRole.seeker;
+        final isHider = myRole == PlayerRole.hider;
+        final roundId = session.effectiveRoundId;
+
+        final round = ref
+            .watch(roundStateProvider((gameId: session.gameId, roundId: roundId)))
+            .valueOrNull;
+        final hiderPrivate = isHider
+            ? ref
+                  .watch(
+                    hiderPrivateStateProvider((
+                      gameId: session.gameId,
+                      roundId: roundId,
+                      isHider: isHider,
+                    )),
+                  )
+                  .valueOrNull
+            : null;
+
         final initialBounds =
             areaPack?.cachedBounds?.toLatLngBounds() ??
             session.areaPackSummary.bounds?.toLatLngBounds();
+
+        final activeStations = (areaPack != null && region != null && gtfs != null)
+            ? areaPack.resolveActiveStations(region, gtfs)
+            : const <TransitHub>[];
 
         var overlays = const AreaPackMapOverlays(
           polygons: <Polygon>{},
@@ -80,9 +225,6 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
           renderedStationCount: 0,
         );
         if (areaPack != null && region != null) {
-          final activeStations = gtfs != null
-              ? areaPack.resolveActiveStations(region, gtfs)
-              : const <TransitHub>[];
           overlays = buildAreaPackMapOverlays(
             pack: areaPack,
             region: region,
@@ -95,6 +237,85 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
           );
         }
 
+        // Hiding Zone Circle drawn STRICTLY ONLY on the Hider's map.
+        final extraCircles = <Circle>{};
+        final extraMarkers = <Marker>{...overlays.markers};
+        if (isHider && hiderPrivate != null && hiderPrivate.hasZone) {
+          final center = hiderPrivate.zoneCenter!;
+          extraCircles.add(
+            Circle(
+              circleId: const CircleId('hider_zone_circle'),
+              center: center,
+              radius: hiderPrivate.zoneRadiusMeters.toDouble(),
+              fillColor: JetLagColors.signalRed.withValues(alpha: 0.16),
+              strokeColor: JetLagColors.signalRed,
+              strokeWidth: 3,
+              zIndex: 5,
+            ),
+          );
+          extraMarkers.add(
+            Marker(
+              markerId: const MarkerId('hider_zone_center'),
+              position: center,
+              icon: BitmapDescriptor.defaultMarkerWithHue(
+                BitmapDescriptor.hueRed,
+              ),
+              infoWindow: InfoWindow(
+                title: 'Hiding Zone: ${hiderPrivate.chosenStationName ?? "Locked"}',
+                snippet: '${round?.formattedZoneRadius ?? "500 m"} private radius',
+              ),
+            ),
+          );
+        }
+
+        final effectiveRound =
+            round ??
+            RoundState(
+              roundId: roundId,
+              roundNumber: session.roundNumber,
+              hiderUid: session.currentHiderUid,
+              seekerUids: session.seekers.map((p) => p.uid).toList(),
+              phase: RoundPhase.fromWire(session.phase),
+              scale: session.scale,
+              unitSystem: session.unitSystem,
+              zoneRadiusMeters: defaultZoneRadiusMeters(
+                session.scale,
+                session.unitSystem,
+              ),
+              timers: RoundTimers(
+                prepStartedAtEpochMs:
+                    session.roundStartedAtEpochMs ?? serverNowMs,
+                prepEndsAtEpochMs:
+                    (session.roundStartedAtEpochMs ?? serverNowMs) + 600000,
+              ),
+            );
+
+        final clockSnapshot = computeRoundClock(
+          round: effectiveRound,
+          serverNowEpochMs: serverNowMs,
+        );
+        final standings = buildBroadcastStandings(
+          session: session,
+          round: effectiveRound,
+          liveHidingSec: clockSnapshot.liveHidingSec,
+        );
+
+        if (round != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            _maybeAutoLockOnExpiry(
+              session: session,
+              round: round,
+              clockSnapshot: clockSnapshot,
+              isHider: isHider,
+              activeStations: activeStations,
+              bounds: initialBounds,
+            );
+          });
+        }
+
+        final repo = ref.read(roundRepositoryProvider);
+
         return Scaffold(
           appBar: AppBar(
             title: Text(
@@ -104,7 +325,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: Chip(
-                  backgroundColor: myRole == PlayerRole.hider
+                  backgroundColor: isHider
                       ? JetLagColors.signalRed
                       : JetLagColors.measuringGreen,
                   label: Text(
@@ -119,14 +340,10 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
               ),
               if (session.isHost(currentUid))
                 IconButton(
-                  tooltip: 'Abandon Game',
-                  onPressed: () async {
-                    await ref.read(gameRepositoryProvider).updateLobby(
-                      gameId: session.gameId,
-                      action: 'abandon_game',
-                    );
-                    if (context.mounted) context.go('/play/home');
-                  },
+                  tooltip: 'End / Abandon Game Early',
+                  onPressed: _actionBusy
+                      ? null
+                      : () => _confirmAbandonGame(session),
                   icon: const Icon(Icons.flag_outlined),
                 ),
             ],
@@ -135,30 +352,125 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
             children: [
               Expanded(
                 flex: 3,
-                child: GameMapWidget(
-                  showHeader: false,
-                  showEtaPlaceholder: true,
-                  showTransitDebugToggle: false,
-                  initialBounds: initialBounds,
-                  extraPolygons: overlays.polygons,
-                  extraPolylines: overlays.polylines,
-                  extraMarkers: overlays.markers,
-                  zoomHintText: overlays.zoomHintText,
-                  statusBadgeText:
-                      '${session.areaPackSummary.name.toUpperCase()} • ${session.scale.label.toUpperCase()}',
-                  onCameraViewportChanged: (zoom, bounds) {
-                    setState(() {
-                      _cameraZoom = zoom;
-                      _visibleRegion = bounds;
-                    });
-                  },
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: GameMapWidget(
+                        showHeader: false,
+                        showEtaPlaceholder: true,
+                        showTransitDebugToggle: false,
+                        initialBounds: initialBounds,
+                        extraPolygons: overlays.polygons,
+                        extraPolylines: overlays.polylines,
+                        extraMarkers: extraMarkers,
+                        extraCircles: extraCircles,
+                        zoomHintText: overlays.zoomHintText,
+                        statusBadgeText:
+                            '${session.areaPackSummary.name.toUpperCase()} • ${session.scale.label.toUpperCase()}',
+                        onCameraViewportChanged: (zoom, bounds) {
+                          setState(() {
+                            _cameraZoom = zoom;
+                            _visibleRegion = bounds;
+                          });
+                        },
+                      ),
+                    ),
+                    Positioned(
+                      right: 12,
+                      bottom: 64,
+                      child: IgnorePointer(
+                        child: BroadcastTimerCard(
+                          clockSnapshot: clockSnapshot,
+                          standings: standings,
+                          activeHiderUid: session.currentHiderUid,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Expanded(
                 flex: 2,
                 child: ListView(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(12),
                   children: [
+                    RoundHudBar(
+                      session: session,
+                      round: effectiveRound,
+                      hiderPrivate: hiderPrivate,
+                      clockSnapshot: clockSnapshot,
+                      myRole: myRole,
+                      isHost: session.isHost(currentUid),
+                      isBusy: _actionBusy,
+                      hasStationsLoaded: activeStations.isNotEmpty,
+                      onPickStartStation: () async {
+                        final picked = await showStationPickerSheet(
+                          context,
+                          stations: activeStations,
+                          title: 'Pick Starting Hub',
+                          subtitle:
+                              'Shared starting transit stop for all Seekers & the Hider.',
+                          currentStationId: effectiveRound.startStationId,
+                          confirmVerb: 'Set Start Hub',
+                        );
+                        if (picked == null) return;
+                        await _runRoundAction(
+                          () => repo.setStartStation(
+                            gameId: session.gameId,
+                            station: picked,
+                          ),
+                        );
+                      },
+                      onStartHiding: (devSec) => _runRoundAction(
+                        () => repo.startHiding(
+                          gameId: session.gameId,
+                          devDurationSec: devSec,
+                        ),
+                      ),
+                      onPickHidingZone: () async {
+                        final picked = await showStationPickerSheet(
+                          context,
+                          stations: activeStations,
+                          title: 'Lock Private Hiding Zone',
+                          subtitle:
+                              'Center stop for your ${effectiveRound.formattedZoneRadius} Hiding Zone. Hidden from Seekers.',
+                          currentStationId: hiderPrivate?.chosenStationId,
+                          confirmVerb: 'Lock Hiding Zone',
+                        );
+                        if (picked == null) return;
+                        await _runRoundAction(
+                          () => repo.lockHidingZone(
+                            gameId: session.gameId,
+                            station: picked,
+                          ),
+                        );
+                      },
+                      onBeginSeeking: () => _runRoundAction(() async {
+                        TransitHub? fallback;
+                        if (!effectiveRound.hidingZoneLocked) {
+                          fallback = await _resolveFallbackStation(
+                            activeStations,
+                            initialBounds,
+                          );
+                        }
+                        await repo.beginSeeking(
+                          gameId: session.gameId,
+                          fallbackStation: fallback,
+                        );
+                      }),
+                      onTogglePause: () => _runRoundAction(
+                        () => effectiveRound.isPaused
+                            ? repo.resumeRound(gameId: session.gameId)
+                            : repo.pauseRound(gameId: session.gameId),
+                      ),
+                      onTriggerEndgame: () => _runRoundAction(
+                        () => repo.triggerEndgame(gameId: session.gameId),
+                      ),
+                      onMarkFound: () => _runRoundAction(
+                        () => repo.markFound(gameId: session.gameId),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(12),
@@ -202,12 +514,12 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
                     ),
                     const SizedBox(height: 8),
                     const StepPlaceholderCard(
-                      title: 'Round Timers, GPS, Q&A & Hider Deck',
+                      title: 'Live GPS, Q&A & Hider Deck',
                       description:
-                          'Broadcast Timers arrive in Step 11, Live GPS in Step 12, Question Workflow in Step 14, and Digital Deck in Step 17.',
-                      stepBadge: 'Next: Step 11',
+                          'Live GPS Breadcrumbs arrive in Step 12, Question Workflow in Step 14, and Digital Deck in Step 17.',
+                      stepBadge: 'Next: Step 12',
                       accentColor: JetLagColors.midnightNavy,
-                      icon: Icons.timer_outlined,
+                      icon: Icons.gps_fixed_outlined,
                     ),
                   ],
                 ),

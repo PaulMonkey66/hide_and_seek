@@ -5,6 +5,7 @@ import 'region_data.dart';
 enum GameStatus {
   lobby('lobby', 'Lobby'),
   active('active', 'Active'),
+  paused('paused', 'Paused'),
   completed('completed', 'Completed'),
   abandoned('abandoned', 'Abandoned');
 
@@ -284,6 +285,42 @@ class GameSnapshotPaths {
   }
 }
 
+/// Completed round summary stored on `games/{gameId}.completedRounds`.
+class CompletedRoundScore {
+  const CompletedRoundScore({
+    required this.roundNumber,
+    required this.hiderUid,
+    required this.hiderName,
+    this.hiderPhotoUrl,
+    required this.rawHidingSec,
+    this.bonusSec = 0,
+    required this.totalSec,
+  });
+
+  final int roundNumber;
+  final String hiderUid;
+  final String hiderName;
+  final String? hiderPhotoUrl;
+  final int rawHidingSec;
+  final int bonusSec;
+  final int totalSec;
+
+  factory CompletedRoundScore.fromJson(Map<String, dynamic> json) {
+    final rawSec = (json['rawHidingSec'] as num?)?.toInt() ?? 0;
+    final bonusSec = (json['bonusSec'] as num?)?.toInt() ?? 0;
+    final totalSec = (json['totalSec'] as num?)?.toInt() ?? (rawSec + bonusSec);
+    return CompletedRoundScore(
+      roundNumber: (json['roundNumber'] as num?)?.toInt() ?? 1,
+      hiderUid: (json['hiderUid'] ?? '').toString(),
+      hiderName: (json['hiderName'] ?? 'Hider').toString(),
+      hiderPhotoUrl: json['photoUrl']?.toString() ?? json['hiderPhotoUrl']?.toString(),
+      rawHidingSec: rawSec,
+      bonusSec: bonusSec,
+      totalSec: totalSec,
+    );
+  }
+}
+
 /// Multiplayer game session stored under `games/{gameId}`.
 class GameSession {
   const GameSession({
@@ -293,6 +330,7 @@ class GameSession {
     required this.status,
     required this.phase,
     required this.roundNumber,
+    this.currentRoundId,
     required this.scale,
     required this.unitSystem,
     required this.etaDefaultEnabled,
@@ -301,6 +339,7 @@ class GameSession {
     required this.playerUids,
     required this.rotationOrder,
     required this.players,
+    this.completedRounds = const <CompletedRoundScore>[],
     required this.areaPackSummary,
     required this.cardPackSummary,
     required this.snapshotPaths,
@@ -316,6 +355,7 @@ class GameSession {
   final GameStatus status;
   final String phase;
   final int roundNumber;
+  final String? currentRoundId;
   final String transportMode;
   final GameScale scale;
   final String unitSystem;
@@ -325,12 +365,18 @@ class GameSession {
   final List<String> playerUids;
   final List<String> rotationOrder;
   final List<GamePlayer> players;
+  final List<CompletedRoundScore> completedRounds;
   final AreaPackSummary areaPackSummary;
   final CardPackSummary cardPackSummary;
   final GameSnapshotPaths snapshotPaths;
   final int createdAtEpochMs;
   final int updatedAtEpochMs;
   final int? roundStartedAtEpochMs;
+
+  String get effectiveRoundId =>
+      (currentRoundId != null && currentRoundId!.isNotEmpty)
+          ? currentRoundId!
+          : 'round_$roundNumber';
 
   bool isHost(String uid) => uid.isNotEmpty && uid == hostUid;
 
@@ -365,6 +411,8 @@ class GameSession {
 
   factory GameSession.fromJson(String docId, Map<String, dynamic> json) {
     final rawPlayers = (json['players'] as List<dynamic>? ?? const []);
+    final rawCompleted =
+        (json['completedRounds'] as List<dynamic>? ?? const []);
     return GameSession(
       gameId: (json['gameId'] ?? docId).toString(),
       roomCode: (json['roomCode'] ?? '').toString(),
@@ -372,6 +420,7 @@ class GameSession {
       status: GameStatus.fromWire(json['status']?.toString()),
       phase: (json['phase'] ?? 'lobby').toString(),
       roundNumber: (json['roundNumber'] as num?)?.toInt() ?? 1,
+      currentRoundId: json['currentRoundId']?.toString(),
       transportMode: (json['transportMode'] ?? 'transit_only').toString(),
       scale: GameScale.fromWire(json['scale']?.toString()),
       unitSystem: (json['unitSystem'] ?? 'metric').toString(),
@@ -391,6 +440,10 @@ class GameSession {
       players: rawPlayers
           .whereType<Map>()
           .map((e) => GamePlayer.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      completedRounds: rawCompleted
+          .whereType<Map>()
+          .map((e) => CompletedRoundScore.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
       areaPackSummary: json['areaPackSummary'] is Map
           ? AreaPackSummary.fromJson(
