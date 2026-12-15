@@ -53,7 +53,7 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 - [x] **Step 5:** Google Maps Integration & Uncluttered Custom Map Style (Street View Disabled)
 - [x] **Step 6:** TransLink GTFS Static Ingestion Pipeline (Tiered Routes + Clustered Station Hubs)
 - [x] **Step 7:** Municipality Polygons & Auto-Seeded POI / Landmass Ingestion (Metro Vancouver + Portable OSM Pipeline)
-- [ ] **Step 8:** Web Area Pack Curator Studio (Municipalities, Borders, Stations & Curated POIs)
+- [x] **Step 8:** Web Area Pack Curator Studio (Municipalities, Borders, Stations & Curated POIs)
 - [ ] **Step 9:** Live Future Departures (TransLink GTFS-RT Proxy) & Toggleable Point-to-Point Transit ETA (Google Routes API)
 
 ### Milestone C — Real-Time Multiplayer, Round Lifecycle & Background GPS
@@ -86,10 +86,10 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **iOS Bundle ID / Android App ID** | `com.paulmonkey.hideandseek` (Apple Team ID: `PGGZ473ZY3`) | Step 1 |
 | **Firebase Project ID (Blaze)** | `hide-and-seek-van` (Android, iOS & Web registered; debug SHAs attached; Firestore + RTDB `hide-and-seek-van-default-rtdb` rules deployed & `databaseURL` wired) | Step 3 |
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
-| **Saved Dev Area Pack IDs** | *TBD during Step 8* | Step 8 |
+| **Saved Dev Area Pack IDs** | User-scoped via `areaPacks/{packId}` (`North Shore Only`, `Vancouver Only`, `Metro Vancouver` templates live) | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 7 (v0.7.0+9)` — OSM Municipalities, Landmasses, Elevation & POIs | Step 7 |
-| **Known Device / Env Notes** | `v0.7.0+9` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); `regions/lower_mainland_bc` (117.5 KB: 21 municipalities, 22 Vancouver neighborhoods, 9 landmasses, 461 POIs, 12×16 DEM grid) live in Firestore; enriched `gtfs_normalized.json` (2.21 MB w/ `elevationM`) live in Storage; `8/8` pytest + `25/25` Flutter tests clean | Step 7 |
+| **Last Completed Step & Commit** | `Step 8 (v0.8.0+10)` — Web Area Pack Curator Studio, Mobile Picker & Auto-Fit Playable Bounds | Step 8 |
+| **Known Device / Env Notes** | `v0.8.0+10` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Web built; `29/29` Flutter tests + `8/8` pytest clean; `/areaPacks/{packId}` Firestore rules deployed; auto-fit playable bounds active on Curator & Preview | Step 8 |
 
 ---
 

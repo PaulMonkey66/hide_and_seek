@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/models/area_pack.dart';
 import '../core/models/card_pack.dart';
+import '../features/area_packs/area_pack_picker_screen.dart';
+import '../features/area_packs/curator/area_curator_screen.dart';
 import '../features/area_packs/curator/web_curator_shell_screens.dart';
 import '../features/auth/auth_provider.dart';
 import '../features/auth/auth_screen.dart';
@@ -69,6 +72,27 @@ GoRouter createAppRouter({
             state.extra is CardPack ? null : '/curator/cards',
         builder: (context, state) =>
             CardPackEditorScreen(initialPack: state.extra! as CardPack),
+      ),
+      GoRoute(
+        path: '/play/area-packs',
+        builder: (context, state) => const AreaPackPickerScreen(
+          isCuratorMode: false,
+          showScaffoldAppBar: true,
+        ),
+      ),
+      GoRoute(
+        path: '/play/area-packs/preview',
+        redirect: (context, state) =>
+            state.extra is AreaPack ? null : '/play/area-packs',
+        builder: (context, state) =>
+            AreaPackPreviewScreen(pack: state.extra! as AreaPack),
+      ),
+      GoRoute(
+        path: '/curator/areas/edit',
+        redirect: (context, state) =>
+            state.extra is AreaPack ? null : '/curator/areas',
+        builder: (context, state) =>
+            AreaCuratorScreen(initialPack: state.extra! as AreaPack),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

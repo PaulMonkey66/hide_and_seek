@@ -9,6 +9,7 @@ import '../../core/models/user_profile.dart';
 import '../../core/widgets/jetlag_hud/hide_seek_wordmark.dart';
 import '../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../../core/widgets/jetlag_hud/version_badge.dart';
+import '../area_packs/area_pack_repository.dart';
 import '../area_packs/region_repository.dart';
 import '../auth/auth_provider.dart';
 import '../card_packs/card_pack_repository.dart';
@@ -111,6 +112,8 @@ class MobileHomePlaceholderView extends ConsumerWidget {
     final stats = profile?.careerStats ?? const CareerStats();
     final savedPacksCount =
         ref.watch(userCardPacksProvider).valueOrNull?.length ?? 0;
+    final savedAreaPacksCount =
+        ref.watch(userAreaPacksProvider).valueOrNull?.length ?? 0;
     final regionData = ref.watch(lowerMainlandRegionProvider).valueOrNull;
 
     return ListView(
@@ -232,9 +235,8 @@ class MobileHomePlaceholderView extends ConsumerWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  savedPacksCount == 0
-                      ? 'No saved games yet — No saved packs yet'
-                      : 'No saved games yet — $savedPacksCount saved card pack${savedPacksCount == 1 ? "" : "s"}',
+                  'No saved games yet — $savedPacksCount card pack${savedPacksCount == 1 ? "" : "s"} • '
+                  '$savedAreaPacksCount area pack${savedAreaPacksCount == 1 ? "" : "s"}',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: JetLagColors.midnightNavy.withValues(alpha: 0.65),
                   ),
@@ -273,11 +275,12 @@ class MobileHomePlaceholderView extends ConsumerWidget {
         StepPlaceholderCard(
           title: 'Metro Vancouver Area Packs',
           description: regionData == null
-              ? 'Pick curated municipality packs (North Shore, Vancouver, Full Region) authored in Web Curator Studio.'
-              : 'Pick curated municipality packs (North Shore, Vancouver, Full Region) authored in Web Curator Studio.\n\n${regionData.summaryLabel}',
-          stepBadge: 'Coming in Step 8',
+              ? 'Preview curated municipality packs (North Shore Only, Vancouver Only, Metro Vancouver) or build custom packs on Web.'
+              : 'Preview curated municipality packs (North Shore Only, Vancouver Only, Metro Vancouver) or build custom packs on Web.\n\n${regionData.summaryLabel}',
+          stepBadge: 'Live — Step 8',
           accentColor: JetLagColors.measuringGreen,
           icon: Icons.public_outlined,
+          onTap: () => context.push('/play/area-packs'),
         ),
         const SizedBox(height: 12),
         const Row(

@@ -24,6 +24,17 @@ service cloud.firestore {
         resource.data.ownerUid == request.auth.uid;
     }
 
+    match /areaPacks/{packId} {
+      allow read: if request.auth != null &&
+        (resource.data.ownerUid == request.auth.uid ||
+         (resource.data.sharedWithUids is list &&
+          request.auth.uid in resource.data.sharedWithUids));
+      allow create: if request.auth != null &&
+        request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if request.auth != null &&
+        resource.data.ownerUid == request.auth.uid;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

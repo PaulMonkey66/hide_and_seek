@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hide_and_seek/app/platform_guards.dart';
+import 'package:hide_and_seek/core/models/area_pack.dart';
 import 'package:hide_and_seek/core/models/card_pack.dart';
 import 'package:hide_and_seek/core/models/region_data.dart';
 import 'package:hide_and_seek/core/models/user_profile.dart';
+import 'package:hide_and_seek/features/area_packs/area_pack_repository.dart';
 import 'package:hide_and_seek/features/area_packs/region_repository.dart';
 import 'package:hide_and_seek/features/auth/auth_provider.dart';
 import 'package:hide_and_seek/features/card_packs/card_pack_repository.dart';
@@ -35,6 +37,22 @@ class _ShellFakeCardPackRepository implements CardPackRepository {
 class _ShellFakeRegionRepository implements RegionRepository {
   @override
   Future<RegionData?> loadRegion(String regionId) async => null;
+}
+
+class _ShellFakeAreaPackRepository implements AreaPackRepository {
+  @override
+  Stream<List<AreaPack>> watchUserPacks(String ownerUid) =>
+      Stream<List<AreaPack>>.value(const <AreaPack>[]);
+
+  @override
+  Future<AreaPack> savePack(AreaPack pack) async => pack;
+
+  @override
+  Future<AreaPack> duplicatePack(AreaPack source, {required String ownerUid}) =>
+      savePack(source);
+
+  @override
+  Future<void> deletePack(String packId) async {}
 }
 
 class _SignedInFakeAuthRepository implements AuthRepository {
@@ -139,6 +157,9 @@ void main() {
           regionRepositoryProvider.overrideWithValue(
             _ShellFakeRegionRepository(),
           ),
+          areaPackRepositoryProvider.overrideWithValue(
+            _ShellFakeAreaPackRepository(),
+          ),
           unclutteredMapStyleProvider.overrideWith((ref) => preloadedMapStyle),
           gameMapSurfaceBuilderProvider.overrideWithValue(
             (context, config) => const ColoredBox(
@@ -157,8 +178,8 @@ void main() {
     expect(find.text('SCOTT BESSE'), findsOneWidget);
     expect(find.text('CAREER STATS'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('v0.7.0+9'), 150);
-    expect(find.text('v0.7.0+9'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('v0.8.0+10'), 150);
+    expect(find.text('v0.8.0+10'), findsOneWidget);
 
     await tester.tap(find.text('Live Map'));
     await tester.pumpAndSettle();
@@ -202,6 +223,9 @@ void main() {
           regionRepositoryProvider.overrideWithValue(
             _ShellFakeRegionRepository(),
           ),
+          areaPackRepositoryProvider.overrideWithValue(
+            _ShellFakeAreaPackRepository(),
+          ),
           unclutteredMapStyleProvider.overrideWith((ref) => preloadedMapStyle),
           gameMapSurfaceBuilderProvider.overrideWithValue(
             (context, config) => const ColoredBox(
@@ -217,9 +241,9 @@ void main() {
 
     expect(find.text('CURATOR STUDIO (WEB)'), findsOneWidget);
     expect(find.text('AREA PACK CURATOR STUDIO'), findsOneWidget);
-    expect(find.text('STREET VIEW DISABLED • CURATOR PREVIEW'), findsOneWidget);
+    expect(find.text('SAVED AREA PACKS'), findsOneWidget);
     expect(find.text('Scott Besse'), findsOneWidget);
-    expect(find.text('v0.7.0+9'), findsOneWidget);
+    expect(find.text('v0.8.0+10'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.style_outlined));
     await tester.pumpAndSettle();

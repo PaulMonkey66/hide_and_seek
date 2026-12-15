@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.7.0+9` |
-| **Last Completed Step** | **Step 7:** Municipality Polygons, Landmasses, Elevation DEM & Auto-Seeded POIs |
-| **Next Step to Build** | **Step 8:** Web Area Pack Curator Studio (Municipalities, Borders, Stations & Curated POIs) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.7.0+9` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Current App Version** | `0.8.0+10` |
+| **Last Completed Step** | **Step 8:** Web Area Pack Curator Studio (Municipalities, Borders, Stations & Curated POIs) |
+| **Next Step to Build** | **Step 9:** Live Future Departures (GTFS-RT) & Toggleable Point-to-Point Transit ETA |
+| **Last Installed on Pixel 9 Pro XL** | `v0.8.0+10` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 7 @ `0.7.0+9`) |
-| **Open Blockers / Pending User Inputs** | Step 8 User Input Gate: Tell me the first 2–3 Vancouver Area Packs to build & validate during Step 8 (e.g., `"North Shore Small"`, `"Vancouver Only Small"`, `"Metro Van SkyTrain + RapidBus Medium"`). Auto-fit playable area (`newLatLngBounds`) will also be wired in Step 8. |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 8 @ `0.8.0+10`) |
+| **Open Blockers / Pending User Inputs** | Step 9 User Input Gate: TransLink Developer Portal API Key (`TRANSLINK_API_KEY`) + Google Routes API enabled & server-restricted key (`GOOGLE_ROUTES_API_KEY`) for Firebase Secret Manager. |
 
 ---
 
@@ -68,6 +68,27 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.8.0+10 — 2026-12-14 — Step 8: Web Area Pack Curator Studio, Mobile Picker & Auto-Fit Playable Bounds
+* **Summary of Changes:**
+  * Updated [firestore.rules](file:///c:/Project%20Files/hide_and_seek/firestore.rules) with owner-scoped `/areaPacks/{packId}` rules and deployed to `hide-and-seek-van`.
+  * Built [geo_polygon_utils.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/utils/geo_polygon_utils.dart) (`pointInRing`, `isPointPlayable`, `computeBoundsForRings`, `estimateRingsAreaSqKm`, `GameScale` + `suggestGameScale`), [area_pack.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/area_pack.dart) (`AreaPack`, `ExclusionZone`, `CustomStation`, and the 3 starter templates **`North Shore Only`**, **`Vancouver Only`**, **`Metro Vancouver`**), and [area_pack_repository.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/area_pack_repository.dart).
+  * Upgraded [game_map_widget.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/game_map_widget.dart) to support **auto-fitting `initialBounds`** (`CameraUpdate.newLatLngBounds` on load, update & Recenter button) plus interactive `extraPolygons`, `extraMarkers`, `extraPolylines`, and `onTap`.
+  * Built the split-pane Web Area Pack Curator Studio ([area_curator_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/curator/area_curator_screen.dart), [municipality_selector.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/curator/municipality_selector.dart), [border_drawer.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/curator/border_drawer.dart), [station_filter_panel.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/curator/station_filter_panel.dart), [poi_editor_panel.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/curator/poi_editor_panel.dart)) and shared/mobile browser + map preview ([area_pack_picker_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/area_pack_picker_screen.dart)).
+  * Wired `/play/area-packs`, `/play/area-packs/preview`, and `/curator/areas/edit` in [router.dart](file:///c:/Project%20Files/hide_and_seek/lib/app/router.dart), [mobile_shell_screens.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/home/mobile_shell_screens.dart), and [web_curator_shell_screens.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/curator/web_curator_shell_screens.dart).
+* **Files Added / Modified:**
+  * `pubspec.yaml` (`0.8.0+10`), `lib/core/widgets/jetlag_hud/version_badge.dart`, `firestore.rules`
+  * `lib/core/utils/geo_polygon_utils.dart`, `lib/core/models/area_pack.dart`, `lib/features/area_packs/area_pack_repository.dart`
+  * `lib/features/gameplay/map/game_map_widget.dart`, `lib/features/area_packs/area_pack_picker_screen.dart`
+  * `lib/features/area_packs/curator/area_curator_screen.dart`, `municipality_selector.dart`, `border_drawer.dart`, `station_filter_panel.dart`, `poi_editor_panel.dart`
+  * `lib/app/router.dart`, `lib/features/home/mobile_shell_screens.dart`, `lib/features/area_packs/curator/web_curator_shell_screens.dart`
+  * `test/area_pack_test.dart`, `test/app_shell_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`
+* **Tests & Device Verification:**
+  * Automated: `firebase deploy --only firestore:rules` succeeded; `flutter analyze` passed (0 issues); `flutter test` passed (29/29 tests incl. geo utils, 3 starter packs, `AreaCuratorScreen` bounds/POI editing/save, and `AreaPackPickerScreen` clone); `flutter build web` & `flutter build apk --debug` succeeded.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`): Installed `v0.8.0+10` via USB and launched `MainActivity`.
+  * iPhone 17 Pro (TestFlight): Deferred until Milestone F (Android-first strategy).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`
+* **Next Up / Notes for Next Session:** Request **Step 9 User Inputs** (`TRANSLINK_API_KEY` + Google Routes API confirmation & `GOOGLE_ROUTES_API_KEY`) before building **Step 9: Live Future Departures (GTFS-RT) & Toggleable Point-to-Point Transit ETA**.
 
 ### v0.7.0+9 — 2026-12-14 — Step 7: OSM Municipalities, Landmasses, Elevation DEM & POIs
 * **Summary of Changes:**

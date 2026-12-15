@@ -7,10 +7,9 @@ import '../../../app/design_tokens.dart';
 import '../../../core/widgets/jetlag_hud/hide_seek_wordmark.dart';
 import '../../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../../../core/widgets/jetlag_hud/version_badge.dart';
-import '../region_repository.dart';
+import '../area_pack_picker_screen.dart';
 import '../../auth/auth_provider.dart';
 import '../../card_packs/card_pack_list_screen.dart';
-import '../../gameplay/map/game_map_widget.dart';
 import '../../reference/reference_browser_screen.dart';
 
 /// Web-only Curator Studio shell (Area Packs, Card Packs, Replays & Stats).
@@ -157,51 +156,15 @@ class _WebCuratorShellState extends ConsumerState<WebCuratorShell> {
   }
 }
 
-class WebAreaPacksPlaceholderView extends ConsumerWidget {
+class WebAreaPacksPlaceholderView extends StatelessWidget {
   const WebAreaPacksPlaceholderView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final regionData = ref.watch(lowerMainlandRegionProvider).valueOrNull;
-    final statusSuffix = regionData == null
-        ? 'Status: No saved packs yet.'
-        : 'Status: No saved packs yet.\n${regionData.summaryLabel}';
-
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const JetLagBannerHeader(
-          title: 'AREA PACK CURATOR STUDIO',
-          subtitle:
-              'Metro Vancouver Municipalities, Borders, Transit Tiers & Editable POIs',
-          color: JetLagColors.measuringGreen,
-        ),
-        const SizedBox(height: 16),
-        Container(
-          height: 440,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(JetLagRadii.hudCardRadius),
-            border: Border.all(
-              color: JetLagColors.midnightNavy.withValues(alpha: 0.2),
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: const GameMapWidget(
-            showHeader: false,
-            showEtaPlaceholder: false,
-            statusBadgeText: 'STREET VIEW DISABLED • CURATOR PREVIEW',
-          ),
-        ),
-        const SizedBox(height: 16),
-        StepPlaceholderCard(
-          title: 'Metro Vancouver Municipality & POI Curator',
-          description:
-              'Select Metro Vancouver municipalities, draw custom borders or exclusion zones, toggle SkyTrain/SeaBus/RapidBus hubs, and edit auto-seeded POIs.\n\n$statusSuffix',
-          stepBadge: 'Coming in Step 8',
-          accentColor: JetLagColors.measuringGreen,
-          icon: Icons.edit_location_alt_outlined,
-        ),
-      ],
+  Widget build(BuildContext context) {
+    return const AreaPackPickerScreen(
+      isCuratorMode: true,
+      showScaffoldAppBar: false,
+      editRoute: '/curator/areas/edit',
     );
   }
 }
