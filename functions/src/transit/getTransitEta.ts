@@ -179,6 +179,7 @@ export async function fetchTransitEtaWithCache(params: {
 export const getTransitEta = onCall(
   {
     region: 'us-central1',
+    invoker: 'public',
     secrets: [googleRoutesApiKey],
     memory: '256MiB',
     timeoutSeconds: 20,

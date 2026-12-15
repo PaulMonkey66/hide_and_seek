@@ -127,20 +127,51 @@ AreaPackMapOverlays buildAreaPackMapOverlays({
   void Function(TransitHub hub)? onHubTap,
 }) {
   final polygons = <Polygon>{};
+  final polylines = <Polyline>{};
   final playable = pack.resolvePlayableRings(region);
-  for (var i = 0; i < playable.length; i++) {
-    final pts = playable[i].points;
-    if (pts.length < 3) continue;
-    polygons.add(
-      Polygon(
-        polygonId: PolygonId('pack_play_$i'),
-        points: pts,
-        strokeColor: JetLagColors.measuringGreen.withValues(alpha: 0.45),
-        strokeWidth: 1,
-        fillColor: JetLagColors.measuringGreen.withValues(alpha: 0.20),
-        zIndex: 1,
-      ),
-    );
+  if (playable.isNotEmpty) {
+    final unionedHoles = unionPlayableRings(playable);
+    if (unionedHoles.isNotEmpty) {
+      polygons.add(
+        Polygon(
+          polygonId: const PolygonId('pack_fog_mask'),
+          points: buildFogOfWarOuterRing(),
+          holes: unionedHoles,
+          strokeWidth: 0,
+          fillColor: JetLagColors.fogOfWarSlate.withValues(alpha: 0.30),
+          zIndex: 1,
+        ),
+      );
+      for (var i = 0; i < unionedHoles.length; i++) {
+        final ring = unionedHoles[i];
+        if (ring.length < 3) continue;
+        polylines.add(
+          Polyline(
+            polylineId: PolylineId('pack_perimeter_$i'),
+            points: [...ring, ring.first],
+            color: JetLagColors.midnightNavy.withValues(alpha: 0.85),
+            width: 2,
+            zIndex: 2,
+            jointType: JointType.round,
+          ),
+        );
+      }
+    }
+
+    for (var i = 0; i < playable.length; i++) {
+      final pts = playable[i].points;
+      if (pts.length < 3) continue;
+      polygons.add(
+        Polygon(
+          polygonId: PolygonId('pack_muni_border_$i'),
+          points: pts,
+          fillColor: Colors.transparent,
+          strokeColor: JetLagColors.midnightNavy.withValues(alpha: 0.35),
+          strokeWidth: 1,
+          zIndex: 2,
+        ),
+      );
+    }
   }
   for (final zone in pack.excludedZones) {
     if (zone.ring.points.length < 3) continue;
@@ -151,12 +182,11 @@ AreaPackMapOverlays buildAreaPackMapOverlays({
         strokeColor: JetLagColors.signalRed,
         strokeWidth: 2,
         fillColor: JetLagColors.signalRed.withValues(alpha: 0.30),
-        zIndex: 2,
+        zIndex: 3,
       ),
     );
   }
 
-  final polylines = <Polyline>{};
   if (gtfs != null) {
     final enabledTiers =
         overrideEnabledTiers ?? pack.enabledTransitTiers.toSet();
@@ -169,7 +199,7 @@ AreaPackMapOverlays buildAreaPackMapOverlays({
             points: route.polylines[i],
             color: route.color,
             width: route.tier == TransitTier.railFerry ? 4 : 2,
-            zIndex: 3,
+            zIndex: 4,
             jointType: JointType.round,
             startCap: Cap.roundCap,
             endCap: Cap.roundCap,

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:dart_jts/dart_jts.dart' as jts;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../models/region_data.dart';
@@ -154,3 +155,115 @@ double estimateRingsAreaSqKm(List<GeoRing> rings) {
 
 double sqKmToSqMi(double sqKm) =>
     double.parse((sqKm * 0.386102).toStringAsFixed(1));
+
+/// Counter-clockwise outer bounding ring for the regional inverted Fog-of-War mask.
+List<LatLng> buildFogOfWarOuterRing() => const <LatLng>[
+  LatLng(75.0, -170.0),
+  LatLng(20.0, -170.0),
+  LatLng(20.0, -50.0),
+  LatLng(75.0, -50.0),
+];
+
+double _signedRingAreaLngLat(List<LatLng> pts) {
+  var doubleArea = 0.0;
+  for (var i = 0; i < pts.length; i++) {
+    final a = pts[i];
+    final b = pts[(i + 1) % pts.length];
+    doubleArea += (a.longitude * b.latitude) - (b.longitude * a.latitude);
+  }
+  return doubleArea * 0.5;
+}
+
+List<LatLng> _ensureClockwise(List<LatLng> pts) {
+  if (_signedRingAreaLngLat(pts) > 0) {
+    return pts.reversed.toList(growable: false);
+  }
+  return pts;
+}
+
+List<LatLng> _jtsCoordsToClockwiseRing(List<jts.Coordinate> coords) {
+  if (coords.length < 4) return const <LatLng>[];
+  final open = <LatLng>[];
+  for (var i = 0; i < coords.length - 1; i++) {
+    open.add(LatLng(coords[i].y, coords[i].x));
+  }
+  if (open.length < 3) return const <LatLng>[];
+  return _ensureClockwise(open);
+}
+
+void _collectPolygons(jts.Geometry geom, List<jts.Polygon> out) {
+  if (geom.isEmpty()) return;
+  if (geom is jts.Polygon) {
+    out.add(geom);
+  } else {
+    for (var i = 0; i < geom.getNumGeometries(); i++) {
+      _collectPolygons(geom.getGeometryN(i), out);
+    }
+  }
+}
+
+/// Unions overlapping/adjacent playable [rings] into clean, disjoint clockwise
+/// hole rings suitable for Google Maps `Polygon.holes`.
+List<List<LatLng>> unionPlayableRings(List<GeoRing> rings) {
+  if (rings.isEmpty) return const <List<LatLng>>[];
+
+  final fallback = <List<LatLng>>[];
+  final factory = jts.GeometryFactory.defaultPrecision();
+  final jtsPolys = <jts.Polygon>[];
+
+  for (final ring in rings) {
+    final pts = ring.points;
+    if (pts.length < 3) continue;
+    final cleanPts = <LatLng>[];
+    for (final pt in pts) {
+      if (cleanPts.isEmpty ||
+          cleanPts.last.latitude != pt.latitude ||
+          cleanPts.last.longitude != pt.longitude) {
+        cleanPts.add(pt);
+      }
+    }
+    if (cleanPts.length > 1 &&
+        cleanPts.first.latitude == cleanPts.last.latitude &&
+        cleanPts.first.longitude == cleanPts.last.longitude) {
+      cleanPts.removeLast();
+    }
+    if (cleanPts.length < 3) continue;
+    fallback.add(_ensureClockwise(cleanPts));
+
+    try {
+      final coords = cleanPts
+          .map((p) => jts.Coordinate(p.longitude, p.latitude))
+          .toList();
+      coords.add(jts.Coordinate(cleanPts.first.longitude, cleanPts.first.latitude));
+      final shell = factory.createLinearRing(coords);
+      final rawPoly = factory.createPolygon(shell, null);
+      final repaired = rawPoly.buffer(0.0);
+      _collectPolygons(repaired, jtsPolys);
+    } catch (_) {
+      // Ignore degenerate single-ring geometry; fallback handles continuity.
+    }
+  }
+
+  if (jtsPolys.isEmpty) return fallback;
+
+  try {
+    final jts.Geometry unioned = jtsPolys.length == 1
+        ? jtsPolys.first
+        : factory.createGeometryCollection(jtsPolys).buffer(0.0);
+    final mergedPolys = <jts.Polygon>[];
+    _collectPolygons(unioned, mergedPolys);
+    if (mergedPolys.isEmpty) return fallback;
+
+    final holeRings = <List<LatLng>>[];
+    for (final poly in mergedPolys) {
+      final coords = poly.getExteriorRing().getCoordinates();
+      final ring = _jtsCoordsToClockwiseRing(coords);
+      if (ring.length >= 3) {
+        holeRings.add(ring);
+      }
+    }
+    return holeRings.isEmpty ? fallback : holeRings;
+  } catch (_) {
+    return fallback;
+  }
+}

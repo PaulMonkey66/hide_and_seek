@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:hide_and_seek/app/design_tokens.dart';
 import 'package:hide_and_seek/core/models/area_pack.dart';
 import 'package:hide_and_seek/core/models/poi_item.dart';
 import 'package:hide_and_seek/core/models/region_data.dart';
@@ -652,29 +653,74 @@ void main() {
     expect(find.text('Zoom in for 1 bus stops'), findsOneWidget);
   });
 
-  test('buildAreaPackMapOverlays sets subtle 1px borders and zIndex=1 on playable polygons', () {
-    final region = _buildSampleRegion();
-    final gtfs = _buildSampleGtfs();
-    final pack = AreaPackTemplates.vancouverOnly(
-      ownerUid: 'u1',
-      region: region,
-      gtfs: gtfs,
-    );
-    final overlays = buildAreaPackMapOverlays(
-      pack: pack,
-      region: region,
-      gtfs: gtfs,
-      activeStations: pack.resolveActiveStations(region, gtfs),
-      zoom: 13.0,
-      visibleRegion: null,
-      dotIcons: MapDotIconSet.fallback(),
-    );
-    expect(overlays.polygons, isNotEmpty);
-    for (final poly in overlays.polygons) {
-      if (poly.polygonId.value.startsWith('pack_play_')) {
-        expect(poly.strokeWidth, 1);
-        expect(poly.zIndex, 1);
+  test(
+    'buildAreaPackMapOverlays creates Fog-of-War mask with holes and subtle 1px municipality borders',
+    () {
+      final region = _buildSampleRegion();
+      final gtfs = _buildSampleGtfs();
+      final pack = AreaPackTemplates.vancouverOnly(
+        ownerUid: 'u1',
+        region: region,
+        gtfs: gtfs,
+      );
+      final overlays = buildAreaPackMapOverlays(
+        pack: pack,
+        region: region,
+        gtfs: gtfs,
+        activeStations: pack.resolveActiveStations(region, gtfs),
+        zoom: 13.0,
+        visibleRegion: null,
+        dotIcons: MapDotIconSet.fallback(),
+      );
+      final fogMask = overlays.polygons.firstWhere(
+        (p) => p.polygonId.value == 'pack_fog_mask',
+      );
+      expect(fogMask.holes, isNotEmpty);
+      expect(fogMask.strokeWidth, 0);
+      expect(
+        fogMask.fillColor.toARGB32(),
+        JetLagColors.fogOfWarSlate.withValues(alpha: 0.30).toARGB32(),
+      );
+
+      final muniBorders = overlays.polygons
+          .where((p) => p.polygonId.value.startsWith('pack_muni_border_'))
+          .toList();
+      expect(muniBorders, isNotEmpty);
+      for (final border in muniBorders) {
+        expect(border.fillColor, Colors.transparent);
+        expect(border.strokeWidth, 1);
       }
-    }
-  });
+
+      final perimeters = overlays.polylines
+          .where((p) => p.polylineId.value.startsWith('pack_perimeter_'))
+          .toList();
+      expect(perimeters, isNotEmpty);
+    },
+  );
+
+  test(
+    'unionPlayableRings merges overlapping/nested municipality rings into 1 clean ring',
+    () {
+      const outer = GeoRing(
+        points: [
+          LatLng(49.29, -123.15),
+          LatLng(49.38, -123.15),
+          LatLng(49.38, -122.90),
+          LatLng(49.29, -122.90),
+        ],
+      );
+      const nested = GeoRing(
+        points: [
+          LatLng(49.30, -123.10),
+          LatLng(49.33, -123.10),
+          LatLng(49.33, -123.04),
+          LatLng(49.30, -123.04),
+        ],
+      );
+
+      final merged = unionPlayableRings(const [outer, nested]);
+      expect(merged, hasLength(1));
+      expect(merged.first.length, greaterThanOrEqualTo(4));
+    },
+  );
 }

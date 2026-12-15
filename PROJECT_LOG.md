@@ -9,12 +9,12 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.9.0+15` |
-| **Last Completed Step** | **Step 9:** Live Future Departures (TransLink GTFS-RT v3 + Scheduled Fallback) & Toggleable Point-to-Point Transit ETA (Google Routes API) |
+| **Current App Version** | `0.9.1+16` |
+| **Last Completed Step** | **Step 9 Polish:** Jet Lag Inverted Fog-of-War Playable Mask + Subtle Municipality Borders, `getTransitEta` Invoker Fix & Clickable Alert Badge |
 | **Next Step to Build** | **Step 10:** Game Lobby, Room Codes, Pack Snapshotting & Role Assignment (`1 Hider` vs. `1–3 Seekers`) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.9.0+15` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.9.1+16` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 9 @ `0.9.0+15`) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 9 Polish @ `0.9.1+16`) |
 | **Open Blockers / Pending User Inputs** | Step 9 User Input Gate: TransLink Developer Portal API Key (`TRANSLINK_API_KEY`) + Google Routes API enabled & server-restricted key (`GOOGLE_ROUTES_API_KEY`) for Firebase Secret Manager. |
 
 ---
@@ -68,6 +68,24 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.9.1+16 — 2026-12-15 — Step 9 Polish: Jet Lag Fog-of-War Mask, ETA Invoker Fix & Clickable Alert Badge
+* **Summary of Changes:**
+  * Fixed the `401 / UNAUTHENTICATED` Cloud Run transport error on `getTransitEta` by adding `invoker: 'public'` to `onCall(...)` options in both [getTransitEta.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/transit/getTransitEta.ts) and [getStopDepartures.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/transit/getStopDepartures.ts) (keeping Firebase `request.auth` checks enforced inside both callables) and re-deploying Functions (`firebase deploy --only functions --force`).
+  * Replaced the full-area green polygon shading with **Option A — Jet Lag Inverted Fog-of-War Mask + Subtle Municipality Borders**: added `dart_jts` (`0.3.0+1`) + `unionPlayableRings` & `buildFogOfWarOuterRing` in [geo_polygon_utils.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/utils/geo_polygon_utils.dart), and updated `buildAreaPackMapOverlays` in [station_viewport_filter.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/station_viewport_filter.dart) so the playable area stays completely crisp/untinted, out-of-play areas are dimmed by `pack_fog_mask` (`fogOfWarSlate` at `0.30` alpha using unioned `Polygon.holes`), outer perimeter uses a `2 px` Navy `Polyline`, and individual municipalities render subtle `1 px` transparent-fill borders.
+  * Updated [stop_details_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/transit/stop_details_sheet.dart) to extract concise readable error messages (`FirebaseFunctionsException.message`, no stack traces) and replaced the always-expanded alerts block with a compact clickable **`N Alert(s)`** pill badge next to `"UPCOMING DEPARTURES"` that opens an alert details modal when tapped.
+  * Updated tests in [area_pack_test.dart](file:///c:/Project%20Files/hide_and_seek/test/area_pack_test.dart), [transit_live_test.dart](file:///c:/Project%20Files/hide_and_seek/test/transit_live_test.dart), and [app_shell_test.dart](file:///c:/Project%20Files/hide_and_seek/test/app_shell_test.dart), and bumped app version to `0.9.1+16`.
+* **Files Added / Modified:**
+  * Modified: `functions/src/transit/getTransitEta.ts`, `functions/src/transit/getStopDepartures.ts`, `pubspec.yaml`, `pubspec.lock`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `lib/core/utils/geo_polygon_utils.dart`, `lib/features/gameplay/map/station_viewport_filter.dart`, `lib/features/gameplay/transit/stop_details_sheet.dart`, `test/area_pack_test.dart`, `test/transit_live_test.dart`, `test/app_shell_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Verification / Tests Run:**
+  * `npm --prefix functions test`: **6/6 Vitest passed**; `npm --prefix functions run build`: **`tsc` clean**.
+  * `firebase deploy --only functions --force`: **`getStopDepartures(us-central1)` & `getTransitEta(us-central1)` updated & live**.
+  * `flutter analyze`: **0 issues** (`No issues found!`).
+  * `flutter test`: **36/36 passed**.
+  * `flutter build apk --debug` + `flutter install --debug -d 4A181FDAS002ED` + `adb shell am start`: Built and launched `v0.9.1+16` on attached Pixel 9 Pro XL (`4A181FDAS002ED`).
+* **Pixel 9 Pro XL Verification:** Installed and launched `v0.9.1+16` via USB (`4A181FDAS002ED`).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`.
+* **Next Up / Notes for Next Session:** Ready for **Step 10** (Game Lobby, Room Codes, Pack Snapshotting & Role Assignment) once Pixel verification of ETA + Fog-of-War + clickable alert badge is confirmed.
 
 ### v0.9.0+15 — 2026-12-15 — Step 9: Live Future TransLink Departures (GTFS-RT + Scheduled Fallback) & Toggleable Point-to-Point Transit ETA
 * **Summary of Changes:**

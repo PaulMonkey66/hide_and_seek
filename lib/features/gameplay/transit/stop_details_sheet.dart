@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -74,10 +77,94 @@ class _StopDetailsSheetState extends ConsumerState<StopDetailsSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _departuresError = e.toString().replaceFirst('Exception: ', '');
+        _departuresError = _formatError(e);
         _loadingDepartures = false;
       });
     }
+  }
+
+  String _formatError(Object error) {
+    if (error is FirebaseFunctionsException) {
+      final msg = error.message?.trim();
+      if (msg != null && msg.isNotEmpty) return msg;
+      return 'Transit service unavailable (${error.code}).';
+    }
+    if (error is TimeoutException) {
+      return 'Request timed out. Check your connection and try again.';
+    }
+    final raw = error.toString().replaceFirst('Exception: ', '').trim();
+    final firstLine = raw.split('\n').first.trim();
+    return firstLine.isEmpty ? 'Something went wrong.' : firstLine;
+  }
+
+  Future<void> _showAlertsDialog(
+    BuildContext context,
+    List<TransitServiceAlert> alerts,
+  ) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: JetLagColors.cardPureWhite,
+        title: Row(
+          children: [
+            const Icon(
+              Icons.warning_amber_rounded,
+              color: JetLagColors.signalRed,
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              alerts.length == 1
+                  ? 'Active Service Alert'
+                  : '${alerts.length} Active Service Alerts',
+              style: GoogleFonts.montserrat(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: JetLagColors.midnightNavy,
+              ),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < alerts.length; i++) ...[
+                  if (i > 0) const Divider(height: 18),
+                  if (alerts[i].headerText.isNotEmpty)
+                    Text(
+                      alerts[i].headerText,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: JetLagColors.midnightNavy,
+                      ),
+                    ),
+                  if (alerts[i].descriptionText.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      alerts[i].descriptionText,
+                      style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                        color: JetLagColors.midnightNavy,
+                      ),
+                    ),
+                  ],
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _loadTransitEta() async {
@@ -100,7 +187,7 @@ class _StopDetailsSheetState extends ConsumerState<StopDetailsSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _etaError = e.toString().replaceFirst('Exception: ', '');
+        _etaError = _formatError(e);
         _loadingEta = false;
       });
     }
@@ -248,60 +335,6 @@ class _StopDetailsSheetState extends ConsumerState<StopDetailsSheet> {
                   onCalculateEta: _loadTransitEta,
                 ),
                 const SizedBox(height: 12),
-                if (resp != null && resp.alerts.isNotEmpty) ...[
-                  for (final alert in resp.alerts)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(11),
-                      decoration: BoxDecoration(
-                        color: JetLagColors.warmMarigold.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(
-                          JetLagRadii.hudCardRadius,
-                        ),
-                        border: Border.all(
-                          color: JetLagColors.sunsetOrange,
-                          width: 1.2,
-                        ),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.warning_amber_rounded,
-                            color: JetLagColors.signalRed,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (alert.headerText.isNotEmpty)
-                                  Text(
-                                    alert.headerText,
-                                    style: GoogleFonts.montserrat(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      color: JetLagColors.midnightNavy,
-                                    ),
-                                  ),
-                                if (alert.descriptionText.isNotEmpty) ...[
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    alert.descriptionText,
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(
-                                          color: JetLagColors.midnightNavy,
-                                        ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
                 Row(
                   children: [
                     Text(
@@ -313,6 +346,51 @@ class _StopDetailsSheetState extends ConsumerState<StopDetailsSheet> {
                         color: JetLagColors.midnightNavy,
                       ),
                     ),
+                    if (resp != null && resp.alerts.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Material(
+                        color: JetLagColors.warmMarigold.withValues(alpha: 0.24),
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => _showAlertsDialog(context, resp.alerts),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: JetLagColors.sunsetOrange,
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.warning_amber_rounded,
+                                  size: 13,
+                                  color: JetLagColors.signalRed,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  resp.alerts.length == 1
+                                      ? '1 Alert'
+                                      : '${resp.alerts.length} Alerts',
+                                  style: GoogleFonts.montserrat(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: JetLagColors.midnightNavy,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                     const Spacer(),
                     if (resp != null)
                       Text(

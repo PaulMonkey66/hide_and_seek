@@ -132,7 +132,8 @@ void main() {
       expect(fakeService.etaCalls, 0);
 
       expect(find.text('Lonsdale Quay Station'), findsOneWidget);
-      expect(find.text('Lonsdale Quay Elevator Notice'), findsOneWidget);
+      expect(find.text('1 Alert'), findsOneWidget);
+      expect(find.text('Lonsdale Quay Elevator Notice'), findsNothing);
       expect(find.text('Waterfront'), findsOneWidget);
       expect(find.text('In 4 min'), findsOneWidget);
       expect(find.text('RT'), findsOneWidget);
@@ -140,6 +141,18 @@ void main() {
 
       // ETA toggle is OFF by default -> CTA button must NOT appear.
       expect(find.text('Transit ETA from Here'), findsNothing);
+
+      // Tapping the compact Alert badge opens the full alert details dialog.
+      await tester.tap(find.text('1 Alert'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lonsdale Quay Elevator Notice'), findsOneWidget);
+      expect(
+        find.text('Use west concourse elevator for platform access.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Close').last);
+      await tester.pumpAndSettle();
     },
   );
 

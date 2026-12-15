@@ -88,8 +88,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | User-scoped via `areaPacks/{packId}` (`North Shore Only`, `Vancouver Only`, `Metro Vancouver` templates live) | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 9 (v0.9.0+15)` — Live Future TransLink Departures (GTFS-RT + Scheduled Fallback) & Toggleable Point-to-Point Transit ETA | Step 9 |
-| **Known Device / Env Notes** | `v0.9.0+15` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Cloud Functions `getStopDepartures` & `getTransitEta` live in `us-central1` (`TRANSLINK_API_KEY` + `GOOGLE_ROUTES_API_KEY` in Secret Manager); `regions/lower_mainland_bc/gtfs_schedules.json` (750.9 KB) uploaded; `35/35` Flutter tests + `9/9` pytest + `6/6` Vitest clean | Step 9 |
+| **Last Completed Step & Commit** | `Step 9 Polish (v0.9.1+16)` — Jet Lag Inverted Fog-of-War Mask + Subtle Municipality Borders, ETA Public Invoker Fix & Compact Clickable Alert Badge | Step 9 |
+| **Known Device / Env Notes** | `v0.9.1+16` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Cloud Functions `getStopDepartures` & `getTransitEta` live in `us-central1` w/ `invoker: 'public'` + Secret Manager keys; `regions/lower_mainland_bc/gtfs_schedules.json` (750.9 KB) live; `36/36` Flutter tests + `9/9` pytest + `6/6` Vitest clean | Step 9 |
 
 ---
 

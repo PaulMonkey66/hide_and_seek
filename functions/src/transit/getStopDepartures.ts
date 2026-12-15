@@ -488,6 +488,7 @@ async function fetchTranslinkFeed(
 export const getStopDepartures = onCall(
   {
     region: 'us-central1',
+    invoker: 'public',
     secrets: [translinkApiKey],
     memory: '512MiB',
     timeoutSeconds: 30,
