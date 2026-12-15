@@ -1,5 +1,12 @@
 [
   {
+    "featureType": "all",
+    "elementType": "geometry.fill",
+    "stylers": [
+      { "color": "#F5F7F8" }
+    ]
+  },
+  {
     "featureType": "water",
     "elementType": "geometry",
     "stylers": [
@@ -36,6 +43,13 @@
   },
   {
     "featureType": "landscape.natural",
+    "elementType": "geometry",
+    "stylers": [
+      { "color": "#F2F6F7" }
+    ]
+  },
+  {
+    "featureType": "landscape.natural.landcover",
     "elementType": "geometry",
     "stylers": [
       { "color": "#F2F6F7" }
@@ -154,6 +168,13 @@
     ]
   },
   {
+    "featureType": "poi",
+    "elementType": "geometry.fill",
+    "stylers": [
+      { "color": "#F2F6F7" }
+    ]
+  },
+  {
     "featureType": "poi.park",
     "elementType": "geometry",
     "stylers": [
@@ -161,10 +182,24 @@
     ]
   },
   {
+    "featureType": "poi",
+    "elementType": "geometry.fill",
+    "stylers": [
+      { "color": "#F2F6F7" }
+    ]
+  },
+  {
     "featureType": "poi.park",
     "elementType": "labels.text.fill",
     "stylers": [
       { "color": "#5E7A69" }
+    ]
+  },
+  {
+    "featureType": "poi",
+    "elementType": "geometry.fill",
+    "stylers": [
+      { "color": "#F2F6F7" }
     ]
   },
   {
@@ -184,6 +219,20 @@
   {
     "featureType": "transit.station",
     "elementType": "labels.icon",
+    "stylers": [
+      { "visibility": "off" }
+    ]
+  },
+  {
+    "featureType": "administrative",
+    "elementType": "geometry.fill",
+    "stylers": [
+      { "visibility": "off" }
+    ]
+  },
+  {
+    "featureType": "administrative.land_parcel",
+    "elementType": "geometry",
     "stylers": [
       { "visibility": "off" }
     ]

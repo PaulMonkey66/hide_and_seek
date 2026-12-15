@@ -9,12 +9,12 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.8.3+13` |
-| **Last Completed Step** | **Step 8 Polish v3:** Excluded First Nations Reserves for Clean Municipality Borders (Kept UEL + UBC Merge) |
+| **Current App Version** | `0.8.4+14` |
+| **Last Completed Step** | **Step 8 Polish v4:** Uniform Green Playable Shading with Subtle 1 px Municipality Borders (Basemap White Reserve/Parcel Patches Removed) |
 | **Next Step to Build** | **Step 9:** Live Future Departures (GTFS-RT) & Toggleable Point-to-Point Transit ETA |
-| **Last Installed on Pixel 9 Pro XL** | `v0.8.3+13` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.8.4+14` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 8 Polish v3 @ `0.8.3+13`) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 8 Polish v4 @ `0.8.4+14`) |
 | **Open Blockers / Pending User Inputs** | Step 9 User Input Gate: TransLink Developer Portal API Key (`TRANSLINK_API_KEY`) + Google Routes API enabled & server-restricted key (`GOOGLE_ROUTES_API_KEY`) for Firebase Secret Manager. |
 
 ---
@@ -68,6 +68,22 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.8.4+14 — 2026-12-15 — Step 8 Polish v4: Uniform Green Playable Shading & Subtle Municipality Borders
+* **Summary of Changes:**
+  * Confirmed Metro Vancouver municipality outer rings in `regions/lower_mainland_bc` already enclose `Capilano 5`, `Mission 1`, `Burrard Inlet 3`, `Seymour Creek 2`, and the remaining reserves cleanly; the stark white patches came from Google Maps' unstyled built-in `#FFFFFF` land-parcel/reserve/landcover basemap fills combined with default `zIndex: 0`.
+  * Unified Google Maps basemap geometry fills in [uncluttered_transit.json](file:///c:/Project%20Files/hide_and_seek/assets/map_styles/uncluttered_transit.json) (`all` `geometry.fill`, `landscape.natural.landcover`, `poi` `geometry.fill`, and `administrative` `geometry.fill` / `administrative.land_parcel` `visibility: "off"`) while keeping all Jet Lag water, park, landscape, and road styling intact.
+  * Updated `buildAreaPackMapOverlays` in [station_viewport_filter.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/station_viewport_filter.dart) with **Option 1** subtle `1 px` `0.45`-alpha green municipality borders, `0.20`-alpha uniform green playable fill at `zIndex: 1`, exclusion zones at `zIndex: 2`, and transit route lines at `zIndex: 3`.
+  * Added targeted unit assertions in [map_style_test.dart](file:///c:/Project%20Files/hide_and_seek/test/map_style_test.dart) and [area_pack_test.dart](file:///c:/Project%20Files/hide_and_seek/test/area_pack_test.dart), and bumped app version to `0.8.4+14` in [pubspec.yaml](file:///c:/Project%20Files/hide_and_seek/pubspec.yaml), [version_badge.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/widgets/jetlag_hud/version_badge.dart), and [app_shell_test.dart](file:///c:/Project%20Files/hide_and_seek/test/app_shell_test.dart).
+* **Files Added / Modified:**
+  * Modified: `assets/map_styles/uncluttered_transit.json`, `lib/features/gameplay/map/station_viewport_filter.dart`, `test/map_style_test.dart`, `test/area_pack_test.dart`, `pubspec.yaml`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `test/app_shell_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Verification / Tests Run:**
+  * `flutter analyze`: **0 issues** (`No issues found!`).
+  * `flutter test`: **33/33 tests passed**.
+  * `flutter build apk --debug` + `flutter install --debug -d 4A181FDAS002ED` + `adb shell am start`: Built cleanly and launched `v0.8.4+14` on attached Pixel 9 Pro XL (`4A181FDAS002ED`).
+* **Pixel 9 Pro XL Verification:** Installed and launched `v0.8.4+14` via USB (`4A181FDAS002ED`).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`.
+* **Next Up / Notes for Next Session:** **Step 9** (Live Future Departures via TransLink GTFS-RT & toggleable point-to-point transit ETA). Waiting on `TRANSLINK_API_KEY` and Google Routes API confirmation / `GOOGLE_ROUTES_API_KEY`.
 
 ### v0.8.3+13 — 2026-12-15 — Step 8 Polish v3: Keep First Nations Reserves Excluded for Clean Municipality Borders
 * **Summary of Changes:**

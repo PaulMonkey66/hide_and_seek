@@ -88,6 +88,27 @@ void main() {
         ),
         'off',
       );
+      expect(
+        stylerValue(
+          findRule('administrative', elementType: 'geometry.fill'),
+          'visibility',
+        ),
+        'off',
+      );
+      expect(
+        stylerValue(
+          findRule('administrative.land_parcel', elementType: 'geometry'),
+          'visibility',
+        ),
+        'off',
+      );
+      expect(
+        stylerValue(
+          findRule('landscape.natural.landcover', elementType: 'geometry'),
+          'color',
+        ),
+        '#F2F6F7',
+      );
     });
   });
 

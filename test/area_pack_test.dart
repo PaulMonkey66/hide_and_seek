@@ -651,4 +651,30 @@ void main() {
     expect(find.textContaining('1/2 STOPS IN VIEW'), findsOneWidget);
     expect(find.text('Zoom in for 1 bus stops'), findsOneWidget);
   });
+
+  test('buildAreaPackMapOverlays sets subtle 1px borders and zIndex=1 on playable polygons', () {
+    final region = _buildSampleRegion();
+    final gtfs = _buildSampleGtfs();
+    final pack = AreaPackTemplates.vancouverOnly(
+      ownerUid: 'u1',
+      region: region,
+      gtfs: gtfs,
+    );
+    final overlays = buildAreaPackMapOverlays(
+      pack: pack,
+      region: region,
+      gtfs: gtfs,
+      activeStations: pack.resolveActiveStations(region, gtfs),
+      zoom: 13.0,
+      visibleRegion: null,
+      dotIcons: MapDotIconSet.fallback(),
+    );
+    expect(overlays.polygons, isNotEmpty);
+    for (final poly in overlays.polygons) {
+      if (poly.polygonId.value.startsWith('pack_play_')) {
+        expect(poly.strokeWidth, 1);
+        expect(poly.zIndex, 1);
+      }
+    }
+  });
 }

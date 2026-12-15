@@ -134,9 +134,10 @@ AreaPackMapOverlays buildAreaPackMapOverlays({
       Polygon(
         polygonId: PolygonId('pack_play_$i'),
         points: pts,
-        strokeColor: JetLagColors.measuringGreen,
-        strokeWidth: 2,
-        fillColor: JetLagColors.measuringGreen.withValues(alpha: 0.16),
+        strokeColor: JetLagColors.measuringGreen.withValues(alpha: 0.45),
+        strokeWidth: 1,
+        fillColor: JetLagColors.measuringGreen.withValues(alpha: 0.20),
+        zIndex: 1,
       ),
     );
   }
@@ -149,6 +150,7 @@ AreaPackMapOverlays buildAreaPackMapOverlays({
         strokeColor: JetLagColors.signalRed,
         strokeWidth: 2,
         fillColor: JetLagColors.signalRed.withValues(alpha: 0.30),
+        zIndex: 2,
       ),
     );
   }
@@ -166,6 +168,7 @@ AreaPackMapOverlays buildAreaPackMapOverlays({
             points: route.polylines[i],
             color: route.color,
             width: route.tier == TransitTier.railFerry ? 4 : 2,
+            zIndex: 3,
             jointType: JointType.round,
             startCap: Cap.roundCap,
             endCap: Cap.roundCap,

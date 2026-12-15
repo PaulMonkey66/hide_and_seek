@@ -88,8 +88,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | User-scoped via `areaPacks/{packId}` (`North Shore Only`, `Vancouver Only`, `Metro Vancouver` templates live) | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 8 Polish v3 (v0.8.3+13)` — Excluded First Nations Reserves for Clean Municipality Borders (Kept UEL + UBC Merge) | Step 8 |
-| **Known Device / Env Notes** | `v0.8.3+13` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); `regions/lower_mainland_bc` (117.5 KB with reserves cleanly excluded and smooth outer municipality rings) live in Firestore; `32/32` Flutter tests + `8/8` pytest clean | Step 8 |
+| **Last Completed Step & Commit** | `Step 8 Polish v4 (v0.8.4+14)` — Uniform Green Playable Shading with Subtle 1 px Municipality Borders (Removed Basemap White Reserve Patches) | Step 8 |
+| **Known Device / Env Notes** | `v0.8.4+14` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); `regions/lower_mainland_bc` (117.5 KB) verified clean in Firestore; `33/33` Flutter tests + `8/8` pytest clean | Step 8 |
 
 ---
 
