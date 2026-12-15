@@ -115,8 +115,8 @@ void main() {
     expect(find.text('SCOTT BESSE'), findsOneWidget);
     expect(find.text('CAREER STATS'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('v0.3.1+4'), 150);
-    expect(find.text('v0.3.1+4'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('v0.3.2+5'), 150);
+    expect(find.text('v0.3.2+5'), findsOneWidget);
 
     await tester.tap(find.text('Live Map'));
     await tester.pumpAndSettle();
@@ -161,7 +161,7 @@ void main() {
     expect(find.text('CURATOR STUDIO (WEB)'), findsOneWidget);
     expect(find.text('AREA PACK CURATOR STUDIO'), findsOneWidget);
     expect(find.text('Scott Besse'), findsOneWidget);
-    expect(find.text('v0.3.1+4'), findsOneWidget);
+    expect(find.text('v0.3.2+5'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.style_outlined));
     await tester.pumpAndSettle();

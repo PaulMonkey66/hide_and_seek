@@ -9,12 +9,12 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.3.1+4` |
-| **Last Completed Step** | **Step 3 (Polish):** Sleek Question Menu, Custom Icons & Hand-Only Deck Tab |
+| **Current App Version** | `0.3.2+5` |
+| **Last Completed Step** | **Step 3 (Polish v2):** Question Tile Labels & Scrollable Detailed View Toggle |
 | **Next Step to Build** | **Step 4:** Custom Card Pack Builder & Firestore Persistence |
-| **Last Installed on Pixel 9 Pro XL** | `v0.3.1+4` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.3.2+5` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 3 Polish @ `0.3.1+4`) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 3 Polish v2 @ `0.3.2+5`) |
 | **Open Blockers / Pending User Inputs** | None — Step 4 uses existing Firebase Auth/Firestore (no new keys required) |
 
 ---
@@ -68,6 +68,22 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.3.2+5 — 2026-12-14 — Step 3 Polish v2: Option A Tile Labels & Scrollable Detailed View Toggle
+* **Summary of Changes:**
+  * Added crisp 2-line question labels directly underneath Option A's question square tiles (`Matching`, `Measuring`, `Thermometer`, `Tentacles`, `Photos`, and Search results), while keeping Radar squares text-only (`500 m`..`????`) and Web 5-column broadcast tray clean.
+  * Added a 1-tap toggle button in the Question Menu utility bar switching between the sleek **Option A Grid** (default) and the **Scrollable Detailed View** (all 6 categories stacked with full prompt previews, category filter chips, time limits, and scale availability notes).
+* **Files Added / Modified:**
+  * `pubspec.yaml` (`0.3.2+5`), `lib/core/widgets/jetlag_hud/version_badge.dart`
+  * `lib/features/reference/reference_browser_screen.dart` (`_QuestionSquareTile` labels + `_DetailedScrollQuestionsView` + utility toggle)
+  * `test/app_shell_test.dart`, `test/game_catalog_test.dart`
+  * `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`
+* **Tests & Device Verification:**
+  * Automated: `flutter analyze` passed (0 issues); `flutter test` passed (15/15 tests verifying labeled Option A tiles, Scrollable Detailed View toggle & `ALL (80)` chip, Tap-to-Preview modal, hand-only Deck tab, and 5-column Web Question Menu); `flutter build web` & `flutter build apk --debug` succeeded.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`): Installed `v0.3.2+5` via USB and launched `MainActivity`.
+  * iPhone 17 Pro (TestFlight): Deferred until Milestone F (Android-first strategy).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`
+* **Next Up / Notes for Next Session:** Ready for **Step 4** (Custom Card Pack Builder & Firestore Persistence).
 
 ### v0.3.1+4 — 2026-12-14 — Step 3 Polish: Question Overview Layout, Dedicated SVGs & Hand-Only Deck Tab
 * **Summary of Changes:**

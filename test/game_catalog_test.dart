@@ -209,6 +209,21 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('MATCHING'), findsOneWidget);
+        expect(find.text('Commercial Airport'), findsOneWidget);
+
+        // Toggle to Scrollable Detailed View and verify detailed prompts & ALL (80) chip.
+        await tester.tap(find.byTooltip('Switch to scrollable detailed view'));
+        await tester.pumpAndSettle();
+        expect(find.text('ALL (80)'), findsOneWidget);
+        expect(
+          find.textContaining('Is your nearest commercial airport'),
+          findsOneWidget,
+        );
+
+        // Toggle back to sleek Option A grid view.
+        await tester.tap(find.byTooltip('Switch to sleek grid view'));
+        await tester.pumpAndSettle();
+        expect(find.text('Commercial Airport'), findsOneWidget);
 
         // Switch via Category Dock to Radar -> verifies text-only orange tiles & ???? custom tile.
         await tester.tap(find.text('RADAR'));
