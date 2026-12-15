@@ -13,6 +13,8 @@ import '../../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../auth/auth_provider.dart';
 import '../gameplay/map/game_map_widget.dart';
 import '../gameplay/map/gtfs_repository.dart';
+import '../gameplay/map/map_dot_icons.dart';
+import '../gameplay/map/station_viewport_filter.dart';
 import 'area_pack_repository.dart';
 import 'region_repository.dart';
 
@@ -330,65 +332,55 @@ class _AreaPackCard extends StatelessWidget {
 }
 
 /// Mobile read-only map preview auto-fitted cleanly to the pack's playable bounds.
-class AreaPackPreviewScreen extends ConsumerWidget {
+class AreaPackPreviewScreen extends ConsumerStatefulWidget {
   const AreaPackPreviewScreen({super.key, required this.pack});
 
   final AreaPack pack;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AreaPackPreviewScreen> createState() =>
+      _AreaPackPreviewScreenState();
+}
+
+class _AreaPackPreviewScreenState extends ConsumerState<AreaPackPreviewScreen> {
+  double _cameraZoom = kMetroVancouverDefaultZoom;
+  LatLngBounds? _visibleRegion;
+
+  @override
+  Widget build(BuildContext context) {
+    final pack = widget.pack;
     final region = ref.watch(lowerMainlandRegionProvider).valueOrNull;
     final gtfs = ref.watch(lowerMainlandGtfsProvider).valueOrNull;
+    final dotIcons =
+        ref.watch(mapDotIconsProvider).valueOrNull ?? MapDotIconSet.fallback();
 
-    final polygons = <Polygon>{};
-    final markers = <Marker>{};
     LatLngBounds? playableBounds = pack.cachedBounds?.toLatLngBounds();
+    AreaPackMapOverlays overlays = const AreaPackMapOverlays(
+      polygons: <Polygon>{},
+      polylines: <Polyline>{},
+      markers: <Marker>{},
+      renderedStationCount: 0,
+    );
+    var totalStations = pack.cachedStationCount;
 
     if (region != null) {
       final playable = pack.resolvePlayableRings(region);
       playableBounds ??= computeBoundsForRings(playable)?.toLatLngBounds();
-      for (var i = 0; i < playable.length; i++) {
-        if (playable[i].points.length < 3) continue;
-        polygons.add(
-          Polygon(
-            polygonId: PolygonId('prev_play_$i'),
-            points: playable[i].points,
-            strokeColor: JetLagColors.measuringGreen,
-            strokeWidth: 2,
-            fillColor: JetLagColors.measuringGreen.withValues(alpha: 0.16),
-          ),
-        );
-      }
-      for (final zone in pack.excludedZones) {
-        if (zone.ring.points.length < 3) continue;
-        polygons.add(
-          Polygon(
-            polygonId: PolygonId('prev_excl_${zone.id}'),
-            points: zone.ring.points,
-            strokeColor: JetLagColors.signalRed,
-            strokeWidth: 2,
-            fillColor: JetLagColors.signalRed.withValues(alpha: 0.30),
-          ),
-        );
-      }
+      final activeStations = gtfs != null
+          ? pack.resolveActiveStations(region, gtfs)
+          : const <TransitHub>[];
       if (gtfs != null) {
-        final stations = pack.resolveActiveStations(region, gtfs);
-        for (var i = 0; i < stations.length && i < 250; i++) {
-          final hub = stations[i];
-          markers.add(
-            Marker(
-              markerId: MarkerId('prev_hub_${hub.hubId}'),
-              position: hub.latLng,
-              icon: BitmapDescriptor.defaultMarkerWithHue(
-                hub.primaryTier == TransitTier.railFerry
-                    ? BitmapDescriptor.hueAzure
-                    : BitmapDescriptor.hueGreen,
-              ),
-              infoWindow: InfoWindow(title: hub.name),
-            ),
-          );
-        }
+        totalStations = activeStations.length;
       }
+      overlays = buildAreaPackMapOverlays(
+        pack: pack,
+        region: region,
+        gtfs: gtfs,
+        activeStations: activeStations,
+        zoom: _cameraZoom,
+        visibleRegion: _visibleRegion,
+        dotIcons: dotIcons,
+      );
     }
 
     final areaText = pack.unitSystem == 'imperial'
@@ -405,10 +397,18 @@ class AreaPackPreviewScreen extends ConsumerWidget {
               showEtaPlaceholder: false,
               showTransitDebugToggle: false,
               initialBounds: playableBounds,
-              extraPolygons: polygons,
-              extraMarkers: markers,
+              extraPolygons: overlays.polygons,
+              extraPolylines: overlays.polylines,
+              extraMarkers: overlays.markers,
+              zoomHintText: overlays.zoomHintText,
               statusBadgeText:
-                  '${pack.effectiveScale.label.toUpperCase()} • ${pack.cachedStationCount} STOPS • $areaText',
+                  '${pack.effectiveScale.label.toUpperCase()} • ${overlays.renderedStationCount}/$totalStations STOPS IN VIEW • $areaText',
+              onCameraViewportChanged: (zoom, regionBounds) {
+                setState(() {
+                  _cameraZoom = zoom;
+                  _visibleRegion = regionBounds;
+                });
+              },
             ),
           ),
           Container(

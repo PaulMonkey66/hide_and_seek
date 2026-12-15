@@ -11,7 +11,7 @@
   "wceRouteTypes": ["2"],
   "wceShortNames": ["WCE"],
   "rapidBusShortNames": ["R1", "R2", "R3", "R4", "R5", "R6", "99", "099"],
-  "busClusterRadiusMeters": 60.0,
+  "busClusterRadiusMeters": 85.0,
   "exchangeClusterRadiusMeters": 150.0,
   "shapeSimplifyToleranceDeg": 0.00025,
   "shapeTiers": ["rail_ferry", "rapidbus", "wce"],
@@ -53,6 +53,15 @@
     ],
     "electoralAreaNames": [
       "University Endowment Lands"
+    ],
+    "mergedSubBoundaries": [
+      {
+        "targetMunicipalityName": "University Endowment Lands",
+        "displayName": "University Endowment Lands & UBC",
+        "sourceAdmin8Name": "Electoral Area A",
+        "ringBboxFilter": [49.22, -123.295, 49.29, -123.19],
+        "replaceTargetRings": true
+      }
     ],
     "neighborhoodGeoJsonUrl": "https://opendata.vancouver.ca/api/explore/v2.1/catalog/datasets/local-area-boundary/exports/geojson",
     "neighborhoodParentMunicipality": "Vancouver",

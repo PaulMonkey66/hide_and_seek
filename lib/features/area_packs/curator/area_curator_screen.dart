@@ -11,6 +11,8 @@ import '../../../core/models/transit_data.dart';
 import '../../../core/utils/geo_polygon_utils.dart';
 import '../../gameplay/map/game_map_widget.dart';
 import '../../gameplay/map/gtfs_repository.dart';
+import '../../gameplay/map/map_dot_icons.dart';
+import '../../gameplay/map/station_viewport_filter.dart';
 import '../area_pack_repository.dart';
 import '../region_repository.dart';
 import 'border_drawer.dart';
@@ -35,6 +37,8 @@ class _AreaCuratorScreenState extends ConsumerState<AreaCuratorScreen>
   CuratorMapMode _mapMode = CuratorMapMode.inspect;
   final List<LatLng> _draftVertices = <LatLng>[];
   PoiCategory? _selectedPoiCategory;
+  double _cameraZoom = kMetroVancouverDefaultZoom;
+  LatLngBounds? _visibleRegion;
   bool _initializedWithRegion = false;
   bool _initializedWithGtfs = false;
   bool _isSaving = false;
@@ -213,39 +217,23 @@ class _AreaCuratorScreenState extends ConsumerState<AreaCuratorScreen>
     }
   }
 
-  ({Set<Polygon> polygons, Set<Marker> markers, Set<Polyline> polylines})
-  _buildMapOverlays(
+  AreaPackMapOverlays _buildMapOverlays(
     RegionData region,
     GtfsDataset? gtfs,
     List<TransitHub> activeStations,
+    MapDotIconSet dotIcons,
   ) {
-    final polygons = <Polygon>{};
-    final playable = _pack.resolvePlayableRings(region);
-    for (var i = 0; i < playable.length; i++) {
-      final pts = playable[i].points;
-      if (pts.length < 3) continue;
-      polygons.add(
-        Polygon(
-          polygonId: PolygonId('playable_$i'),
-          points: pts,
-          strokeColor: JetLagColors.measuringGreen,
-          strokeWidth: 2,
-          fillColor: JetLagColors.measuringGreen.withValues(alpha: 0.16),
-        ),
-      );
-    }
-    for (final zone in _pack.excludedZones) {
-      if (zone.ring.points.length < 3) continue;
-      polygons.add(
-        Polygon(
-          polygonId: PolygonId('excl_${zone.id}'),
-          points: zone.ring.points,
-          strokeColor: JetLagColors.signalRed,
-          strokeWidth: 2,
-          fillColor: JetLagColors.signalRed.withValues(alpha: 0.30),
-        ),
-      );
-    }
+    final base = buildAreaPackMapOverlays(
+      pack: _pack,
+      region: region,
+      gtfs: gtfs,
+      activeStations: activeStations,
+      zoom: _cameraZoom,
+      visibleRegion: _visibleRegion,
+      dotIcons: dotIcons,
+    );
+
+    final polygons = Set<Polygon>.from(base.polygons);
     if (_draftVertices.length >= 3) {
       polygons.add(
         Polygon(
@@ -258,39 +246,22 @@ class _AreaCuratorScreenState extends ConsumerState<AreaCuratorScreen>
       );
     }
 
-    final markers = <Marker>{};
-    for (var i = 0; i < activeStations.length && i < 250; i++) {
-      final hub = activeStations[i];
-      markers.add(
-        Marker(
-          markerId: MarkerId('hub_${hub.hubId}'),
-          position: hub.latLng,
-          icon: BitmapDescriptor.defaultMarkerWithHue(
-            hub.primaryTier == TransitTier.railFerry
-                ? BitmapDescriptor.hueAzure
-                : BitmapDescriptor.hueGreen,
-          ),
-          infoWindow: InfoWindow(
-            title: hub.name,
-            snippet: hub.routeShortNames.take(4).join(' • '),
-          ),
-        ),
-      );
-    }
-
+    final markers = Set<Marker>.from(base.markers);
     final poisToPlot = _selectedPoiCategory != null
         ? _pack.activePois
               .where((p) => p.category == _selectedPoiCategory)
               .toList()
-        : _pack.activePois.take(40).toList();
+        : (_cameraZoom >= kRapidBusMinZoom
+              ? _pack.activePois.take(40).toList()
+              : const <PoiItem>[]);
     for (final poi in poisToPlot) {
       markers.add(
         Marker(
           markerId: MarkerId('poi_${poi.id}'),
           position: poi.latLng,
-          icon: BitmapDescriptor.defaultMarkerWithHue(
-            BitmapDescriptor.hueOrange,
-          ),
+          anchor: const Offset(0.5, 0.5),
+          zIndexInt: 25,
+          icon: dotIcons.poi,
           infoWindow: InfoWindow(title: poi.name, snippet: poi.category.label),
         ),
       );
@@ -301,30 +272,14 @@ class _AreaCuratorScreenState extends ConsumerState<AreaCuratorScreen>
         Marker(
           markerId: MarkerId('draft_pt_$i'),
           position: _draftVertices[i],
-          icon: BitmapDescriptor.defaultMarkerWithHue(
-            BitmapDescriptor.hueYellow,
-          ),
+          anchor: const Offset(0.5, 0.5),
+          zIndexInt: 40,
+          icon: dotIcons.draftVertex,
         ),
       );
     }
 
-    final polylines = <Polyline>{};
-    if (gtfs != null) {
-      final enabledTiers = _pack.enabledTransitTiers.toSet();
-      for (final route in gtfs.routes) {
-        if (!enabledTiers.contains(route.tier)) continue;
-        for (var i = 0; i < route.polylines.length; i++) {
-          polylines.add(
-            Polyline(
-              polylineId: PolylineId('pack_route_${route.routeId}_$i'),
-              points: route.polylines[i],
-              color: route.color,
-              width: route.tier == TransitTier.railFerry ? 4 : 2,
-            ),
-          );
-        }
-      }
-    }
+    final polylines = Set<Polyline>.from(base.polylines);
     if (_draftVertices.length >= 2) {
       polylines.add(
         Polyline(
@@ -336,7 +291,13 @@ class _AreaCuratorScreenState extends ConsumerState<AreaCuratorScreen>
       );
     }
 
-    return (polygons: polygons, markers: markers, polylines: polylines);
+    return AreaPackMapOverlays(
+      polygons: polygons,
+      polylines: polylines,
+      markers: markers,
+      renderedStationCount: base.renderedStationCount,
+      zoomHintText: base.zoomHintText,
+    );
   }
 
   Widget _buildInspector(
@@ -537,6 +498,8 @@ class _AreaCuratorScreenState extends ConsumerState<AreaCuratorScreen>
       );
     }
 
+    final dotIcons =
+        ref.watch(mapDotIconsProvider).valueOrNull ?? MapDotIconSet.fallback();
     final activeStations = gtfs != null
         ? _pack.resolveActiveStations(region, gtfs)
         : const <TransitHub>[];
@@ -546,7 +509,7 @@ class _AreaCuratorScreenState extends ConsumerState<AreaCuratorScreen>
     final areaLabel = _pack.unitSystem == 'imperial'
         ? '${sqKmToSqMi(_pack.cachedAreaSqKm)} sq mi'
         : '${_pack.cachedAreaSqKm} km²';
-    final overlays = _buildMapOverlays(region, gtfs, activeStations);
+    final overlays = _buildMapOverlays(region, gtfs, activeStations, dotIcons);
     final playableBounds = _pack.cachedBounds?.toLatLngBounds();
 
     final mapWidget = GameMapWidget(
@@ -557,10 +520,16 @@ class _AreaCuratorScreenState extends ConsumerState<AreaCuratorScreen>
       extraPolygons: overlays.polygons,
       extraMarkers: overlays.markers,
       extraPolylines: overlays.polylines,
-      statusBadgeText: activeStations.length > 250
-          ? '$stationCount STATIONS ($areaLabel) • SHOWING 250 PINS'
-          : '$stationCount STATIONS • $areaLabel • STREET VIEW OFF',
+      zoomHintText: overlays.zoomHintText,
+      statusBadgeText:
+          '${overlays.renderedStationCount}/$stationCount STOPS IN VIEW • $areaLabel',
       onTap: (pt) => _handleMapTap(pt, region, gtfs),
+      onCameraViewportChanged: (zoom, regionBounds) {
+        setState(() {
+          _cameraZoom = zoom;
+          _visibleRegion = regionBounds;
+        });
+      },
     );
 
     final isWide = MediaQuery.sizeOf(context).width >= 900;

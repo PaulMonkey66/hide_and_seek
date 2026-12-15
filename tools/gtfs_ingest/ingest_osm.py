@@ -221,6 +221,15 @@ def fetch_municipalities(
     allowed = target_muni | electoral
     tol = float(osm_cfg.get("municipalitySimplifyToleranceDeg", 0.0012))
 
+    # Collect raw elements by admin_level=8 name first so mergedSubBoundaries can
+    # fold campus/enclave rings (e.g., UBC inside Electoral Area A) into UEL.
+    elements_by_name: dict[str, dict[str, Any]] = {}
+    for el in data.get("elements", []):
+        tags = el.get("tags") or {}
+        name = (tags.get("name") or "").strip()
+        if name:
+            elements_by_name[name] = el
+
     # Deduplicate by name, keeping the largest ring vertex count if duplicates exist.
     by_name: dict[str, dict[str, Any]] = {}
     for el in data.get("elements", []):
@@ -250,6 +259,48 @@ def fetch_municipalities(
             "_rawRings": rings,
             "_verts": vertex_count,
         }
+
+    for merge_spec in osm_cfg.get("mergedSubBoundaries", []):
+        target_name = merge_spec.get("targetMunicipalityName", "")
+        source_name = merge_spec.get("sourceAdmin8Name", "")
+        if target_name not in by_name or source_name not in elements_by_name:
+            continue
+        source_rings = _extract_relation_outer_rings(elements_by_name[source_name])
+        bbox_filter = merge_spec.get("ringBboxFilter")
+        matched_rings: list[list[tuple[float, float]]] = []
+        for ring in source_rings:
+            if not ring:
+                continue
+            r_min_lat = min(pt[0] for pt in ring)
+            r_max_lat = max(pt[0] for pt in ring)
+            r_min_lng = min(pt[1] for pt in ring)
+            r_max_lng = max(pt[1] for pt in ring)
+            if bbox_filter and len(bbox_filter) == 4:
+                f_min_lat, f_min_lng, f_max_lat, f_max_lng = bbox_filter
+                if not (
+                    r_min_lat >= f_min_lat
+                    and r_max_lat <= f_max_lat
+                    and r_min_lng >= f_min_lng
+                    and r_max_lng <= f_max_lng
+                ):
+                    continue
+            matched_rings.append(ring)
+        if not matched_rings:
+            continue
+        target_entry = by_name[target_name]
+        new_raw_rings = (
+            matched_rings
+            if merge_spec.get("replaceTargetRings")
+            else (target_entry["_rawRings"] + matched_rings)
+        )
+        encoded_rings, bbox_dict, center = encode_firestore_rings(new_raw_rings, tol)
+        if encoded_rings and bbox_dict and center:
+            target_entry["_rawRings"] = new_raw_rings
+            target_entry["rings"] = encoded_rings
+            target_entry["bbox"] = bbox_dict
+            target_entry["center"] = center
+            if merge_spec.get("displayName"):
+                target_entry["name"] = merge_spec["displayName"]
 
     result = []
     for name in sorted(by_name):

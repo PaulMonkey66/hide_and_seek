@@ -171,7 +171,7 @@ def test_live_lower_mainland_gtfs_output():
     assert len(wce_routes) == 1
     assert wce_routes[0]["peakOnly"] is True
 
-    # Zero duplicate unlinked bus hubs within 60m sharing the same canonical base name.
+    # Zero duplicate unlinked bus hubs within 85m sharing the same canonical base name.
     bus_by_key: dict[str, list[dict]] = {}
     for h in hubs:
         assert h["nameLength"] == len(h["name"]) > 0
@@ -192,4 +192,4 @@ def test_live_lower_mainland_gtfs_output():
                     group[j]["lat"],
                     group[j]["lng"],
                 )
-                assert dist > 60.0, f"Duplicate bus hubs for {key}: {dist:.1f}m apart"
+                assert dist > 85.0, f"Duplicate bus hubs for {key}: {dist:.1f}m apart"

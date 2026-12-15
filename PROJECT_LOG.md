@@ -9,12 +9,12 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.8.0+10` |
-| **Last Completed Step** | **Step 8:** Web Area Pack Curator Studio (Municipalities, Borders, Stations & Curated POIs) |
+| **Current App Version** | `0.8.1+11` |
+| **Last Completed Step** | **Step 8 Polish:** UBC in UEL, 85 m Bus Clustering & Option B Viewport Dot Markers |
 | **Next Step to Build** | **Step 9:** Live Future Departures (GTFS-RT) & Toggleable Point-to-Point Transit ETA |
-| **Last Installed on Pixel 9 Pro XL** | `v0.8.0+10` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.8.1+11` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 8 @ `0.8.0+10`) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 8 Polish @ `0.8.1+11`) |
 | **Open Blockers / Pending User Inputs** | Step 9 User Input Gate: TransLink Developer Portal API Key (`TRANSLINK_API_KEY`) + Google Routes API enabled & server-restricted key (`GOOGLE_ROUTES_API_KEY`) for Firebase Secret Manager. |
 
 ---
@@ -68,6 +68,24 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.8.1+11 — 2026-12-14 — Step 8 Polish: UBC in UEL, 85m Bus Clustering & Option B Dot Markers
+* **Summary of Changes:**
+  * Folded **UBC campus** (Point Grey ring from OSM `Electoral Area A` overlapping Point Grey) into **`University Endowment Lands & UBC`** (`muni_university_endowment_lands`) in [config_lower_mainland.json](file:///c:/Project%20Files/hide_and_seek/tools/gtfs_ingest/config_lower_mainland.json) and [ingest_osm.py](file:///c:/Project%20Files/hide_and_seek/tools/gtfs_ingest/ingest_osm.py), updated [area_pack.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/area_pack.dart) preset matching, and re-uploaded `regions/lower_mainland_bc` to Firestore.
+  * Increased directional bus stop clustering radius from `60 m` to **`85 m`** (merging offset opposite-direction intersection stops like `Mountain Hwy @ Coleman St` cleanly → **6,606** total hubs, **1.99 MB** enriched `gtfs_normalized.json` re-uploaded to Cloud Storage).
+  * Replaced oversized default teardrop pins and the `250`-stop alphabetical cap with cached centered canvas circular dot icons ([map_dot_icons.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/map_dot_icons.dart)) and **Option B zoom-tiered viewport filtering** ([station_viewport_filter.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/station_viewport_filter.dart)): SkyTrain/SeaBus always shown; RapidBus visible when zoomed out on Small/bus-spine packs like North Shore Only; **100%** of local/FTN bus stops inside the visible viewport reveal cleanly at `zoom >= 14.2` (with a `'Zoom in for N bus stops'` pill when zoomed out) across both [area_curator_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/curator/area_curator_screen.dart) and [area_pack_picker_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/area_pack_picker_screen.dart).
+* **Files Added / Modified:**
+  * `pubspec.yaml` (`0.8.1+11`), `lib/core/widgets/jetlag_hud/version_badge.dart`
+  * `tools/gtfs_ingest/config_lower_mainland.json`, `ingest_osm.py`, `test_ingest_gtfs.py`, `test_ingest_osm.py`
+  * `lib/features/gameplay/map/map_dot_icons.dart`, `lib/features/gameplay/map/station_viewport_filter.dart`, `lib/features/gameplay/map/game_map_widget.dart`
+  * `lib/core/models/area_pack.dart`, `lib/features/area_packs/curator/area_curator_screen.dart`, `lib/features/area_packs/area_pack_picker_screen.dart`
+  * `test/area_pack_test.dart`, `test/app_shell_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`
+* **Tests & Device Verification:**
+  * Automated: `py -m pytest tools/gtfs_ingest/ -v` passed (8/8 tests incl. `85 m` duplicate check and `University Endowment Lands & UBC` enclosing UBC Exchange); `flutter analyze` passed (0 issues); `flutter test` passed (30/30 tests incl. Option B Mountain Hwy viewport reveal test); `flutter build web` & `flutter build apk --debug` succeeded.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`): Installed `v0.8.1+11` via USB and launched `MainActivity`.
+  * iPhone 17 Pro (TestFlight): Deferred until Milestone F (Android-first strategy).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`
+* **Next Up / Notes for Next Session:** Request **Step 9 User Inputs** (`TRANSLINK_API_KEY` + Google Routes API confirmation & `GOOGLE_ROUTES_API_KEY`) before building **Step 9: Live Future Departures (GTFS-RT) & Toggleable Point-to-Point Transit ETA**.
 
 ### v0.8.0+10 — 2026-12-14 — Step 8: Web Area Pack Curator Studio, Mobile Picker & Auto-Fit Playable Bounds
 * **Summary of Changes:**

@@ -9,6 +9,7 @@ import '../../../app/design_tokens.dart';
 import '../../../core/models/transit_data.dart';
 import '../../../core/widgets/jetlag_hud/placeholder_card.dart';
 import 'gtfs_repository.dart';
+import 'map_dot_icons.dart';
 
 /// Default camera center: Downtown / Metro Vancouver transit hub.
 const LatLng kMetroVancouverCenter = LatLng(49.2827, -123.1207);
@@ -70,10 +71,12 @@ class GameMapWidget extends ConsumerStatefulWidget {
     this.showEtaPlaceholder = true,
     this.showTransitDebugToggle = true,
     this.statusBadgeText = 'STREET VIEW DISABLED • BASE STYLE',
+    this.zoomHintText,
     this.extraPolygons = const <Polygon>{},
     this.extraMarkers = const <Marker>{},
     this.extraPolylines = const <Polyline>{},
     this.onTap,
+    this.onCameraViewportChanged,
   });
 
   final LatLng initialCenter;
@@ -84,10 +87,13 @@ class GameMapWidget extends ConsumerStatefulWidget {
   final bool showEtaPlaceholder;
   final bool showTransitDebugToggle;
   final String statusBadgeText;
+  final String? zoomHintText;
   final Set<Polygon> extraPolygons;
   final Set<Marker> extraMarkers;
   final Set<Polyline> extraPolylines;
   final void Function(LatLng)? onTap;
+  final void Function(double zoom, LatLngBounds? visibleRegion)?
+  onCameraViewportChanged;
 
   @override
   ConsumerState<GameMapWidget> createState() => _GameMapWidgetState();
@@ -96,6 +102,13 @@ class GameMapWidget extends ConsumerStatefulWidget {
 class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
   GoogleMapController? _mapController;
   bool _showRailFerryOverlay = false;
+  late double _currentZoom;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentZoom = widget.initialZoom;
+  }
 
   @override
   void dispose() {
@@ -123,6 +136,19 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
     );
   }
 
+  Future<void> _notifyViewportChanged() async {
+    final cb = widget.onCameraViewportChanged;
+    final controller = _mapController;
+    if (cb == null || controller == null) return;
+    try {
+      final region = await controller.getVisibleRegion();
+      if (!mounted) return;
+      cb(_currentZoom, region);
+    } catch (_) {
+      if (mounted) cb(_currentZoom, null);
+    }
+  }
+
   Future<void> _fitCameraToBounds(LatLngBounds bounds) async {
     final controller = _mapController;
     if (controller == null) return;
@@ -130,6 +156,7 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
       await controller.animateCamera(
         CameraUpdate.newLatLngBounds(bounds, widget.boundsPadding),
       );
+      await _notifyViewportChanged();
     } catch (_) {
       // Ignore transient platform-view sizing exceptions on early layout frames.
     }
@@ -152,6 +179,7 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
 
   ({Set<Marker> markers, Set<Polyline> polylines}) _buildTransitOverlays(
     GtfsDataset? dataset,
+    MapDotIconSet dotIcons,
   ) {
     if (!_showRailFerryOverlay || dataset == null) {
       return (markers: const <Marker>{}, polylines: const <Polyline>{});
@@ -161,7 +189,8 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
       return Marker(
         markerId: MarkerId('debug_${hub.hubId}'),
         position: hub.latLng,
-        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+        anchor: const Offset(0.5, 0.5),
+        icon: dotIcons.railFerry,
         infoWindow: InfoWindow(
           title: hub.name,
           snippet: hub.routeShortNames.isEmpty
@@ -227,6 +256,8 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
       polylines: mergedPolylines,
       polygons: mergedPolygons,
       onTap: widget.onTap,
+      onCameraMove: (pos) => _currentZoom = pos.zoom,
+      onCameraIdle: _notifyViewportChanged,
       // Honor anti-Street-View gameplay rule on mobile & web.
       mapToolbarEnabled: false,
       buildingsEnabled: false,
@@ -240,11 +271,13 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
       onMapCreated: (controller) {
         _mapController = controller;
         final b = widget.initialBounds;
-        if (b != null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (b != null) {
             _fitCameraToBounds(b);
-          });
-        }
+          } else {
+            _notifyViewportChanged();
+          }
+        });
       },
     );
   }
@@ -252,11 +285,13 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
   @override
   Widget build(BuildContext context) {
     final styleAsync = ref.watch(unclutteredMapStyleProvider);
+    final dotIcons =
+        ref.watch(mapDotIconsProvider).valueOrNull ?? MapDotIconSet.fallback();
     final gtfsAsync = (_showRailFerryOverlay && widget.showTransitDebugToggle)
         ? ref.watch(lowerMainlandGtfsProvider)
         : null;
     final loadedDataset = gtfsAsync?.valueOrNull;
-    final overlays = _buildTransitOverlays(loadedDataset);
+    final overlays = _buildTransitOverlays(loadedDataset, dotIcons);
 
     String transitChipLabel = 'SKYTRAIN + SEABUS: OFF';
     if (_showRailFerryOverlay) {
@@ -399,6 +434,49 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (widget.zoomHintText != null)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: JetLagColors.midnightNavy.withValues(
+                            alpha: 0.90,
+                          ),
+                          borderRadius: BorderRadius.circular(
+                            JetLagRadii.tileRadius,
+                          ),
+                          border: Border.all(
+                            color: JetLagColors.warmMarigold.withValues(
+                              alpha: 0.7,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.zoom_in,
+                              size: 13,
+                              color: JetLagColors.warmMarigold,
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                widget.zoomHintText!,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: JetLagColors.cardPureWhite,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     if (_showRailFerryOverlay && loadedDataset != null)
                       Container(
                         margin: const EdgeInsets.only(bottom: 6),

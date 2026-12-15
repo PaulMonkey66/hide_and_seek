@@ -20,6 +20,8 @@ import 'package:hide_and_seek/features/area_packs/region_repository.dart';
 import 'package:hide_and_seek/features/auth/auth_provider.dart';
 import 'package:hide_and_seek/features/gameplay/map/game_map_widget.dart';
 import 'package:hide_and_seek/features/gameplay/map/gtfs_repository.dart';
+import 'package:hide_and_seek/features/gameplay/map/map_dot_icons.dart';
+import 'package:hide_and_seek/features/gameplay/map/station_viewport_filter.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   _FakeAuthRepository(this._profile);
@@ -351,6 +353,106 @@ void main() {
       expect(decoded.cachedBounds!.maxLat, 49.38);
       expect(decoded.pois.length, ns.pois.length);
     });
+
+    test('filterStationsForCamera implements Option B zoom tiers and Mountain Hwy reveal', () {
+      final manyStops = <TransitHub>[
+        const TransitHub(
+          hubId: 'stn_seabus',
+          name: 'Lonsdale Quay Station',
+          nameLength: 21,
+          lat: 49.310,
+          lng: -123.081,
+          childStopIds: [],
+          routeIds: ['6771'],
+          routeShortNames: ['SeaBus'],
+          tiers: [TransitTier.railFerry],
+          primaryTier: TransitTier.railFerry,
+          peakOnly: false,
+        ),
+        const TransitHub(
+          hubId: 'hub_r2',
+          name: 'Phibbs Exchange',
+          nameLength: 15,
+          lat: 49.305,
+          lng: -123.028,
+          childStopIds: [],
+          routeIds: ['38311'],
+          routeShortNames: ['R2'],
+          tiers: [TransitTier.rapidBus],
+          primaryTier: TransitTier.rapidBus,
+          peakOnly: false,
+        ),
+      ];
+
+      // Add 350 FTN bus stops alphabetically ahead of Mountain Hwy (plus Mountain Hwy stops).
+      for (var i = 0; i < 350; i++) {
+        manyStops.add(
+          TransitHub(
+            hubId: 'bus_a_$i',
+            name: 'Aardvark St @ $i Ave',
+            nameLength: 19,
+            lat: 49.325,
+            lng: -123.160,
+            childStopIds: const [],
+            routeIds: const ['240'],
+            routeShortNames: const ['240'],
+            tiers: const [TransitTier.ftnBus],
+            primaryTier: TransitTier.ftnBus,
+            peakOnly: false,
+          ),
+        );
+      }
+      manyStops.add(
+        const TransitHub(
+          hubId: 'bus_mtn_coleman',
+          name: 'Mountain Hwy @ Coleman St',
+          nameLength: 25,
+          lat: 49.3508,
+          lng: -123.0377,
+          childStopIds: [],
+          routeIds: ['210'],
+          routeShortNames: ['210'],
+          tiers: [TransitTier.ftnBus],
+          primaryTier: TransitTier.ftnBus,
+          peakOnly: false,
+        ),
+      );
+
+      // Zoomed out on Small North Shore pack: SeaBus + RapidBus visible, 351 FTN bus stops hidden.
+      final zoomedOut = filterStationsForCamera(
+        allStations: manyStops,
+        zoom: 11.8,
+        visibleRegion: null,
+        packScale: GameScale.small,
+      );
+      expect(
+        zoomedOut.visibleStations.map((h) => h.hubId),
+        containsAll(['stn_seabus', 'hub_r2']),
+      );
+      expect(
+        zoomedOut.visibleStations.any((h) => h.primaryTier == TransitTier.ftnBus),
+        isFalse,
+      );
+      expect(zoomedOut.hiddenBusCount, 351);
+      expect(zoomedOut.zoomHintText, 'Zoom in for 351 bus stops');
+
+      // Zoomed into Mountain Hwy: Mountain Hwy stop past index 250 renders, far-west Aardvark stops excluded.
+      final mtnViewport = LatLngBounds(
+        southwest: const LatLng(49.345, -123.045),
+        northeast: const LatLng(49.356, -123.030),
+      );
+      final zoomedInMtn = filterStationsForCamera(
+        allStations: manyStops,
+        zoom: 14.8,
+        visibleRegion: mtnViewport,
+        packScale: GameScale.small,
+      );
+      expect(
+        zoomedInMtn.visibleStations.map((h) => h.hubId),
+        ['bus_mtn_coleman'],
+      );
+      expect(zoomedInMtn.zoomHintText, isNull);
+    });
   });
 
   testWidgets(
@@ -375,6 +477,7 @@ void main() {
         ProviderScope(
           overrides: [
             unclutteredMapStyleProvider.overrideWith((ref) => preloadedMapStyle),
+            mapDotIconsProvider.overrideWith((ref) => MapDotIconSet.fallback()),
             regionRepositoryProvider.overrideWithValue(
               _FakeRegionRepository(region),
             ),

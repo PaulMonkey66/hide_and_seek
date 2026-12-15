@@ -110,6 +110,14 @@ def test_live_lower_mainland_region_output():
         assert len(m["rings"]) >= 1
         assert len(m["rings"][0]["pts"]) >= 6
 
+    uel_matches = [
+        m for m in doc["municipalities"] if m["id"] == "muni_university_endowment_lands"
+    ]
+    assert len(uel_matches) == 1
+    assert uel_matches[0]["name"] == "University Endowment Lands & UBC"
+    assert uel_matches[0]["bbox"]["minLng"] <= -123.2478 <= uel_matches[0]["bbox"]["maxLng"]
+    assert uel_matches[0]["bbox"]["minLat"] <= 49.2669 <= uel_matches[0]["bbox"]["maxLat"]
+
     assert len(doc["neighborhoods"]) == 22
     for n in doc["neighborhoods"]:
         assert len(n["rings"]) >= 1

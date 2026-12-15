@@ -371,7 +371,11 @@ class AreaPackTemplates {
   ) {
     final loweredTargets = targetNames.map((e) => e.toLowerCase()).toSet();
     return region.municipalities
-        .where((m) => loweredTargets.contains(m.name.toLowerCase()))
+        .where((m) {
+          final lowerName = m.name.toLowerCase();
+          if (loweredTargets.contains(lowerName)) return true;
+          return loweredTargets.any((t) => lowerName.startsWith('$t '));
+        })
         .map((m) => m.id)
         .toList();
   }
