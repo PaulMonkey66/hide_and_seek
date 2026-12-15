@@ -345,10 +345,29 @@ class AreaPackPreviewScreen extends ConsumerStatefulWidget {
 class _AreaPackPreviewScreenState extends ConsumerState<AreaPackPreviewScreen> {
   double _cameraZoom = kMetroVancouverDefaultZoom;
   LatLngBounds? _visibleRegion;
+  late Set<TransitTier> _previewTiers;
+
+  @override
+  void initState() {
+    super.initState();
+    _previewTiers = widget.pack.enabledTransitTiers.toSet();
+  }
+
+  String _shortTierLabel(TransitTier tier) {
+    return switch (tier) {
+      TransitTier.railFerry => 'SkyTrain / SeaBus',
+      TransitTier.rapidBus => 'RapidBus',
+      TransitTier.wce => 'WCE',
+      TransitTier.ftnBus => 'Buses',
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final pack = widget.pack;
+    final effectivePreviewPack = pack.copyWith(
+      enabledTransitTiers: _previewTiers.toList(),
+    );
     final region = ref.watch(lowerMainlandRegionProvider).valueOrNull;
     final gtfs = ref.watch(lowerMainlandGtfsProvider).valueOrNull;
     final dotIcons =
@@ -364,22 +383,23 @@ class _AreaPackPreviewScreenState extends ConsumerState<AreaPackPreviewScreen> {
     var totalStations = pack.cachedStationCount;
 
     if (region != null) {
-      final playable = pack.resolvePlayableRings(region);
+      final playable = effectivePreviewPack.resolvePlayableRings(region);
       playableBounds ??= computeBoundsForRings(playable)?.toLatLngBounds();
       final activeStations = gtfs != null
-          ? pack.resolveActiveStations(region, gtfs)
+          ? effectivePreviewPack.resolveActiveStations(region, gtfs)
           : const <TransitHub>[];
       if (gtfs != null) {
         totalStations = activeStations.length;
       }
       overlays = buildAreaPackMapOverlays(
-        pack: pack,
+        pack: effectivePreviewPack,
         region: region,
         gtfs: gtfs,
         activeStations: activeStations,
         zoom: _cameraZoom,
         visibleRegion: _visibleRegion,
         dotIcons: dotIcons,
+        overrideEnabledTiers: _previewTiers,
       );
     }
 
@@ -391,6 +411,42 @@ class _AreaPackPreviewScreenState extends ConsumerState<AreaPackPreviewScreen> {
       appBar: AppBar(title: Text(pack.name)),
       body: Column(
         children: [
+          Container(
+            width: double.infinity,
+            color: JetLagColors.cardPureWhite,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final tier in TransitTier.values)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: FilterChip(
+                        visualDensity: VisualDensity.compact,
+                        selected: _previewTiers.contains(tier),
+                        label: Text(
+                          _shortTierLabel(tier),
+                          style: GoogleFonts.montserrat(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onSelected: (selected) {
+                          setState(() {
+                            if (selected) {
+                              _previewTiers.add(tier);
+                            } else {
+                              _previewTiers.remove(tier);
+                            }
+                          });
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
           Expanded(
             child: GameMapWidget(
               showHeader: false,

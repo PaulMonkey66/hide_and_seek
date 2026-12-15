@@ -261,7 +261,7 @@ class _AreaCuratorScreenState extends ConsumerState<AreaCuratorScreen>
           position: poi.latLng,
           anchor: const Offset(0.5, 0.5),
           zIndexInt: 25,
-          icon: dotIcons.poi,
+          icon: dotIcons.poiForZoom(_cameraZoom),
           infoWindow: InfoWindow(title: poi.name, snippet: poi.category.label),
         ),
       );

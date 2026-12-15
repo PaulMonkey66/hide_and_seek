@@ -103,11 +103,13 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
   GoogleMapController? _mapController;
   bool _showRailFerryOverlay = false;
   late double _currentZoom;
+  late MapDotZoomBucket _lastZoomBucket;
 
   @override
   void initState() {
     super.initState();
     _currentZoom = widget.initialZoom;
+    _lastZoomBucket = dotZoomBucketForZoom(widget.initialZoom);
   }
 
   @override
@@ -143,6 +145,7 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
     try {
       final region = await controller.getVisibleRegion();
       if (!mounted) return;
+      _lastZoomBucket = dotZoomBucketForZoom(_currentZoom);
       cb(_currentZoom, region);
     } catch (_) {
       if (mounted) cb(_currentZoom, null);
@@ -190,7 +193,7 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
         markerId: MarkerId('debug_${hub.hubId}'),
         position: hub.latLng,
         anchor: const Offset(0.5, 0.5),
-        icon: dotIcons.railFerry,
+        icon: dotIcons.railFerryForZoom(_currentZoom),
         infoWindow: InfoWindow(
           title: hub.name,
           snippet: hub.routeShortNames.isEmpty
@@ -256,7 +259,14 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
       polylines: mergedPolylines,
       polygons: mergedPolygons,
       onTap: widget.onTap,
-      onCameraMove: (pos) => _currentZoom = pos.zoom,
+      onCameraMove: (pos) {
+        _currentZoom = pos.zoom;
+        final bucket = dotZoomBucketForZoom(pos.zoom);
+        if (bucket != _lastZoomBucket) {
+          _lastZoomBucket = bucket;
+          _notifyViewportChanged();
+        }
+      },
       onCameraIdle: _notifyViewportChanged,
       // Honor anti-Street-View gameplay rule on mobile & web.
       mapToolbarEnabled: false,
@@ -429,7 +439,7 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
               Positioned(
                 left: 12,
                 right: 72,
-                bottom: 14,
+                bottom: 36,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,

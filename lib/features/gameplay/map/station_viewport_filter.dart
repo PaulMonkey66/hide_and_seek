@@ -13,8 +13,8 @@ import 'map_dot_icons.dart';
 /// Minimum zoom where RapidBus & WCE dots appear on medium/large maps.
 const double kRapidBusMinZoom = 12.0;
 
-/// Minimum zoom where local/FTN bus stop dots reveal cleanly at intersection level.
-const double kLocalBusMinZoom = 14.2;
+/// Minimum zoom where local/FTN bus stop dots reveal cleanly at neighborhood/corridor level.
+const double kLocalBusMinZoom = 13.5;
 
 /// Filtered transit hubs for the active map viewport & zoom level.
 class ViewportStationResult {
@@ -65,7 +65,7 @@ GeoBounds? _paddedBounds(LatLngBounds? region) {
 /// - SkyTrain + SeaBus (`railFerry`) are always visible in viewport.
 /// - RapidBus & WCE stay visible when zoomed out on small/bus-spine packs
 ///   (like North Shore Only), otherwise reveal at `zoom >= 12.0`.
-/// - Local/FTN bus stops reveal 100% inside the visible viewport at `zoom >= 14.2`.
+/// - Local/FTN bus stops reveal 100% inside the visible viewport at `zoom >= 13.5`.
 ViewportStationResult filterStationsForCamera({
   required List<TransitHub> allStations,
   required double zoom,
@@ -114,7 +114,7 @@ ViewportStationResult filterStationsForCamera({
   );
 }
 
-/// Builds boundary polygons, route polylines, and Option B centered dot markers.
+/// Builds boundary polygons, route polylines, and Option B zoom-proportional dot markers.
 AreaPackMapOverlays buildAreaPackMapOverlays({
   required AreaPack pack,
   required RegionData region,
@@ -123,6 +123,7 @@ AreaPackMapOverlays buildAreaPackMapOverlays({
   required double zoom,
   required LatLngBounds? visibleRegion,
   required MapDotIconSet dotIcons,
+  Set<TransitTier>? overrideEnabledTiers,
 }) {
   final polygons = <Polygon>{};
   final playable = pack.resolvePlayableRings(region);
@@ -154,7 +155,8 @@ AreaPackMapOverlays buildAreaPackMapOverlays({
 
   final polylines = <Polyline>{};
   if (gtfs != null) {
-    final enabledTiers = pack.enabledTransitTiers.toSet();
+    final enabledTiers =
+        overrideEnabledTiers ?? pack.enabledTransitTiers.toSet();
     for (final route in gtfs.routes) {
       if (!enabledTiers.contains(route.tier)) continue;
       for (var i = 0; i < route.polylines.length; i++) {
@@ -193,7 +195,7 @@ AreaPackMapOverlays buildAreaPackMapOverlays({
         position: hub.latLng,
         anchor: const Offset(0.5, 0.5),
         zIndexInt: zIndex,
-        icon: dotIcons.forTier(hub.primaryTier),
+        icon: dotIcons.forTier(hub.primaryTier, zoom: zoom),
         infoWindow: InfoWindow(
           title: hub.name,
           snippet: hub.routeShortNames.isEmpty

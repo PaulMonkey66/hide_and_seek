@@ -42,6 +42,20 @@
     ]
   },
   {
+    "featureType": "landscape",
+    "elementType": "labels.icon",
+    "stylers": [
+      { "visibility": "off" }
+    ]
+  },
+  {
+    "featureType": "landscape.natural",
+    "elementType": "labels.icon",
+    "stylers": [
+      { "visibility": "off" }
+    ]
+  },
+  {
     "featureType": "road",
     "elementType": "geometry",
     "stylers": [

@@ -9,12 +9,12 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.8.1+11` |
-| **Last Completed Step** | **Step 8 Polish:** UBC in UEL, 85 m Bus Clustering & Option B Viewport Dot Markers |
+| **Current App Version** | `0.8.2+12` |
+| **Last Completed Step** | **Step 8 Polish v2:** 4-Step Zoom-Proportional Dots, Option 1C Mobile Tier Toggles, Reserves Merged & Mountain Icons Hidden |
 | **Next Step to Build** | **Step 9:** Live Future Departures (GTFS-RT) & Toggleable Point-to-Point Transit ETA |
-| **Last Installed on Pixel 9 Pro XL** | `v0.8.1+11` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.8.2+12` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 8 Polish @ `0.8.1+11`) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 8 Polish v2 @ `0.8.2+12`) |
 | **Open Blockers / Pending User Inputs** | Step 9 User Input Gate: TransLink Developer Portal API Key (`TRANSLINK_API_KEY`) + Google Routes API enabled & server-restricted key (`GOOGLE_ROUTES_API_KEY`) for Firebase Secret Manager. |
 
 ---
@@ -68,6 +68,26 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.8.2+12 — 2026-12-15 — Step 8 Polish v2: 4-Step Zoom-Proportional Dots, Mobile Tier Toggles, Reserves Merged & Mountain Icons Hidden
+* **Summary of Changes:**
+  * Merged 17 Metro Vancouver First Nations reserve polygons (`Capilano 5`, `Mission 1`, `Seymour Creek 2`, `Burrard Inlet 3`, `Musqueam 2/4`, `Kitsilano 6`, `Sea Island 3`, `Tsawwassen`, `Semiahmoo`, `Coquitlam 1/2`, `Katzie 1/2`, `McMillian Island 6`, `Langley 5`, `Whonnock 1`) into their neighbouring municipalities in [config_lower_mainland.json](file:///c:/Project%20Files/hide_and_seek/tools/gtfs_ingest/config_lower_mainland.json) and [ingest_osm.py](file:///c:/Project%20Files/hide_and_seek/tools/gtfs_ingest/ingest_osm.py), and re-uploaded `regions/lower_mainland_bc` (**123.0 KB**) to Firestore.
+  * Hid Google's green mountain peak icons via `landscape` & `landscape.natural` `labels.icon` `visibility: "off"` rules in [uncluttered_transit.json](file:///c:/Project%20Files/hide_and_seek/assets/map_styles/uncluttered_transit.json).
+  * Upgraded [map_dot_icons.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/map_dot_icons.dart), [station_viewport_filter.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/station_viewport_filter.dart), and [game_map_widget.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/game_map_widget.dart) with **4 cached zoom-proportional dot sizes** (`far <11.5`: 9/7 dp, `mid <13.5`: 12/10 dp, `near <15.2`: 16/13/11 dp, `street >=15.2`: 20/17/15 dp), high-contrast Steel Blue local bus dots revealing cleanly at `zoom >= 13.5`, and lifted the bottom-left status pill (`bottom: 36`) off the Google Maps watermark.
+  * Added **Option 1C** live Transit Tier filter chips (`SkyTrain / SeaBus`, `RapidBus`, `WCE`, `Buses`) to Mobile Preview in [area_pack_picker_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/area_pack_picker_screen.dart) so local buses can be toggled live on `Vancouver Only`, `Metro Vancouver`, or any pack on Pixel.
+* **Files Added / Modified:**
+  * `pubspec.yaml` (`0.8.2+12`), `lib/core/widgets/jetlag_hud/version_badge.dart`
+  * `tools/gtfs_ingest/config_lower_mainland.json`, `ingest_osm.py`, `test_ingest_osm.py`
+  * `assets/map_styles/uncluttered_transit.json`
+  * `lib/features/gameplay/map/map_dot_icons.dart`, `station_viewport_filter.dart`, `game_map_widget.dart`
+  * `lib/features/area_packs/curator/area_curator_screen.dart`, `lib/features/area_packs/area_pack_picker_screen.dart`
+  * `test/map_style_test.dart`, `test/area_pack_test.dart`, `test/app_shell_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`
+* **Tests & Device Verification:**
+  * Automated: `py -m pytest tools/gtfs_ingest/ -v` passed (8/8 tests incl. merged reserve rings); `flutter analyze` passed (0 issues); `flutter test` passed (32/32 tests incl. `dotZoomBucketForZoom` + Option 1C Mobile Preview `Buses` toggle); `flutter build web` & `flutter build apk --debug` succeeded.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`): Installed `v0.8.2+12` via USB and launched `MainActivity`.
+  * iPhone 17 Pro (TestFlight): Deferred until Milestone F (Android-first strategy).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`
+* **Next Up / Notes for Next Session:** Request **Step 9 User Inputs** (`TRANSLINK_API_KEY` + Google Routes API confirmation & `GOOGLE_ROUTES_API_KEY`) before building **Step 9: Live Future Departures (GTFS-RT) & Toggleable Point-to-Point Transit ETA**.
 
 ### v0.8.1+11 — 2026-12-14 — Step 8 Polish: UBC in UEL, 85m Bus Clustering & Option B Dot Markers
 * **Summary of Changes:**

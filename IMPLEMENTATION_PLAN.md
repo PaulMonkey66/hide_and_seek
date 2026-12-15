@@ -88,8 +88,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | User-scoped via `areaPacks/{packId}` (`North Shore Only`, `Vancouver Only`, `Metro Vancouver` templates live) | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 8 Polish (v0.8.1+11)` — UBC in UEL, 85m Bus Clustering & Option B Dot Markers | Step 8 |
-| **Known Device / Env Notes** | `v0.8.1+11` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); `gtfs_normalized.json` (1.99 MB: 6,606 hubs w/ 85m clustering) & `regions/lower_mainland_bc` (`University Endowment Lands & UBC` merged) live; Option B viewport dot markers clean; `30/30` Flutter tests + `8/8` pytest clean | Step 8 |
+| **Last Completed Step & Commit** | `Step 8 Polish v2 (v0.8.2+12)` — 4-Step Zoom-Proportional Dots, Option 1C Mobile Tiers, Reserves Merged & Peak Icons Hidden | Step 8 |
+| **Known Device / Env Notes** | `v0.8.2+12` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); `regions/lower_mainland_bc` (123.0 KB w/ 17 First Nations reserves folded into neighbouring municipalities) live in Firestore; `32/32` Flutter tests + `8/8` pytest clean | Step 8 |
 
 ---
 

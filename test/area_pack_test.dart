@@ -453,6 +453,14 @@ void main() {
       );
       expect(zoomedInMtn.zoomHintText, isNull);
     });
+
+    test('dotZoomBucketForZoom maps camera zoom across all 4 proportional buckets', () {
+      expect(kLocalBusMinZoom, 13.5);
+      expect(dotZoomBucketForZoom(10.8), MapDotZoomBucket.far);
+      expect(dotZoomBucketForZoom(12.2), MapDotZoomBucket.mid);
+      expect(dotZoomBucketForZoom(13.5), MapDotZoomBucket.near);
+      expect(dotZoomBucketForZoom(15.2), MapDotZoomBucket.street);
+    });
   });
 
   testWidgets(
@@ -565,5 +573,82 @@ void main() {
     await tester.tap(find.text('Clone'));
     await tester.pumpAndSettle();
     expect(find.text('North Shore Only (Copy)'), findsOneWidget);
+  });
+
+  testWidgets('AreaPackPreviewScreen Option 1C tier toggles enable Buses live', (
+    tester,
+  ) async {
+    final region = _buildSampleRegion();
+    const gtfsWithBus = GtfsDataset(
+      regionId: 'lower_mainland_bc',
+      displayName: 'Lower Mainland, BC',
+      attribution: 'TransLink',
+      generatedAtUtc: '2026-12-15T04:10:00Z',
+      routes: <TransitRouteLine>[],
+      hubs: [
+        TransitHub(
+          hubId: 'stn_waterfront',
+          name: 'Waterfront Station',
+          nameLength: 18,
+          lat: 49.2859,
+          lng: -123.1115,
+          childStopIds: ['11234'],
+          routeIds: ['30053'],
+          routeShortNames: ['Expo Line'],
+          tiers: [TransitTier.railFerry],
+          primaryTier: TransitTier.railFerry,
+          peakOnly: false,
+        ),
+        TransitHub(
+          hubId: 'bus_broadway',
+          name: 'W Broadway @ Cambie St',
+          nameLength: 22,
+          lat: 49.263,
+          lng: -123.115,
+          childStopIds: ['50221'],
+          routeIds: ['009'],
+          routeShortNames: ['9'],
+          tiers: [TransitTier.ftnBus],
+          primaryTier: TransitTier.ftnBus,
+          peakOnly: false,
+        ),
+      ],
+    );
+    final vanPack = AreaPackTemplates.vancouverOnly(
+      ownerUid: 'u1',
+      region: region,
+      gtfs: gtfsWithBus,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          unclutteredMapStyleProvider.overrideWith((ref) => preloadedMapStyle),
+          mapDotIconsProvider.overrideWith((ref) => MapDotIconSet.fallback()),
+          regionRepositoryProvider.overrideWithValue(
+            _FakeRegionRepository(region),
+          ),
+          gtfsRepositoryProvider.overrideWithValue(
+            _FakeGtfsRepository(gtfsWithBus),
+          ),
+          gameMapSurfaceBuilderProvider.overrideWithValue(
+            (context, config) => const ColoredBox(color: Color(0xFF9EC6DC)),
+          ),
+        ],
+        child: MaterialApp(home: AreaPackPreviewScreen(pack: vanPack)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('SkyTrain / SeaBus'), findsOneWidget);
+    expect(find.text('RapidBus'), findsOneWidget);
+    expect(find.text('Buses'), findsOneWidget);
+    expect(find.textContaining('1/1 STOPS IN VIEW'), findsOneWidget);
+
+    await tester.tap(find.text('Buses'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('1/2 STOPS IN VIEW'), findsOneWidget);
+    expect(find.text('Zoom in for 1 bus stops'), findsOneWidget);
   });
 }

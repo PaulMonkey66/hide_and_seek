@@ -77,6 +77,17 @@ void main() {
           reason: '$feature must have visibility: off',
         );
       }
+      expect(
+        stylerValue(findRule('landscape', elementType: 'labels.icon'), 'visibility'),
+        'off',
+      );
+      expect(
+        stylerValue(
+          findRule('landscape.natural', elementType: 'labels.icon'),
+          'visibility',
+        ),
+        'off',
+      );
     });
   });
 

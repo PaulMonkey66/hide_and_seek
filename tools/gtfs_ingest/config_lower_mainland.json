@@ -63,6 +63,25 @@
         "replaceTargetRings": true
       }
     ],
+    "mergedReserveBoundaries": {
+      "Capilano 5": "West Vancouver",
+      "Mission 1": "North Vancouver",
+      "Seymour Creek 2": "District of North Vancouver",
+      "Burrard Inlet 3": "District of North Vancouver",
+      "Musqueam 2": "Vancouver",
+      "Kitsilano 6": "Vancouver",
+      "Sea Island 3": "Richmond",
+      "Tsawwassen First Nation": "Delta",
+      "Musqueam 4": "Delta",
+      "Semiahmoo": "Surrey",
+      "Coquitlam 1": "Coquitlam",
+      "Coquitlam 2": "Coquitlam",
+      "Katzie 1": "Pitt Meadows",
+      "Katzie 2": "Township of Langley",
+      "McMillian Island 6": "Township of Langley",
+      "Langley 5": "Township of Langley",
+      "Whonnock 1": "Maple Ridge"
+    },
     "neighborhoodGeoJsonUrl": "https://opendata.vancouver.ca/api/explore/v2.1/catalog/datasets/local-area-boundary/exports/geojson",
     "neighborhoodParentMunicipality": "Vancouver",
     "islandNames": [

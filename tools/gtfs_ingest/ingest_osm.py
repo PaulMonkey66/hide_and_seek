@@ -302,6 +302,39 @@ def fetch_municipalities(
             if merge_spec.get("displayName"):
                 target_entry["name"] = merge_spec["displayName"]
 
+    reserve_mapping = osm_cfg.get("mergedReserveBoundaries") or {}
+    if reserve_mapping:
+        q_reserves = (
+            f'[out:json][timeout:60];relation["boundary"="aboriginal_lands"]({bbox});'
+            'out body geom;'
+        )
+        reserves_data = query_overpass(
+            q_reserves,
+            osm_cfg["overpassUrls"],
+            cache_dir,
+            "reserves_polys",
+        )
+        reserves_by_target: dict[str, list[list[tuple[float, float]]]] = defaultdict(list)
+        for el in reserves_data.get("elements", []):
+            tags = el.get("tags") or {}
+            res_name = (tags.get("name") or "").strip()
+            target_muni = reserve_mapping.get(res_name)
+            if not target_muni or target_muni not in by_name:
+                continue
+            res_rings = _extract_relation_outer_rings(el)
+            if res_rings:
+                reserves_by_target[target_muni].extend(res_rings)
+
+        for target_muni, extra_rings in reserves_by_target.items():
+            target_entry = by_name[target_muni]
+            combined_raw = target_entry["_rawRings"] + extra_rings
+            encoded_rings, bbox_dict, center = encode_firestore_rings(combined_raw, tol)
+            if encoded_rings and bbox_dict and center:
+                target_entry["_rawRings"] = combined_raw
+                target_entry["rings"] = encoded_rings
+                target_entry["bbox"] = bbox_dict
+                target_entry["center"] = center
+
     result = []
     for name in sorted(by_name):
         item = dict(by_name[name])
