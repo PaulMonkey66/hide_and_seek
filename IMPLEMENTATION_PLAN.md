@@ -57,7 +57,7 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 - [x] **Step 9:** Live Future Departures (TransLink GTFS-RT Proxy) & Toggleable Point-to-Point Transit ETA (Google Routes API)
 
 ### Milestone C — Real-Time Multiplayer, Round Lifecycle & Background GPS
-- [ ] **Step 10:** Game Lobby, Room Codes, Pack Snapshotting & Role Assignment (1 Hider vs. 1–3 Seekers)
+- [x] **Step 10:** Game Lobby, Room Codes, Pack Snapshotting & Role Assignment (1 Hider vs. 1–3 Seekers)
 - [ ] **Step 11:** Round State Machine, Server-Anchored Timers, Pause/Rest & Hiding Zone Lock-In
 - [ ] **Step 12:** Background Live GPS Tracking (RTDB), Role-Based Visibility & Offline Breadcrumb Buffering
 - [ ] **Step 13:** Private Hider-Only Endgame Detection & Push Notifications (FCM)
@@ -88,8 +88,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | User-scoped via `areaPacks/{packId}` (`North Shore Only`, `Vancouver Only`, `Metro Vancouver` templates live) | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 9 Polish v2 (v0.9.2+17)` — Stripped `undefined` RTDB Fields on `getTransitEta` / `getStopDepartures` Cache Writes & Re-Created `getTransitEta` Public Invoker | Step 9 |
-| **Known Device / Env Notes** | `v0.9.2+17` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Cloud Functions `getStopDepartures` & `getTransitEta` live in `us-central1` w/ `invoker: 'public'` + RTDB-safe sanitization; `regions/lower_mainland_bc/gtfs_schedules.json` (750.9 KB) live; `36/36` Flutter tests + `9/9` pytest + `7/7` Vitest clean | Step 9 |
+| **Last Completed Step & Commit** | `Step 10 (v0.10.0+18)` — Multiplayer Game Lobby, 6-Character Room Codes, Cloud Storage Pack Snapshotting, Role Assignment & Active Game Shell (+ Indoor GPS Fallback) | Step 10 |
+| **Known Device / Env Notes** | `v0.10.0+18` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Cloud Functions `createGame`, `joinGame`, `updateLobbyAndStart`, `getStopDepartures` & `getTransitEta` live in `us-central1`; `firestore.rules` updated for `games/{gameId}` + Hider-only `hiderPrivate/`; `38/38` Flutter tests + `12/12` Vitest + `9/9` pytest clean | Step 10 |
 
 ---
 

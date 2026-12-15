@@ -4,3 +4,4 @@ initializeApp();
 
 export { getStopDepartures } from './transit/getStopDepartures';
 export { getTransitEta } from './transit/getTransitEta';
+export { createGame, joinGame, updateLobbyAndStart } from './game/createGame';

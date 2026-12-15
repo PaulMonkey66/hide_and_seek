@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -81,13 +83,29 @@ class FirebaseTransitLiveService implements TransitLiveService {
       );
     }
 
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.medium,
-        timeLimit: Duration(seconds: 10),
-      ),
-    );
-    return LatLng(position.latitude, position.longitude);
+    final lastKnown = await Geolocator.getLastKnownPosition();
+    if (lastKnown != null &&
+        DateTime.now().difference(lastKnown.timestamp).inSeconds <= 120) {
+      return LatLng(lastKnown.latitude, lastKnown.longitude);
+    }
+
+    try {
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 12),
+        ),
+      );
+      return LatLng(position.latitude, position.longitude);
+    } on TimeoutException {
+      final fallback = await Geolocator.getLastKnownPosition();
+      if (fallback != null) {
+        return LatLng(fallback.latitude, fallback.longitude);
+      }
+      throw Exception(
+        'Could not get a GPS lock indoors — step near a window and retry.',
+      );
+    }
   }
 }
 

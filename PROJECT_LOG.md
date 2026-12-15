@@ -9,12 +9,12 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.9.2+17` |
-| **Last Completed Step** | **Step 9 Polish v2:** `getTransitEta` Public Invoker Re-Create + Stripped `undefined` Fields Before RTDB Cache Writes |
-| **Next Step to Build** | **Step 10:** Game Lobby, Room Codes, Pack Snapshotting & Role Assignment (`1 Hider` vs. `1–3 Seekers`) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.9.2+17` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Current App Version** | `0.10.0+18` |
+| **Last Completed Step** | **Step 10:** Multiplayer Game Lobby, 6-Char Room Codes, Pack Snapshotting, Role Assignment & Active Game Shell (+ Indoor GPS Timeout Fallback) |
+| **Next Step to Build** | **Step 11:** Round State Machine, Server-Anchored Timers, Pause/Rest & Hiding Zone Lock-In |
+| **Last Installed on Pixel 9 Pro XL** | `v0.10.0+18` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 9 Polish v2 @ `0.9.2+17`) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 10 @ `0.10.0+18`) |
 | **Open Blockers / Pending User Inputs** | Step 9 User Input Gate: TransLink Developer Portal API Key (`TRANSLINK_API_KEY`) + Google Routes API enabled & server-restricted key (`GOOGLE_ROUTES_API_KEY`) for Firebase Secret Manager. |
 
 ---
@@ -68,6 +68,26 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.10.0+18 — 2026-12-15 — Step 10: Multiplayer Game Lobby, 6-Char Room Codes, Pack Snapshotting & Role Assignment
+* **Summary of Changes:**
+  * Added an indoor GPS timeout fallback in [transit_live_service.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/transit/transit_live_service.dart) (`getLastKnownPosition()` within 2 min fast-path + fallback on `TimeoutException`).
+  * Updated [firestore.rules](file:///c:/Project%20Files/hide_and_seek/firestore.rules) with `games/{gameId}` lobby/participant security rules and strict Hider-only `hiderPrivate/{docId}` subcollection isolation, and released rules to Firebase.
+  * Implemented Cloud Functions v2 game lobby domain logic ([gameLobbyLogic.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/gameLobbyLogic.ts)) and 3 callables ([createGame.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/createGame.ts)): `createGame` (unique 6-char room code + immutable `area_pack.json` & `card_pack.json` Cloud Storage snapshots under `games/{gameId}/snapshots/`), `joinGame` (transactional join enforcing 4-player cap), and `updateLobbyAndStart` (Hider assignment, role randomization, rotation reordering, 2–4 player validation, `Start Round` / `Leave` / `Abandon`), exported from [index.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/index.ts).
+  * Built Flutter Step 10 models, repository & UI: [game_session.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/game_session.dart), [game_repository.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/game_repository.dart), [create_game_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/create_game_screen.dart), [join_game_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/join_game_screen.dart), [lobby_room_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/lobby_room_screen.dart), and [active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart) wired into [router.dart](file:///c:/Project%20Files/hide_and_seek/lib/app/router.dart) and [mobile_shell_screens.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/home/mobile_shell_screens.dart) (with live `RESUME LOBBY/ACTIVE` banners + Host / Join by Code controls).
+  * Added 5 Vitest lobby unit tests ([gameLobby.test.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/gameLobby.test.ts)), Flutter lobby/join/start widget tests ([game_lobby_test.dart](file:///c:/Project%20Files/hide_and_seek/test/game_lobby_test.dart)), updated [app_shell_test.dart](file:///c:/Project%20Files/hide_and_seek/test/app_shell_test.dart), and bumped version to `0.10.0+18`.
+* **Files Added / Modified:**
+  * Added: `functions/src/game/gameLobbyLogic.ts`, `functions/src/game/createGame.ts`, `functions/src/game/gameLobby.test.ts`, `lib/core/models/game_session.dart`, `lib/features/game_lobby/game_repository.dart`, `lib/features/game_lobby/create_game_screen.dart`, `lib/features/game_lobby/join_game_screen.dart`, `lib/features/game_lobby/lobby_room_screen.dart`, `lib/features/game_lobby/active_game_shell_screen.dart`, `test/game_lobby_test.dart`.
+  * Modified: `lib/features/gameplay/transit/transit_live_service.dart`, `firestore.rules`, `functions/src/index.ts`, `lib/app/router.dart`, `lib/features/home/mobile_shell_screens.dart`, `pubspec.yaml`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `test/app_shell_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Verification / Tests Run:**
+  * `npm --prefix functions test`: **12/12 Vitest passed**; `npm --prefix functions run build`: **`tsc` clean**.
+  * `firebase deploy --only "functions,firestore:rules" --force` + `firebase deploy --only functions:createGame --force`: **`createGame`, `joinGame`, `updateLobbyAndStart`, `getStopDepartures`, `getTransitEta` & `firestore.rules` live**.
+  * `flutter analyze`: **0 issues** (`No issues found!`).
+  * `flutter test`: **38/38 passed**.
+  * `flutter build apk --debug` + `flutter install --debug -d 4A181FDAS002ED` + `adb shell am start`: Built and launched `v0.10.0+18` on attached Pixel 9 Pro XL (`4A181FDAS002ED`).
+* **Pixel 9 Pro XL Verification:** Installed and launched `v0.10.0+18` via USB (`4A181FDAS002ED`).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`.
+* **Next Up / Notes for Next Session:** Ready for **Step 11** (Round State Machine, Broadcast Timers HUD, Pause/Rest & Hiding Zone Lock-In); Android Emulator (`Pixel_9_Pro_XL`) is available locally for 2-player live testing alongside your Pixel 9 Pro XL.
 
 ### v0.9.2+17 — 2026-12-15 — Step 9 Polish v2: Strip `undefined` Fields Before RTDB Cache Writes
 * **Summary of Changes:**

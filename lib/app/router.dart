@@ -10,6 +10,10 @@ import '../features/auth/auth_provider.dart';
 import '../features/auth/auth_screen.dart';
 import '../features/card_packs/card_pack_editor_screen.dart';
 import '../features/card_packs/card_pack_list_screen.dart';
+import '../features/game_lobby/active_game_shell_screen.dart';
+import '../features/game_lobby/create_game_screen.dart';
+import '../features/game_lobby/join_game_screen.dart';
+import '../features/game_lobby/lobby_room_screen.dart';
 import '../features/home/mobile_shell_screens.dart';
 import '../features/reference/reference_browser_screen.dart';
 import 'platform_guards.dart';
@@ -93,6 +97,26 @@ GoRouter createAppRouter({
             state.extra is AreaPack ? null : '/curator/areas',
         builder: (context, state) =>
             AreaCuratorScreen(initialPack: state.extra! as AreaPack),
+      ),
+      GoRoute(
+        path: '/play/lobby/create',
+        builder: (context, state) => const CreateGameScreen(),
+      ),
+      GoRoute(
+        path: '/play/lobby/join',
+        builder: (context, state) => const JoinGameScreen(),
+      ),
+      GoRoute(
+        path: '/play/lobby/:gameId',
+        builder: (context, state) => LobbyRoomScreen(
+          gameId: state.pathParameters['gameId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/play/game/:gameId',
+        builder: (context, state) => ActiveGameShellScreen(
+          gameId: state.pathParameters['gameId'] ?? '',
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/design_tokens.dart';
 import '../../app/theme.dart';
+import '../../core/models/game_session.dart';
 import '../../core/models/user_profile.dart';
 import '../../core/widgets/jetlag_hud/hide_seek_wordmark.dart';
 import '../../core/widgets/jetlag_hud/placeholder_card.dart';
@@ -13,6 +14,7 @@ import '../area_packs/area_pack_repository.dart';
 import '../area_packs/region_repository.dart';
 import '../auth/auth_provider.dart';
 import '../card_packs/card_pack_repository.dart';
+import '../game_lobby/game_repository.dart';
 import '../gameplay/map/game_map_widget.dart';
 import '../reference/reference_browser_screen.dart';
 
@@ -115,6 +117,8 @@ class MobileHomePlaceholderView extends ConsumerWidget {
     final savedAreaPacksCount =
         ref.watch(userAreaPacksProvider).valueOrNull?.length ?? 0;
     final regionData = ref.watch(lowerMainlandRegionProvider).valueOrNull;
+    final activeGames =
+        ref.watch(activeUserGamesProvider).valueOrNull ?? const <GameSession>[];
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -246,14 +250,101 @@ class MobileHomePlaceholderView extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const StepPlaceholderCard(
-          title: 'Create / Join Game Room',
-          description:
-              'Transit-only Lower Mainland lobby (1 Hider vs. 1–3 Seekers) with 6-character room codes, Metric defaults, and Option A Auto-Send policy.',
-          stepBadge: 'Coming in Step 10',
-          accentColor: JetLagColors.signalRed,
-          icon: Icons.groups_2_outlined,
+        if (activeGames.isNotEmpty) ...[
+          for (final game in activeGames)
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: JetLagColors.signalRed,
+                borderRadius: BorderRadius.circular(JetLagRadii.hudCardRadius),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.play_circle_outline,
+                    color: JetLagColors.cardPureWhite,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'RESUME ${game.status.label.toUpperCase()} • ${game.roomCode}',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.7,
+                            color: JetLagColors.cardPureWhite,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${game.areaPackSummary.name} • ${game.players.length}/4 players',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: JetLagColors.cardPureWhite),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: JetLagColors.cardPureWhite,
+                      foregroundColor: JetLagColors.midnightNavy,
+                    ),
+                    onPressed: () => context.push(
+                      game.status == GameStatus.active
+                          ? '/play/game/${game.gameId}'
+                          : '/play/lobby/${game.gameId}',
+                    ),
+                    child: const Text('Open'),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 6),
+        ],
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'TRANSIT-ONLY MULTIPLAYER (1 HIDER VS. 1–3 SEEKERS)',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.7,
+                    color: JetLagColors.midnightNavy,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => context.push('/play/lobby/create'),
+                        icon: const Icon(Icons.add_box_outlined, size: 18),
+                        label: const Text('Host Game'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => context.push('/play/lobby/join'),
+                        icon: const Icon(Icons.meeting_room_outlined, size: 18),
+                        label: const Text('Join by Code'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
+        const SizedBox(height: 8),
         StepPlaceholderCard(
           title: 'Rules, 80 Questions & 180 Cards Reference',
           description:

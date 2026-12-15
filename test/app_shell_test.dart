@@ -8,12 +8,15 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:hide_and_seek/app/platform_guards.dart';
 import 'package:hide_and_seek/core/models/area_pack.dart';
 import 'package:hide_and_seek/core/models/card_pack.dart';
+import 'package:hide_and_seek/core/models/game_session.dart';
 import 'package:hide_and_seek/core/models/region_data.dart';
 import 'package:hide_and_seek/core/models/user_profile.dart';
+import 'package:hide_and_seek/core/utils/geo_polygon_utils.dart';
 import 'package:hide_and_seek/features/area_packs/area_pack_repository.dart';
 import 'package:hide_and_seek/features/area_packs/region_repository.dart';
 import 'package:hide_and_seek/features/auth/auth_provider.dart';
 import 'package:hide_and_seek/features/card_packs/card_pack_repository.dart';
+import 'package:hide_and_seek/features/game_lobby/game_repository.dart';
 import 'package:hide_and_seek/features/gameplay/map/game_map_widget.dart';
 import 'package:hide_and_seek/features/reference/reference_repository.dart';
 import 'package:hide_and_seek/main.dart';
@@ -53,6 +56,46 @@ class _ShellFakeAreaPackRepository implements AreaPackRepository {
 
   @override
   Future<void> deletePack(String packId) async {}
+}
+
+class _ShellFakeGameRepository implements GameRepository {
+  @override
+  Stream<List<GameSession>> watchActiveGamesForUser(String uid) =>
+      Stream<List<GameSession>>.value(const <GameSession>[]);
+
+  @override
+  Stream<GameSession?> watchGame(String gameId) =>
+      Stream<GameSession?>.value(null);
+
+  @override
+  Future<({String gameId, String roomCode})> createGame({
+    required AreaPack areaPack,
+    required CardPack cardPack,
+    required GameScale scale,
+    required String unitSystem,
+    required AnsweringPolicy answeringPolicy,
+    required bool etaDefaultEnabled,
+    required String hostDisplayName,
+    String? hostPhotoUrl,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<({String gameId, String roomCode, bool alreadyJoined})> joinGame({
+    required String roomCode,
+    required String displayName,
+    String? photoUrl,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> updateLobby({
+    required String gameId,
+    required String action,
+    String? targetUid,
+    List<String>? rotationOrder,
+  }) async {}
+
+  @override
+  Future<AreaPack?> loadAreaPackSnapshot(String storagePath) async => null;
 }
 
 class _SignedInFakeAuthRepository implements AuthRepository {
@@ -160,6 +203,9 @@ void main() {
           areaPackRepositoryProvider.overrideWithValue(
             _ShellFakeAreaPackRepository(),
           ),
+          gameRepositoryProvider.overrideWithValue(
+            _ShellFakeGameRepository(),
+          ),
           unclutteredMapStyleProvider.overrideWith((ref) => preloadedMapStyle),
           gameMapSurfaceBuilderProvider.overrideWithValue(
             (context, config) => const ColoredBox(
@@ -178,8 +224,8 @@ void main() {
     expect(find.text('SCOTT BESSE'), findsOneWidget);
     expect(find.text('CAREER STATS'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('v0.9.2+17'), 150);
-    expect(find.text('v0.9.2+17'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('v0.10.0+18'), 150);
+    expect(find.text('v0.10.0+18'), findsOneWidget);
 
     await tester.tap(find.text('Live Map'));
     await tester.pumpAndSettle();
@@ -226,6 +272,9 @@ void main() {
           areaPackRepositoryProvider.overrideWithValue(
             _ShellFakeAreaPackRepository(),
           ),
+          gameRepositoryProvider.overrideWithValue(
+            _ShellFakeGameRepository(),
+          ),
           unclutteredMapStyleProvider.overrideWith((ref) => preloadedMapStyle),
           gameMapSurfaceBuilderProvider.overrideWithValue(
             (context, config) => const ColoredBox(
@@ -243,7 +292,7 @@ void main() {
     expect(find.text('AREA PACK CURATOR STUDIO'), findsOneWidget);
     expect(find.text('SAVED AREA PACKS'), findsOneWidget);
     expect(find.text('Scott Besse'), findsOneWidget);
-    expect(find.text('v0.9.2+17'), findsOneWidget);
+    expect(find.text('v0.10.0+18'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.style_outlined));
     await tester.pumpAndSettle();
