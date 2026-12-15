@@ -1,0 +1,24 @@
+{
+  "regionId": "lower_mainland_bc",
+  "displayName": "Lower Mainland, BC",
+  "storageBucket": "hide-and-seek-van.firebasestorage.app",
+  "storagePath": "regions/lower_mainland_bc/gtfs_normalized.json",
+  "gtfsStaticUrl": "https://gtfs-static.translink.ca/gtfs/google_transit.zip",
+  "attribution": "Route and arrival data used in this product or service is provided by permission of TransLink. TransLink assumes no responsibility for the accuracy or currency of the Data used in this product or service.",
+  "excludedRouteTypes": ["715"],
+  "excludedRouteShortNames": ["HD"],
+  "railFerryRouteTypes": ["0", "1", "4"],
+  "wceRouteTypes": ["2"],
+  "wceShortNames": ["WCE"],
+  "rapidBusShortNames": ["R1", "R2", "R3", "R4", "R5", "R6", "99", "099"],
+  "busClusterRadiusMeters": 60.0,
+  "exchangeClusterRadiusMeters": 150.0,
+  "shapeSimplifyToleranceDeg": 0.00025,
+  "shapeTiers": ["rail_ferry", "rapidbus", "wce"],
+  "bounds": {
+    "minLat": 48.95,
+    "maxLat": 49.6,
+    "minLng": -123.6,
+    "maxLng": -122.05
+  }
+}

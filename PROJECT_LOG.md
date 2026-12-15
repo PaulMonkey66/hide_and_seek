@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.5.0+7` |
-| **Last Completed Step** | **Step 5:** Google Maps Integration & Uncluttered Custom Map Style |
-| **Next Step to Build** | **Step 6:** TransLink GTFS Static Ingestion Pipeline (Tiered Routes + Clustered Station Hubs) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.5.0+7` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Current App Version** | `0.6.0+8` |
+| **Last Completed Step** | **Step 6:** TransLink GTFS Static Ingestion Pipeline |
+| **Next Step to Build** | **Step 7:** Municipality Polygons, Landmasses, Elevation DEM & Auto-Seeded POIs |
+| **Last Installed on Pixel 9 Pro XL** | `v0.6.0+8` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 5 @ `0.5.0+7`) |
-| **Open Blockers / Pending User Inputs** | Step 6 User Input Gate: Confirm TransLink GTFS Static terms agreement & Firebase Admin / Cloud Storage upload credentials (`gcloud auth application-default login` or gitignored `serviceAccountKey.json`) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 6 @ `0.6.0+8`) |
+| **Open Blockers / Pending User Inputs** | None required for Step 7 (uses open OSM Overpass + DEM data). Remember in Step 8/10 to auto-fit map bounds (`newLatLngBounds`) to playable Area Pack on load & recenter. |
 
 ---
 
@@ -68,6 +68,24 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.6.0+8 — 2026-12-14 — Step 6: TransLink GTFS Static Ingestion & Hub Clustering
+* **Summary of Changes:**
+  * Updated [storage.rules](file:///c:/Project%20Files/hide_and_seek/storage.rules) (authenticated reads on `/regions/**`, Admin-only writes; authenticated reads/writes on `/games/**`) and deployed to `hide-and-seek-van`.
+  * Built Python GTFS ingestion pipeline ([ingest_gtfs.py](file:///c:/Project%20Files/hide_and_seek/tools/gtfs_ingest/ingest_gtfs.py) + [config_lower_mainland.json](file:///c:/Project%20Files/hide_and_seek/tools/gtfs_ingest/config_lower_mainland.json) + [requirements.txt](file:///c:/Project%20Files/hide_and_seek/tools/gtfs_ingest/requirements.txt)): downloads TransLink `google_transit.zip`, excludes HandyDART (`715`/`HD`), classifies routes into `rail_ferry` (SkyTrain + SeaBus), `rapidbus` (`R1`–`R6` + `099`→`99`), `wce` (`peakOnly: true`), and `ftn_bus`, attaches nearby `@ Bay` stops to parent stations, clusters opposite-direction bus stops within `60 m` into single logical hubs with `nameLength`, simplifies `rail_ferry`/`rapidbus`/`wce` polylines, sets Storage CORS, and uploads `regions/lower_mainland_bc/gtfs_normalized.json` (2.08 MB — 7,400 hubs incl. 55 `rail_ferry`, 163 `rapidbus`, 8 `wce`, 7,174 `ftn_bus`; 237 routes).
+  * Created [transit_data.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/transit_data.dart) and [gtfs_repository.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/gtfs_repository.dart) to load `gtfs_normalized.json` from Cloud Storage, and added an optional **`SKYTRAIN + SEABUS`** overlay toggle pill (plus TransLink attribution badge) on [game_map_widget.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/game_map_widget.dart).
+  * Recorded **Auto-Fit Playable Area** (`CameraUpdate.newLatLngBounds` centered at closest zoom framing the active Area Pack on load & recenter) in [IMPLEMENTATION_PLAN.md](file:///c:/Project%20Files/hide_and_seek/IMPLEMENTATION_PLAN.md) Steps 8 & 10.
+* **Files Added / Modified:**
+  * `pubspec.yaml` (`0.6.0+8`), `lib/core/widgets/jetlag_hud/version_badge.dart`, `.gitignore`, `storage.rules`
+  * `tools/gtfs_ingest/ingest_gtfs.py`, `tools/gtfs_ingest/config_lower_mainland.json`, `tools/gtfs_ingest/requirements.txt`, `tools/gtfs_ingest/test_ingest_gtfs.py`
+  * `lib/core/models/transit_data.dart`, `lib/features/gameplay/map/gtfs_repository.dart`, `lib/features/gameplay/map/game_map_widget.dart`
+  * `test/transit_data_test.dart`, `test/app_shell_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`
+* **Tests & Device Verification:**
+  * Automated: `firebase deploy --only storage` succeeded; `py -m pytest tools/gtfs_ingest/test_ingest_gtfs.py -v` passed (3/3 tests incl. live Lower Mainland dataset assertions); `flutter analyze` passed (0 issues); `flutter test` passed (23/23 tests incl. `transit_data_test.dart`); `flutter build web` & `flutter build apk --debug` succeeded.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`): Installed `v0.6.0+8` via USB and launched `MainActivity`.
+  * iPhone 17 Pro (TestFlight): Deferred until Milestone F (Android-first strategy).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`
+* **Next Up / Notes for Next Session:** Begin **Step 7: Municipality Polygons, Landmasses, Elevation DEM & Auto-Seeded POIs** (no user input gate).
 
 ### v0.5.0+7 — 2026-12-14 — Step 5: Google Maps Integration & Uncluttered Custom Map Style
 * **Summary of Changes:**

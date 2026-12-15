@@ -56,3 +56,8 @@ serviceAccountKey.json
 *.p12
 *.mobileprovision
 
+# GTFS Ingestion cache and large generated outputs
+tools/gtfs_ingest/.cache/
+tools/gtfs_ingest/output/
+.pytest_cache/
+

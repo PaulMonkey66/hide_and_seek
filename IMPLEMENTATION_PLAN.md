@@ -51,7 +51,7 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 
 ### Milestone B — Google Maps, Lower Mainland Data & Area Pack Curator
 - [x] **Step 5:** Google Maps Integration & Uncluttered Custom Map Style (Street View Disabled)
-- [ ] **Step 6:** TransLink GTFS Static Ingestion Pipeline (Tiered Routes + Clustered Station Hubs)
+- [x] **Step 6:** TransLink GTFS Static Ingestion Pipeline (Tiered Routes + Clustered Station Hubs)
 - [ ] **Step 7:** Municipality Polygons & Auto-Seeded POI / Landmass Ingestion (Metro Vancouver + Portable OSM Pipeline)
 - [ ] **Step 8:** Web Area Pack Curator Studio (Municipalities, Borders, Stations & Curated POIs)
 - [ ] **Step 9:** Live Future Departures (TransLink GTFS-RT Proxy) & Toggleable Point-to-Point Transit ETA (Google Routes API)
@@ -88,8 +88,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | *TBD during Step 8* | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 5 (v0.5.0+7)` — Google Maps Integration & Uncluttered Custom Map Style | Step 5 |
-| **Known Device / Env Notes** | `v0.5.0+7` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Web built; `21/21` tests clean; Android + Web Maps API keys wired via gitignored local configs; iOS Maps key deferred to Milestone F | Step 5 |
+| **Last Completed Step & Commit** | `Step 6 (v0.6.0+8)` — TransLink GTFS Static Ingestion & Hub Clustering | Step 6 |
+| **Known Device / Env Notes** | `v0.6.0+8` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); `regions/lower_mainland_bc/gtfs_normalized.json` (2.08 MB: 7,400 hubs incl. 55 `rail_ferry`, 237 routes) live in Storage; `storage.rules` deployed; `3/3` pytest + Flutter tests clean | Step 6 |
 
 ---
 
@@ -541,11 +541,12 @@ hide_and_seek/
 * **Implementation Details:**
   * **Step-by-step Curator flow inside the Studio:**
     1. Pick Region (`Lower Mainland, BC`) & enter Pack Name (e.g., `"North Shore + Downtown"`).
-    2. Toggle **Municipalities** (e.g., North Van City + District + West Van, or Vancouver only, or full Metro Van); map highlights combined boundary immediately.
+    2. Toggle **Municipalities** (e.g., North Van City + District + West Van, or Vancouver only, or full Metro Van); map highlights combined boundary immediately and auto-fits (`CameraUpdate.newLatLngBounds`) to center and zoom on the tightest bounds framing the entire playable area.
     3. Optionally draw **Custom Border Override** or **Safety Exclusion Zones** (e.g., industrial ports/unsafe blocks).
     4. Toggle **Transit Tiers** (`SkyTrain + SeaBus`, `RapidBus`, `WCE`, `FTN Buses`) + individually toggle/add/remove stations inside the boundary.
     5. Review **Auto-Seeded POIs** by category (`Zoos`, `Aquariums`, `Museums`, `Hospitals`, `Libraries`, `Airports`, `Consulates`, `Parks`, `Landmasses`, etc.) — click map or list to **toggle, rename, adjust coordinates, add custom POI, or delete**.
     6. Live **Scale Advisor** computes station count & area (sq mi) and suggests `Small` (30–100 stations), `Medium` (100–500), or `Large` (500+), while letting the user override.
+    7. Opening a saved Area Pack (and tapping the Recenter button on `GameMapWidget`) auto-fits the camera via `CameraUpdate.newLatLngBounds` at the closest zoom that frames the entire playable zone centered on screen.
 * **Detailed Testing & Verification Protocol:**
   * **Automated:** Unit tests for polygon union/exclusion containment, station count filter, and Scale Advisor (`Small`/`Medium`/`Large`) thresholds.
   * **Chrome Web:** Build and save `"North Shore Small"` and `"Metro Van SkyTrain + RapidBus Medium"`; add a custom POI, delete a bogus OSM pin, draw an exclusion polygon, save → hard refresh browser → reload and verify all edits persisted.
@@ -585,6 +586,7 @@ hide_and_seek/
   * `functions/src/game/createGame.ts` (generates unique 6-char room code, writes immutable `area_pack.json` & `card_pack.json` snapshots to Cloud Storage `games/{gameId}/snapshots/` so `games/{gameId}` stays well under Firestore's 1 MiB limit).
 * **Implementation Details:**
   * Enforce **2 to 4 players** (1 Hider + 1–3 Seekers), **Transit-only** ruleset, randomized or host-adjusted hiding rotation order.
+  * When launching or opening an active game map, auto-fit the initial camera (`CameraUpdate.newLatLngBounds`) and Recenter button to the active game's **Area Pack playable bounds** (closest zoom framing the whole playable area, centered).
   * Select **`unitSystem`** (`metric` default for Lower Mainland, BC; toggleable to `imperial`).
   * Configure **Answering Mode Policy** (`Manual`, `Auto-Suggest + Confirm`, `Auto-Send (Reaction Window)`, or `Ask Each Question`, plus per-category overrides where Photos are always `Manual`) and **`autoSendGraceSec`** (`30s / 45s / 60s` grace window before auto-send, with `Hold` up to `4:55`).
   * Also allow configuring default **Point-to-Point ETA** toggle (`ON / OFF`).
