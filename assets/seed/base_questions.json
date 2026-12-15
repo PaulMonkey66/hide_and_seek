@@ -1,0 +1,2287 @@
+{
+  "version": 1,
+  "unitSystemDefault": "metric",
+  "questions": [
+    {
+      "id": "matching_01_commercial_airport",
+      "category": "matching",
+      "subcategory": "Transit",
+      "indexInCategory": 1,
+      "title": "Commercial Airport",
+      "promptTemplate": "Is your nearest commercial airport the same as my nearest commercial airport?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Ambiguity test: an airport is commercial if flights to/from it appear on **Google Flights** (`flights.google.com`).",
+      "iconAsset": "assets/icons/questions/airport.svg"
+    },
+    {
+      "id": "matching_02_transit_line",
+      "category": "matching",
+      "subcategory": "Transit",
+      "indexInCategory": 2,
+      "title": "Transit Line",
+      "promptTemplate": "Is your nearest transit line the same as my nearest transit line?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "**Seekers must be ON a moving form of transit** to ask this. Answer is **Yes** only if the specific vehicle/line Seekers are currently riding **would stop at the Hider's station**. Express/limited-stop trains that pass through without stopping = **No**. Best practice: Seekers screenshot all upcoming stops on their line and send it to the Hider.",
+      "iconAsset": "assets/icons/questions/transit.svg"
+    },
+    {
+      "id": "matching_03_station_s_name_length",
+      "category": "matching",
+      "subcategory": "Transit",
+      "indexInCategory": 3,
+      "title": "Station's Name Length",
+      "promptTemplate": "Is your nearest station's name length the same as my nearest station's name length?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Count **all characters** (including spaces, hyphens, and the word `\"Station\"` if your agreed mapping app includes it in the station name).",
+      "iconAsset": "assets/icons/questions/transit.svg"
+    },
+    {
+      "id": "matching_04_street_or_path",
+      "category": "matching",
+      "subcategory": "Transit",
+      "indexInCategory": 4,
+      "title": "Street or Path",
+      "promptTemplate": "Is your nearest street or path the same as my nearest street or path?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "A street/path ends when its name changes (including directional suffixes like `\"Jet Lag St. East\"` → `\"Jet Lag St. West\"`). Unnamed streets/paths start and end at intersections.",
+      "iconAsset": "assets/icons/questions/map_trace.svg"
+    },
+    {
+      "id": "matching_05_1st_admin_division",
+      "category": "matching",
+      "subcategory": "Admin Divisions",
+      "indexInCategory": 5,
+      "title": "1st Admin. Division",
+      "promptTemplate": "Is your nearest 1st admin. division the same as my nearest 1st admin. division?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Largest formal division: **US** = State; **Switzerland** = Canton; **Japan** = Prefecture.",
+      "iconAsset": "assets/icons/questions/border.svg"
+    },
+    {
+      "id": "matching_06_2nd_admin_division",
+      "category": "matching",
+      "subcategory": "Admin Divisions",
+      "indexInCategory": 6,
+      "title": "2nd Admin. Division",
+      "promptTemplate": "Is your nearest 2nd admin. division the same as my nearest 2nd admin. division?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Next level down: **US** = County; **Switzerland** = District; **Japan** = Subprefecture.",
+      "iconAsset": "assets/icons/questions/border.svg"
+    },
+    {
+      "id": "matching_07_3rd_admin_division",
+      "category": "matching",
+      "subcategory": "Admin Divisions",
+      "indexInCategory": 7,
+      "title": "3rd Admin. Division",
+      "promptTemplate": "Is your nearest 3rd admin. division the same as my nearest 3rd admin. division?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "**Municipality / City / Town** (US, Switzerland, Japan). Because municipal borders can be fuzzy, Seekers must clarify ambiguity when asking.",
+      "iconAsset": "assets/icons/questions/border.svg"
+    },
+    {
+      "id": "matching_08_4th_admin_division",
+      "category": "matching",
+      "subcategory": "Admin Divisions",
+      "indexInCategory": 8,
+      "title": "4th Admin. Division",
+      "promptTemplate": "Is your nearest 4th admin. division the same as my nearest 4th admin. division?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Optional in regions without one; in large cities: **NYC** = Borough; **Zurich** = District; **Tokyo** = Special Ward.",
+      "iconAsset": "assets/icons/questions/border.svg"
+    },
+    {
+      "id": "matching_09_mountain",
+      "category": "matching",
+      "subcategory": "Natural",
+      "indexInCategory": 9,
+      "title": "Mountain",
+      "promptTemplate": "Is your nearest mountain the same as my nearest mountain?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Anything correctly classified as a mountain by your mapping app; measure to the **map icon**.",
+      "iconAsset": "assets/icons/questions/mountain.svg"
+    },
+    {
+      "id": "matching_10_landmass",
+      "category": "matching",
+      "subcategory": "Natural",
+      "indexInCategory": 10,
+      "title": "Landmass",
+      "promptTemplate": "Is your nearest landmass the same as my nearest landmass?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "A contiguous piece of land unbroken by a waterway. **Containment Rule:** If the Hider is on a landmass completely surrounded by the Seekers' landmass, it counts as a match. Discuss borderline cases (e.g., artificial canals like Cape Cod) pre-game; Seekers clarify ambiguity when asking.",
+      "iconAsset": "assets/icons/questions/map_trace.svg"
+    },
+    {
+      "id": "matching_11_park",
+      "category": "matching",
+      "subcategory": "Natural",
+      "indexInCategory": 11,
+      "title": "Park",
+      "promptTemplate": "Is your nearest park the same as my nearest park?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Anything correctly classified as a park by your mapping app; measure to the **map icon**. *(Note: Even if standing inside a huge park, you may be closer to a small nearby park's map icon—stick to icon distance for objectivity.)*",
+      "iconAsset": "assets/icons/questions/park.svg"
+    },
+    {
+      "id": "matching_12_amusement_park",
+      "category": "matching",
+      "subcategory": "Places of Interest",
+      "indexInCategory": 12,
+      "title": "Amusement Park",
+      "promptTemplate": "Is your nearest amusement park the same as my nearest amusement park?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Correctly categorized by mapping app (verify ≥5 Google reviews if on Google Maps). Measure to map icon.",
+      "iconAsset": "assets/icons/questions/landmark.svg"
+    },
+    {
+      "id": "matching_13_zoo",
+      "category": "matching",
+      "subcategory": "Places of Interest",
+      "indexInCategory": 13,
+      "title": "Zoo",
+      "promptTemplate": "Is your nearest zoo the same as my nearest zoo?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Correctly categorized by mapping app. Measure to map icon.",
+      "iconAsset": "assets/icons/questions/landmark.svg"
+    },
+    {
+      "id": "matching_14_aquarium",
+      "category": "matching",
+      "subcategory": "Places of Interest",
+      "indexInCategory": 14,
+      "title": "Aquarium",
+      "promptTemplate": "Is your nearest aquarium the same as my nearest aquarium?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Correctly categorized by mapping app. Measure to map icon.",
+      "iconAsset": "assets/icons/questions/landmark.svg"
+    },
+    {
+      "id": "matching_15_golf_course",
+      "category": "matching",
+      "subcategory": "Places of Interest",
+      "indexInCategory": 15,
+      "title": "Golf Course",
+      "promptTemplate": "Is your nearest golf course the same as my nearest golf course?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "**Outdoor golf courses only.** Miniature golf and driving ranges **do not count**. Seekers should clarify qualifying courses when asking.",
+      "iconAsset": "assets/icons/questions/landmark.svg"
+    },
+    {
+      "id": "matching_16_museum",
+      "category": "matching",
+      "subcategory": "Places of Interest",
+      "indexInCategory": 16,
+      "title": "Museum",
+      "promptTemplate": "Is your nearest museum the same as my nearest museum?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Correctly categorized by mapping app. Measure to map icon.",
+      "iconAsset": "assets/icons/questions/landmark.svg"
+    },
+    {
+      "id": "matching_17_movie_theater",
+      "category": "matching",
+      "subcategory": "Places of Interest",
+      "indexInCategory": 17,
+      "title": "Movie Theater",
+      "promptTemplate": "Is your nearest movie theater the same as my nearest movie theater?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Correctly categorized by mapping app. Measure to map icon.",
+      "iconAsset": "assets/icons/questions/landmark.svg"
+    },
+    {
+      "id": "matching_18_hospital",
+      "category": "matching",
+      "subcategory": "Public Utilities",
+      "indexInCategory": 18,
+      "title": "Hospital",
+      "promptTemplate": "Is your nearest hospital the same as my nearest hospital?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Correctly categorized by mapping app. Measure to map icon.",
+      "iconAsset": "assets/icons/questions/utility.svg"
+    },
+    {
+      "id": "matching_19_library",
+      "category": "matching",
+      "subcategory": "Public Utilities",
+      "indexInCategory": 19,
+      "title": "Library",
+      "promptTemplate": "Is your nearest library the same as my nearest library?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Correctly categorized by mapping app. Measure to map icon.",
+      "iconAsset": "assets/icons/questions/utility.svg"
+    },
+    {
+      "id": "matching_20_foreign_consulate",
+      "category": "matching",
+      "subcategory": "Public Utilities",
+      "indexInCategory": 20,
+      "title": "Foreign Consulate",
+      "promptTemplate": "Is your nearest foreign consulate the same as my nearest foreign consulate?",
+      "validAnswers": [
+        "Yes",
+        "No",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Correctly categorized by mapping app. **Exclude honorary consulates.** Measure to map icon.",
+      "iconAsset": "assets/icons/questions/utility.svg"
+    },
+    {
+      "id": "measuring_01_commercial_airport",
+      "category": "measuring",
+      "subcategory": "Transit",
+      "indexInCategory": 1,
+      "title": "Commercial Airport",
+      "promptTemplate": "Compared to me, are you closer to or further from commercial airport?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Google Flights (`flights.google.com`) test for commercial status.",
+      "iconAsset": "assets/icons/questions/airport.svg"
+    },
+    {
+      "id": "measuring_02_high_speed_train_line",
+      "category": "measuring",
+      "subcategory": "Transit",
+      "indexInCategory": 2,
+      "title": "High-Speed Train Line",
+      "promptTemplate": "Compared to me, are you closer to or further from high-speed train line?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Use locally applicable definition; otherwise EU standard: dedicated HSR lines ≥ **250 km/h (155 mph)**, or upgraded existing lines ≥ **200 km/h (124 mph)**.",
+      "iconAsset": "assets/icons/questions/transit.svg"
+    },
+    {
+      "id": "measuring_03_rail_station",
+      "category": "measuring",
+      "subcategory": "Transit",
+      "indexInCategory": 3,
+      "title": "Rail Station",
+      "promptTemplate": "Compared to me, are you closer to or further from rail station?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Includes light rail and heavy rail; **metros/subways count**.",
+      "iconAsset": "assets/icons/questions/transit.svg"
+    },
+    {
+      "id": "measuring_04_international_border",
+      "category": "measuring",
+      "subcategory": "Borders",
+      "indexInCategory": 4,
+      "title": "International Border",
+      "promptTemplate": "Compared to me, are you closer to or further from international border?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "**Enclaves count.**",
+      "iconAsset": "assets/icons/questions/border.svg"
+    },
+    {
+      "id": "measuring_05_1st_admin_border",
+      "category": "measuring",
+      "subcategory": "Borders",
+      "indexInCategory": 5,
+      "title": "1st Admin. Border",
+      "promptTemplate": "Compared to me, are you closer to or further from 1st admin. border?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Border between 1st-level divisions (State / Canton / Prefecture).",
+      "iconAsset": "assets/icons/questions/border.svg"
+    },
+    {
+      "id": "measuring_06_2nd_admin_border",
+      "category": "measuring",
+      "subcategory": "Borders",
+      "indexInCategory": 6,
+      "title": "2nd Admin. Border",
+      "promptTemplate": "Compared to me, are you closer to or further from 2nd admin. border?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Border between 2nd-level divisions (County / District / Subprefecture).",
+      "iconAsset": "assets/icons/questions/border.svg"
+    },
+    {
+      "id": "measuring_07_sea_level",
+      "category": "measuring",
+      "subcategory": "Natural",
+      "indexInCategory": 7,
+      "title": "Sea Level",
+      "promptTemplate": "Compared to me, are you closer to or further from sea level?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Compares **player altitude** (found via phone's Compass app). Caveat: phone altitude sensors can be inaccurate—do not rely on tiny differences.",
+      "iconAsset": "assets/icons/questions/water.svg"
+    },
+    {
+      "id": "measuring_08_body_of_water",
+      "category": "measuring",
+      "subcategory": "Natural",
+      "indexInCategory": 8,
+      "title": "Body of Water",
+      "promptTemplate": "Compared to me, are you closer to or further from body of water?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Any **named** body of water on your mapping app, **excluding pools**.",
+      "iconAsset": "assets/icons/questions/water.svg"
+    },
+    {
+      "id": "measuring_09_coastline",
+      "category": "measuring",
+      "subcategory": "Natural",
+      "indexInCategory": 9,
+      "title": "Coastline",
+      "promptTemplate": "Compared to me, are you closer to or further from coastline?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Defined objectively as any place where land meets **the ocean**, a **Great Lake**, or a **body of water flowing directly into an ocean or Great Lake via a waterway that is NEVER less than 1 mile (Metric: 2 km) wide**. Consult each other on weird edge cases.",
+      "iconAsset": "assets/icons/questions/water.svg"
+    },
+    {
+      "id": "measuring_10_mountain",
+      "category": "measuring",
+      "subcategory": "Natural",
+      "indexInCategory": 10,
+      "title": "Mountain",
+      "promptTemplate": "Compared to me, are you closer to or further from mountain?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Correctly classified by mapping app; measure to map icon.",
+      "iconAsset": "assets/icons/questions/mountain.svg"
+    },
+    {
+      "id": "measuring_11_park",
+      "category": "measuring",
+      "subcategory": "Natural",
+      "indexInCategory": 11,
+      "title": "Park",
+      "promptTemplate": "Compared to me, are you closer to or further from park?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Correctly classified by mapping app; measure to map icon (same large-park icon caveat as Matching).",
+      "iconAsset": "assets/icons/questions/park.svg"
+    },
+    {
+      "id": "measuring_12_amusement_park",
+      "category": "measuring",
+      "subcategory": "Places of Interest",
+      "indexInCategory": 12,
+      "title": "Amusement Park",
+      "promptTemplate": "Compared to me, are you closer to or further from amusement park?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Measure to map icon.",
+      "iconAsset": "assets/icons/questions/landmark.svg"
+    },
+    {
+      "id": "measuring_13_zoo",
+      "category": "measuring",
+      "subcategory": "Places of Interest",
+      "indexInCategory": 13,
+      "title": "Zoo",
+      "promptTemplate": "Compared to me, are you closer to or further from zoo?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Measure to map icon.",
+      "iconAsset": "assets/icons/questions/landmark.svg"
+    },
+    {
+      "id": "measuring_14_aquarium",
+      "category": "measuring",
+      "subcategory": "Places of Interest",
+      "indexInCategory": 14,
+      "title": "Aquarium",
+      "promptTemplate": "Compared to me, are you closer to or further from aquarium?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Measure to map icon.",
+      "iconAsset": "assets/icons/questions/landmark.svg"
+    },
+    {
+      "id": "measuring_15_golf_course",
+      "category": "measuring",
+      "subcategory": "Places of Interest",
+      "indexInCategory": 15,
+      "title": "Golf Course",
+      "promptTemplate": "Compared to me, are you closer to or further from golf course?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Outdoor golf courses only (no mini-golf or driving ranges). Measure to map icon.",
+      "iconAsset": "assets/icons/questions/landmark.svg"
+    },
+    {
+      "id": "measuring_16_museum",
+      "category": "measuring",
+      "subcategory": "Places of Interest",
+      "indexInCategory": 16,
+      "title": "Museum",
+      "promptTemplate": "Compared to me, are you closer to or further from museum?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Measure to map icon.",
+      "iconAsset": "assets/icons/questions/landmark.svg"
+    },
+    {
+      "id": "measuring_17_movie_theater",
+      "category": "measuring",
+      "subcategory": "Places of Interest",
+      "indexInCategory": 17,
+      "title": "Movie Theater",
+      "promptTemplate": "Compared to me, are you closer to or further from movie theater?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Measure to map icon.",
+      "iconAsset": "assets/icons/questions/landmark.svg"
+    },
+    {
+      "id": "measuring_18_hospital",
+      "category": "measuring",
+      "subcategory": "Public Utilities",
+      "indexInCategory": 18,
+      "title": "Hospital",
+      "promptTemplate": "Compared to me, are you closer to or further from hospital?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Measure to map icon.",
+      "iconAsset": "assets/icons/questions/utility.svg"
+    },
+    {
+      "id": "measuring_19_library",
+      "category": "measuring",
+      "subcategory": "Public Utilities",
+      "indexInCategory": 19,
+      "title": "Library",
+      "promptTemplate": "Compared to me, are you closer to or further from library?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Measure to map icon.",
+      "iconAsset": "assets/icons/questions/utility.svg"
+    },
+    {
+      "id": "measuring_20_foreign_consulate",
+      "category": "measuring",
+      "subcategory": "Public Utilities",
+      "indexInCategory": 20,
+      "title": "Foreign Consulate",
+      "promptTemplate": "Compared to me, are you closer to or further from foreign consulate?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Exclude honorary consulates. Measure to map icon.",
+      "iconAsset": "assets/icons/questions/utility.svg"
+    },
+    {
+      "id": "thermometer_01_1_km",
+      "category": "thermometer",
+      "subcategory": "Distance Travelled",
+      "indexInCategory": 1,
+      "title": "1 km / 0.5 miles",
+      "promptTemplate": "I just traveled (at least) 1 km. Am I hotter or colder?",
+      "validAnswers": [
+        "Hotter",
+        "Colder"
+      ],
+      "rewardDraw": 2,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "1 km",
+      "distanceImperial": "0.5 miles",
+      "clarifications": "Seekers send a start pin, travel at least the straight-line distance, and send an end pin. Hider compares straight-line distances to their exact current position.",
+      "iconAsset": "assets/icons/questions/thermometer.svg"
+    },
+    {
+      "id": "thermometer_02_5_km",
+      "category": "thermometer",
+      "subcategory": "Distance Travelled",
+      "indexInCategory": 2,
+      "title": "5 km / 3 miles",
+      "promptTemplate": "I just traveled (at least) 5 km. Am I hotter or colder?",
+      "validAnswers": [
+        "Hotter",
+        "Colder"
+      ],
+      "rewardDraw": 2,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "5 km",
+      "distanceImperial": "3 miles",
+      "clarifications": "Seekers send a start pin, travel at least the straight-line distance, and send an end pin. Hider compares straight-line distances to their exact current position.",
+      "iconAsset": "assets/icons/questions/thermometer.svg"
+    },
+    {
+      "id": "thermometer_03_15_km",
+      "category": "thermometer",
+      "subcategory": "Distance Travelled",
+      "indexInCategory": 3,
+      "title": "15 km / 10 miles",
+      "promptTemplate": "I just traveled (at least) 15 km. Am I hotter or colder?",
+      "validAnswers": [
+        "Hotter",
+        "Colder"
+      ],
+      "rewardDraw": 2,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "15 km",
+      "distanceImperial": "10 miles",
+      "clarifications": "Seekers send a start pin, travel at least the straight-line distance, and send an end pin. Hider compares straight-line distances to their exact current position.",
+      "iconAsset": "assets/icons/questions/thermometer.svg"
+    },
+    {
+      "id": "thermometer_04_75_km",
+      "category": "thermometer",
+      "subcategory": "Distance Travelled",
+      "indexInCategory": 4,
+      "title": "75 km / 50 miles",
+      "promptTemplate": "I just traveled (at least) 75 km. Am I hotter or colder?",
+      "validAnswers": [
+        "Hotter",
+        "Colder"
+      ],
+      "rewardDraw": 2,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "large"
+      ],
+      "distanceMetric": "75 km",
+      "distanceImperial": "50 miles",
+      "clarifications": "Seekers send a start pin, travel at least the straight-line distance, and send an end pin. Hider compares straight-line distances to their exact current position.",
+      "iconAsset": "assets/icons/questions/thermometer.svg"
+    },
+    {
+      "id": "radar_01_500_m",
+      "category": "radar",
+      "subcategory": "Radius",
+      "indexInCategory": 1,
+      "title": "500 m / ¼ mile (0.25 mi)",
+      "promptTemplate": "Are you within 500 m of me?",
+      "validAnswers": [
+        "Yes",
+        "No"
+      ],
+      "rewardDraw": 2,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "500 m",
+      "distanceImperial": "¼ mile (0.25 mi)",
+      "clarifications": "Checks the Hider's exact current location, not their Hiding Zone circle. (Standard)",
+      "iconAsset": "assets/icons/questions/radar.svg"
+    },
+    {
+      "id": "radar_02_1_km",
+      "category": "radar",
+      "subcategory": "Radius",
+      "indexInCategory": 2,
+      "title": "1 km / ½ mile (0.50 mi)",
+      "promptTemplate": "Are you within 1 km of me?",
+      "validAnswers": [
+        "Yes",
+        "No"
+      ],
+      "rewardDraw": 2,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "1 km",
+      "distanceImperial": "½ mile (0.50 mi)",
+      "clarifications": "Checks the Hider's exact current location, not their Hiding Zone circle. (Standard)",
+      "iconAsset": "assets/icons/questions/radar.svg"
+    },
+    {
+      "id": "radar_03_2_km",
+      "category": "radar",
+      "subcategory": "Radius",
+      "indexInCategory": 3,
+      "title": "2 km / 1 mile",
+      "promptTemplate": "Are you within 2 km of me?",
+      "validAnswers": [
+        "Yes",
+        "No"
+      ],
+      "rewardDraw": 2,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "2 km",
+      "distanceImperial": "1 mile",
+      "clarifications": "Checks the Hider's exact current location, not their Hiding Zone circle. (Standard)",
+      "iconAsset": "assets/icons/questions/radar.svg"
+    },
+    {
+      "id": "radar_04_5_km",
+      "category": "radar",
+      "subcategory": "Radius",
+      "indexInCategory": 4,
+      "title": "5 km / 3 miles",
+      "promptTemplate": "Are you within 5 km of me?",
+      "validAnswers": [
+        "Yes",
+        "No"
+      ],
+      "rewardDraw": 2,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "5 km",
+      "distanceImperial": "3 miles",
+      "clarifications": "Checks the Hider's exact current location, not their Hiding Zone circle. (Standard)",
+      "iconAsset": "assets/icons/questions/radar.svg"
+    },
+    {
+      "id": "radar_05_10_km",
+      "category": "radar",
+      "subcategory": "Radius",
+      "indexInCategory": 5,
+      "title": "10 km / 5 miles",
+      "promptTemplate": "Are you within 10 km of me?",
+      "validAnswers": [
+        "Yes",
+        "No"
+      ],
+      "rewardDraw": 2,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "10 km",
+      "distanceImperial": "5 miles",
+      "clarifications": "Checks the Hider's exact current location, not their Hiding Zone circle. (Standard)",
+      "iconAsset": "assets/icons/questions/radar.svg"
+    },
+    {
+      "id": "radar_06_15_km",
+      "category": "radar",
+      "subcategory": "Radius",
+      "indexInCategory": 6,
+      "title": "15 km / 10 miles",
+      "promptTemplate": "Are you within 15 km of me?",
+      "validAnswers": [
+        "Yes",
+        "No"
+      ],
+      "rewardDraw": 2,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "15 km",
+      "distanceImperial": "10 miles",
+      "clarifications": "Checks the Hider's exact current location, not their Hiding Zone circle. (Standard)",
+      "iconAsset": "assets/icons/questions/radar.svg"
+    },
+    {
+      "id": "radar_07_40_km",
+      "category": "radar",
+      "subcategory": "Radius",
+      "indexInCategory": 7,
+      "title": "40 km / 25 miles",
+      "promptTemplate": "Are you within 40 km of me?",
+      "validAnswers": [
+        "Yes",
+        "No"
+      ],
+      "rewardDraw": 2,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "40 km",
+      "distanceImperial": "25 miles",
+      "clarifications": "Checks the Hider's exact current location, not their Hiding Zone circle. (Standard)",
+      "iconAsset": "assets/icons/questions/radar.svg"
+    },
+    {
+      "id": "radar_08_80_km",
+      "category": "radar",
+      "subcategory": "Radius",
+      "indexInCategory": 8,
+      "title": "80 km / 50 miles",
+      "promptTemplate": "Are you within 80 km of me?",
+      "validAnswers": [
+        "Yes",
+        "No"
+      ],
+      "rewardDraw": 2,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "80 km",
+      "distanceImperial": "50 miles",
+      "clarifications": "Checks the Hider's exact current location, not their Hiding Zone circle. (Standard)",
+      "iconAsset": "assets/icons/questions/radar.svg"
+    },
+    {
+      "id": "radar_09_160_km",
+      "category": "radar",
+      "subcategory": "Radius",
+      "indexInCategory": 9,
+      "title": "160 km / 100 miles",
+      "promptTemplate": "Are you within 160 km of me?",
+      "validAnswers": [
+        "Yes",
+        "No"
+      ],
+      "rewardDraw": 2,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "160 km",
+      "distanceImperial": "100 miles",
+      "clarifications": "Checks the Hider's exact current location, not their Hiding Zone circle. (Standard)",
+      "iconAsset": "assets/icons/questions/radar.svg"
+    },
+    {
+      "id": "radar_10_choose_custom",
+      "category": "radar",
+      "subcategory": "Custom",
+      "indexInCategory": 10,
+      "title": "Custom Distance",
+      "promptTemplate": "Are you within [Choose Distance] of me?",
+      "validAnswers": [
+        "Yes",
+        "No"
+      ],
+      "rewardDraw": 2,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "Choose (Custom)",
+      "distanceImperial": "Choose",
+      "clarifications": "Checks the Hider's exact current location, not their Hiding Zone circle. (Seekers may specify **any distance** they wish.)",
+      "iconAsset": "assets/icons/questions/custom_radar.svg"
+    },
+    {
+      "id": "tentacles_01_museums",
+      "category": "tentacles",
+      "subcategory": "2 km Reach",
+      "indexInCategory": 1,
+      "title": "Museums",
+      "promptTemplate": "Within 2 km of me, which museums are you nearest to? (You must also be within 2 km.)",
+      "validAnswers": [
+        "Closest Place Name",
+        "Not within reach"
+      ],
+      "rewardDraw": 4,
+      "rewardKeep": 2,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "2 km",
+      "distanceImperial": "1 mile",
+      "clarifications": "Disabled in Small games. Categorized as a museum by agreed mapping app.",
+      "iconAsset": "assets/icons/questions/tentacles.svg"
+    },
+    {
+      "id": "tentacles_02_libraries",
+      "category": "tentacles",
+      "subcategory": "2 km Reach",
+      "indexInCategory": 2,
+      "title": "Libraries",
+      "promptTemplate": "Within 2 km of me, which libraries are you nearest to? (You must also be within 2 km.)",
+      "validAnswers": [
+        "Closest Place Name",
+        "Not within reach"
+      ],
+      "rewardDraw": 4,
+      "rewardKeep": 2,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "2 km",
+      "distanceImperial": "1 mile",
+      "clarifications": "Disabled in Small games. Categorized as a library by agreed mapping app.",
+      "iconAsset": "assets/icons/questions/tentacles.svg"
+    },
+    {
+      "id": "tentacles_03_movie_theaters",
+      "category": "tentacles",
+      "subcategory": "2 km Reach",
+      "indexInCategory": 3,
+      "title": "Movie Theaters",
+      "promptTemplate": "Within 2 km of me, which movie theaters are you nearest to? (You must also be within 2 km.)",
+      "validAnswers": [
+        "Closest Place Name",
+        "Not within reach"
+      ],
+      "rewardDraw": 4,
+      "rewardKeep": 2,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "2 km",
+      "distanceImperial": "1 mile",
+      "clarifications": "Disabled in Small games. Categorized as a movie theater by agreed mapping app.",
+      "iconAsset": "assets/icons/questions/tentacles.svg"
+    },
+    {
+      "id": "tentacles_04_hospitals",
+      "category": "tentacles",
+      "subcategory": "2 km Reach",
+      "indexInCategory": 4,
+      "title": "Hospitals",
+      "promptTemplate": "Within 2 km of me, which hospitals are you nearest to? (You must also be within 2 km.)",
+      "validAnswers": [
+        "Closest Place Name",
+        "Not within reach"
+      ],
+      "rewardDraw": 4,
+      "rewardKeep": 2,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "medium",
+        "large"
+      ],
+      "distanceMetric": "2 km",
+      "distanceImperial": "1 mile",
+      "clarifications": "Disabled in Small games. Categorized as a hospital by agreed mapping app.",
+      "iconAsset": "assets/icons/questions/tentacles.svg"
+    },
+    {
+      "id": "tentacles_05_metro_lines",
+      "category": "tentacles",
+      "subcategory": "25 km Reach",
+      "indexInCategory": 5,
+      "title": "Metro Lines",
+      "promptTemplate": "Within 25 km of me, which metro lines are you nearest to? (You must also be within 25 km.)",
+      "validAnswers": [
+        "Closest Place Name",
+        "Not within reach"
+      ],
+      "rewardDraw": 4,
+      "rewardKeep": 2,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "large"
+      ],
+      "distanceMetric": "25 km",
+      "distanceImperial": "15 miles",
+      "clarifications": "Disabled in Small games. Drawn as colored lines in Google Maps.",
+      "iconAsset": "assets/icons/questions/transit.svg"
+    },
+    {
+      "id": "tentacles_06_zoos",
+      "category": "tentacles",
+      "subcategory": "25 km Reach",
+      "indexInCategory": 6,
+      "title": "Zoos",
+      "promptTemplate": "Within 25 km of me, which zoos are you nearest to? (You must also be within 25 km.)",
+      "validAnswers": [
+        "Closest Place Name",
+        "Not within reach"
+      ],
+      "rewardDraw": 4,
+      "rewardKeep": 2,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "large"
+      ],
+      "distanceMetric": "25 km",
+      "distanceImperial": "15 miles",
+      "clarifications": "Disabled in Small games. Categorized as a zoo by agreed mapping app.",
+      "iconAsset": "assets/icons/questions/tentacles.svg"
+    },
+    {
+      "id": "tentacles_07_aquariums",
+      "category": "tentacles",
+      "subcategory": "25 km Reach",
+      "indexInCategory": 7,
+      "title": "Aquariums",
+      "promptTemplate": "Within 25 km of me, which aquariums are you nearest to? (You must also be within 25 km.)",
+      "validAnswers": [
+        "Closest Place Name",
+        "Not within reach"
+      ],
+      "rewardDraw": 4,
+      "rewardKeep": 2,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "large"
+      ],
+      "distanceMetric": "25 km",
+      "distanceImperial": "15 miles",
+      "clarifications": "Disabled in Small games. Categorized as an aquarium by agreed mapping app.",
+      "iconAsset": "assets/icons/questions/tentacles.svg"
+    },
+    {
+      "id": "tentacles_08_amusement_parks",
+      "category": "tentacles",
+      "subcategory": "25 km Reach",
+      "indexInCategory": 8,
+      "title": "Amusement Parks",
+      "promptTemplate": "Within 25 km of me, which amusement parks are you nearest to? (You must also be within 25 km.)",
+      "validAnswers": [
+        "Closest Place Name",
+        "Not within reach"
+      ],
+      "rewardDraw": 4,
+      "rewardKeep": 2,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "large"
+      ],
+      "distanceMetric": "25 km",
+      "distanceImperial": "15 miles",
+      "clarifications": "Disabled in Small games. Categorized as an amusement park by agreed mapping app.",
+      "iconAsset": "assets/icons/questions/tentacles.svg"
+    },
+    {
+      "id": "photos_01_any_building_visible_from_transit_station",
+      "category": "photos",
+      "subcategory": "All Scale",
+      "indexInCategory": 1,
+      "title": "Any Building Visible from Transit Station",
+      "promptTemplate": "Send me a photo of: Any Building Visible from Transit Station.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Stand directly outside a transit station entrance (if multiple entrances, Hider chooses). Must include roof and both sides, with the top of the building in the **top ⅓ of the frame**.",
+      "iconAsset": "assets/icons/questions/building.svg"
+    },
+    {
+      "id": "photos_02_widest_street",
+      "category": "photos",
+      "subcategory": "All Scale",
+      "indexInCategory": 2,
+      "title": "Widest Street",
+      "promptTemplate": "Send me a photo of: Widest Street.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Must include **both sides** of the street; does not have to include background.",
+      "iconAsset": "assets/icons/questions/park.svg"
+    },
+    {
+      "id": "photos_03_a_tree",
+      "category": "photos",
+      "subcategory": "All Scale",
+      "indexInCategory": 3,
+      "title": "A Tree",
+      "promptTemplate": "Send me a photo of: A Tree.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Must include the **entire tree**.",
+      "iconAsset": "assets/icons/questions/park.svg"
+    },
+    {
+      "id": "photos_04_tallest_structure_in_your_current_sightline",
+      "category": "photos",
+      "subcategory": "All Scale",
+      "indexInCategory": 4,
+      "title": "Tallest Structure in Your Current Sightline",
+      "promptTemplate": "Send me a photo of: Tallest Structure in Your Current Sightline.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Tallest **from your current perspective/sightline**, not objectively tallest (e.g., a close apartment building blocking/towering over a distant Burj Khalifa wins). Must include top and both sides; top in the **top ⅓ of the frame**.",
+      "iconAsset": "assets/icons/questions/building.svg"
+    },
+    {
+      "id": "photos_05_you",
+      "category": "photos",
+      "subcategory": "All Scale",
+      "indexInCategory": 5,
+      "title": "You",
+      "promptTemplate": "Send me a photo of: You.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Selfie mode, phone **perpendicular to ground**, arm **fully extended**, default lens, **no zoom**.",
+      "iconAsset": "assets/icons/questions/person.svg"
+    },
+    {
+      "id": "photos_06_the_sky",
+      "category": "photos",
+      "subcategory": "All Scale",
+      "indexInCategory": 6,
+      "title": "The Sky",
+      "promptTemplate": "Send me a photo of: The Sky.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Place phone **on the ground**, shoot **directly up**, default lens, **no zoom**.",
+      "iconAsset": "assets/icons/questions/sky.svg"
+    },
+    {
+      "id": "photos_07_tallest_building_visible_from_transit_station",
+      "category": "photos",
+      "subcategory": "Med & Large Scale",
+      "indexInCategory": 7,
+      "title": "Tallest Building Visible from Transit Station",
+      "promptTemplate": "Send me a photo of: Tallest Building Visible from Transit Station.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Tallest from your **perspective/sightline** standing directly outside a station entrance (Hider picks entrance). Roof + both sides; top in **top ⅓ of frame**. **Station Exclusion:** The transit station itself does *not* count unless an unrelated tall building sits atop it (e.g., the MetLife Building atop Grand Central Station counts).",
+      "iconAsset": "assets/icons/questions/building.svg"
+    },
+    {
+      "id": "photos_08_trace_nearest_street_path",
+      "category": "photos",
+      "subcategory": "Med & Large Scale",
+      "indexInCategory": 8,
+      "title": "Trace Nearest Street / Path",
+      "promptTemplate": "Send me a photo of: Trace Nearest Street / Path.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Street/path must appear on mapping app; **trace intersection to intersection**. Methods: screenshot map and black out everything else using phone markup tools, or place paper over screen and trace by hand.",
+      "iconAsset": "assets/icons/questions/park.svg"
+    },
+    {
+      "id": "photos_09_two_buildings",
+      "category": "photos",
+      "subcategory": "Med & Large Scale",
+      "indexInCategory": 9,
+      "title": "Two Buildings",
+      "promptTemplate": "Send me a photo of: Two Buildings.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Must include bottom and **up to four stories** *(Sheet 1 also notes: `Must include 5'x5' section with three distinct elements`—confirm locally whether Two Buildings uses bottom+4 stories as in `lifack.ch` or 5'×5' elements)*.",
+      "iconAsset": "assets/icons/questions/building.svg"
+    },
+    {
+      "id": "photos_10_restaurant_interior",
+      "category": "photos",
+      "subcategory": "Med & Large Scale",
+      "indexInCategory": 10,
+      "title": "Restaurant Interior",
+      "promptTemplate": "Send me a photo of: Restaurant Interior.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "**No zoom**; must take photo **from outside through a window**.",
+      "iconAsset": "assets/icons/questions/building.svg"
+    },
+    {
+      "id": "photos_11_park",
+      "category": "photos",
+      "subcategory": "Med & Large Scale",
+      "indexInCategory": 11,
+      "title": "Park",
+      "promptTemplate": "Send me a photo of: Park.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "**No zoom**, phone **perpendicular to ground**, must stand **5 feet (2 m) away from any obstruction**.",
+      "iconAsset": "assets/icons/questions/park.svg"
+    },
+    {
+      "id": "photos_12_grocery_store_aisle",
+      "category": "photos",
+      "subcategory": "Med & Large Scale",
+      "indexInCategory": 12,
+      "title": "Grocery Store Aisle",
+      "promptTemplate": "Send me a photo of: Grocery Store Aisle.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "**No zoom**; stand at the end of the aisle and shoot **directly down the aisle**.",
+      "iconAsset": "assets/icons/questions/building.svg"
+    },
+    {
+      "id": "photos_13_place_of_worship",
+      "category": "photos",
+      "subcategory": "Med & Large Scale",
+      "indexInCategory": 13,
+      "title": "Place of Worship",
+      "promptTemplate": "Send me a photo of: Place of Worship.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Must include a **5' × 5' (2 m × 2 m) section with three distinct elements**. *Litmus test:* Someone visiting that spot could confidently match it and be certain it wasn't taken elsewhere.",
+      "iconAsset": "assets/icons/questions/building.svg"
+    },
+    {
+      "id": "photos_14_train_platform",
+      "category": "photos",
+      "subcategory": "Med & Large Scale",
+      "indexInCategory": 14,
+      "title": "Train Platform",
+      "promptTemplate": "Send me a photo of: Train Platform.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Must include a **5' × 5' (2 m × 2 m) section with three distinct elements** (same uniqueness litmus test).",
+      "iconAsset": "assets/icons/questions/transit.svg"
+    },
+    {
+      "id": "photos_15_mile_1_km_of_streets_traced",
+      "category": "photos",
+      "subcategory": "Large Only Scale",
+      "indexInCategory": 15,
+      "title": "½ Mile (1 km) of Streets Traced",
+      "promptTemplate": "Send me a photo of: ½ Mile (1 km) of Streets Traced.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Must be **continuous**, include **5 turns**, **no doubling back**, sent **North–South oriented**, and streets must appear on the mapping app (screenshot/blackout or paper-trace).",
+      "iconAsset": "assets/icons/questions/park.svg"
+    },
+    {
+      "id": "photos_16_tallest_mountain_visible_from_transit_station",
+      "category": "photos",
+      "subcategory": "Large Only Scale",
+      "indexInCategory": 16,
+      "title": "Tallest Mountain Visible from Transit Station",
+      "promptTemplate": "Send me a photo of: Tallest Mountain Visible from Transit Station.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Tallest from your **perspective/sightline** from the station. **Max 3× zoom** *(Sheet 1 says `Must be 3x zoom`; `lifack.ch` rulebook says `Max 3x zoom`)*; top of mountain in **top ⅓ of frame**.",
+      "iconAsset": "assets/icons/questions/mountain.svg"
+    },
+    {
+      "id": "photos_17_biggest_body_of_water_in_your_zone",
+      "category": "photos",
+      "subcategory": "Large Only Scale",
+      "indexInCategory": 17,
+      "title": "Biggest Body of Water in Your Zone",
+      "promptTemplate": "Send me a photo of: Biggest Body of Water in Your Zone.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "**Max 3× zoom**. Must include **both sides of the water OR the horizon**. *Overlap Rule:* A body of water merely visible from the zone without touching it doesn't count; however, if a large body of water (e.g., an ocean/lake) only *partially* enters the zone, its **overall total size** makes it the largest body of water in the zone.",
+      "iconAsset": "assets/icons/questions/water.svg"
+    },
+    {
+      "id": "photos_18_five_buildings",
+      "category": "photos",
+      "subcategory": "Large Only Scale",
+      "indexInCategory": 18,
+      "title": "Five Buildings",
+      "promptTemplate": "Send me a photo of: Five Buildings.",
+      "validAnswers": [
+        "Photo",
+        "I cannot answer the question"
+      ],
+      "rewardDraw": 1,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 10,
+        "medium": 10,
+        "large": 20
+      },
+      "availableScales": [
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Must include bottom and **up to four stories**.",
+      "iconAsset": "assets/icons/questions/building.svg"
+    }
+  ],
+  "optionalQuestions": [
+    {
+      "id": "measuring_opt_4th_admin_borough",
+      "category": "measuring",
+      "subcategory": "Borders",
+      "indexInCategory": 21,
+      "title": "4th Admin. (Borough)",
+      "promptTemplate": "Compared to me, are you closer to or further from 4th admin. (borough)?",
+      "validAnswers": [
+        "Closer",
+        "Further",
+        "Null"
+      ],
+      "rewardDraw": 3,
+      "rewardKeep": 1,
+      "timeLimitMinByScale": {
+        "small": 5,
+        "medium": 5,
+        "large": 5
+      },
+      "availableScales": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "distanceMetric": null,
+      "distanceImperial": null,
+      "clarifications": "Listed on the Base + Expansion 1 Spreadsheet (`4th Admin (Borough)`); not listed on `lifack.ch`.",
+      "iconAsset": "assets/icons/questions/border.svg",
+      "isOptional": true
+    }
+  ]
+}

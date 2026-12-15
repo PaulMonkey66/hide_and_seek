@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:hide_and_seek/app/platform_guards.dart';
 import 'package:hide_and_seek/core/models/user_profile.dart';
 import 'package:hide_and_seek/features/auth/auth_provider.dart';
+import 'package:hide_and_seek/features/reference/reference_repository.dart';
 import 'package:hide_and_seek/main.dart';
 
 class _SignedInFakeAuthRepository implements AuthRepository {
@@ -44,8 +45,12 @@ class _SignedInFakeAuthRepository implements AuthRepository {
 }
 
 void main() {
-  setUpAll(() {
+  late GameCatalog preloadedCatalog;
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
     GoogleFonts.config.allowRuntimeFetching = false;
+    preloadedCatalog = await ReferenceRepository().loadCatalog();
   });
 
   const testUser = UserProfile(
@@ -96,7 +101,10 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authRepositoryProvider.overrideWithValue(fakeRepo)],
+        overrides: [
+          authRepositoryProvider.overrideWithValue(fakeRepo),
+          gameCatalogProvider.overrideWith((ref) => preloadedCatalog),
+        ],
         child: const HideAndSeekApp(overrideIsWeb: false),
       ),
     );
@@ -107,8 +115,8 @@ void main() {
     expect(find.text('SCOTT BESSE'), findsOneWidget);
     expect(find.text('CAREER STATS'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('v0.2.0+2'), 150);
-    expect(find.text('v0.2.0+2'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('v0.3.0+3'), 150);
+    expect(find.text('v0.3.0+3'), findsOneWidget);
 
     await tester.tap(find.text('Live Map'));
     await tester.pumpAndSettle();
@@ -116,19 +124,13 @@ void main() {
 
     await tester.tap(find.text('Questions'));
     await tester.pumpAndSettle();
+    expect(find.text('QUESTION MENU'), findsNWidgets(2));
     expect(find.text('MATCHING'), findsOneWidget);
-    expect(find.text('MEASURING'), findsOneWidget);
-    expect(find.text('THERMOMETER'), findsOneWidget);
-    expect(find.text('RADAR'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('PHOTOS'), 200);
-    expect(find.text('TENTACLES'), findsOneWidget);
-    expect(find.text('PHOTOS'), findsOneWidget);
+    expect(find.text('Commercial Airport'), findsOneWidget);
 
     await tester.tap(find.text('Deck'));
     await tester.pumpAndSettle();
-    expect(find.text('6-SLOT HAND TRAY PREVIEW (STEP 17)'), findsOneWidget);
-    expect(find.text('SLOT 1'), findsOneWidget);
-    expect(find.text('SLOT 6'), findsOneWidget);
+    expect(find.text('HIDER DECK REFERENCE'), findsOneWidget);
 
     await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
@@ -144,7 +146,10 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authRepositoryProvider.overrideWithValue(fakeRepo)],
+        overrides: [
+          authRepositoryProvider.overrideWithValue(fakeRepo),
+          gameCatalogProvider.overrideWith((ref) => preloadedCatalog),
+        ],
         child: const HideAndSeekApp(overrideIsWeb: true),
       ),
     );
@@ -153,7 +158,7 @@ void main() {
     expect(find.text('CURATOR STUDIO (WEB)'), findsOneWidget);
     expect(find.text('AREA PACK CURATOR STUDIO'), findsOneWidget);
     expect(find.text('Scott Besse'), findsOneWidget);
-    expect(find.text('v0.2.0+2'), findsOneWidget);
+    expect(find.text('v0.3.0+3'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.style_outlined));
     await tester.pumpAndSettle();
@@ -162,5 +167,9 @@ void main() {
     await tester.tap(find.byIcon(Icons.replay_circle_filled_outlined));
     await tester.pumpAndSettle();
     expect(find.text('REPLAYS & STATS ARCHIVE'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.menu_book_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('QUESTION MENU'), findsOneWidget);
   });
 }

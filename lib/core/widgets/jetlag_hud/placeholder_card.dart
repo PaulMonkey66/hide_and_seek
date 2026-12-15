@@ -76,6 +76,7 @@ class StepPlaceholderCard extends StatelessWidget {
     required this.stepBadge,
     this.accentColor = JetLagColors.midnightNavy,
     this.icon = Icons.layers_outlined,
+    this.onTap,
   });
 
   final String title;
@@ -83,14 +84,13 @@ class StepPlaceholderCard extends StatelessWidget {
   final String stepBadge;
   final Color accentColor;
   final IconData icon;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
+    final content = Padding(
+      padding: const EdgeInsets.all(14),
+      child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
@@ -155,7 +155,14 @@ class StepPlaceholderCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
+      );
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? content
+          : InkWell(onTap: onTap, child: content),
     );
   }
 }

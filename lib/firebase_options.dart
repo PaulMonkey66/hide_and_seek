@@ -52,6 +52,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '568416760356',
     projectId: 'hide-and-seek-van',
     authDomain: 'hide-and-seek-van.firebaseapp.com',
+    databaseURL: 'https://hide-and-seek-van-default-rtdb.firebaseio.com',
     storageBucket: 'hide-and-seek-van.firebasestorage.app',
   );
 
@@ -60,6 +61,7 @@ class DefaultFirebaseOptions {
     appId: '1:568416760356:android:ac2479507d6c55bc91deb1',
     messagingSenderId: '568416760356',
     projectId: 'hide-and-seek-van',
+    databaseURL: 'https://hide-and-seek-van-default-rtdb.firebaseio.com',
     storageBucket: 'hide-and-seek-van.firebasestorage.app',
   );
 
@@ -68,6 +70,7 @@ class DefaultFirebaseOptions {
     appId: '1:568416760356:ios:9abacbd5871a9bc891deb1',
     messagingSenderId: '568416760356',
     projectId: 'hide-and-seek-van',
+    databaseURL: 'https://hide-and-seek-van-default-rtdb.firebaseio.com',
     storageBucket: 'hide-and-seek-van.firebasestorage.app',
     iosClientId: '568416760356-dhfrigaj7sivcr13hbhfl8ndvvalom8a.apps.googleusercontent.com',
     iosBundleId: 'com.paulmonkey.hideandseek',

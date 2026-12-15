@@ -5,6 +5,7 @@ import '../features/area_packs/curator/web_curator_shell_screens.dart';
 import '../features/auth/auth_provider.dart';
 import '../features/auth/auth_screen.dart';
 import '../features/home/mobile_shell_screens.dart';
+import '../features/reference/reference_browser_screen.dart';
 import 'platform_guards.dart';
 
 /// Creates the application router, enforcing Firebase Auth and separating
@@ -32,6 +33,10 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/auth',
         builder: (context, state) => AuthScreen(overrideIsWeb: isWeb),
+      ),
+      GoRoute(
+        path: '/play/reference',
+        builder: (context, state) => const ReferenceBrowserScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -82,6 +87,10 @@ GoRouter createAppRouter({
           ),
         ],
       ),
+      GoRoute(
+        path: '/play/reference',
+        builder: (context, state) => const ReferenceBrowserScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           final blocked = state.uri.queryParameters['blocked'] == 'live_play';
@@ -114,6 +123,14 @@ GoRouter createAppRouter({
               GoRoute(
                 path: '/curator/replays',
                 builder: (context, state) => const WebReplaysPlaceholderView(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/curator/reference',
+                builder: (context, state) => const WebReferenceView(),
               ),
             ],
           ),

@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.2.0+2` |
-| **Last Completed Step** | **Step 2:** Firebase Setup, Local Emulators & Required Sign-In |
-| **Next Step to Build** | **Step 3:** Static Game Data — All 80 Questions & 180 Cards (Read-Only Reference Browser) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.1.0+1` installed (`v0.2.0+2` debug APK built & ready — Pixel unplugged/locked during Step 2 wrap-up) |
+| **Current App Version** | `0.3.0+3` |
+| **Last Completed Step** | **Step 3:** Static Game Data — All 80 Questions & 180 Cards (Read-Only Reference Browser) |
+| **Next Step to Build** | **Step 4:** Custom Card Pack Builder & Firestore Persistence |
+| **Last Installed on Pixel 9 Pro XL** | `v0.3.0+3` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 2 @ `0.2.0+2`) |
-| **Open Blockers / Pending User Inputs** | Plug in/unlock Pixel 9 Pro XL to install `v0.2.0+2` APK & test Google Sign-In; Step 3 has no user inputs required |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 3 @ `0.3.0+3`) |
+| **Open Blockers / Pending User Inputs** | None — Step 4 uses existing Firebase Auth/Firestore (no new keys required) |
 
 ---
 
@@ -68,6 +68,25 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.3.0+3 — 2026-12-14 — Step 3: Static Game Data — All 80 Questions & 180 Cards
+* **Summary of Changes:**
+  * Deployed `database.rules.json` to `hide-and-seek-van-default-rtdb`, added `databaseURL` (`https://hide-and-seek-van-default-rtdb.firebaseio.com`) to `lib/firebase_options.dart`, and refreshed gitignored `android/app/google-services.json` (`oauth_client` count 2 + `firebase_url`).
+  * Created `tools/seed_gen/generate_seed_data.py` parsing `JET_LAG_HIDE_AND_SEEK_REFERENCE.md` into `assets/seed/base_questions.json` (all 80 official questions + 1 optional Measuring 4th Admin question with official Metric whole-number cutoffs), `assets/seed/base_and_exp1_cards.json` (94 unique cards / 180 copies: 67 Time Bonuses, 39 Power-Ups, 74 Curses + full *Okaihau Express* lyrics), 19 question white-glyph SVGs, and 12 Midnight Navy hexagonal card SVGs.
+  * Implemented `QuestionDef` & `resolveScaledAndUnitText` (`lib/core/models/question_def.dart`), `CardDef` (`lib/core/models/card_def.dart`), `GameCatalog` / `ReferenceRepository` (`lib/features/reference/reference_repository.dart`), and the responsive `ReferenceBrowserScreen` / `QuestionsReferenceView` / `CardsReferenceView` / `RulesMatrixView` (`lib/features/reference/reference_browser_screen.dart`).
+  * Wired live reference tabs into Mobile (`Questions`, `Deck`, and `/play/reference` from Home) and Web (`Reference` rail route `/curator/reference`).
+* **Files Added / Modified:**
+  * `pubspec.yaml` (`0.3.0+3`), `lib/core/widgets/jetlag_hud/version_badge.dart`, `lib/firebase_options.dart`
+  * `tools/seed_gen/generate_seed_data.py`, `assets/seed/base_questions.json`, `assets/seed/base_and_exp1_cards.json`, `assets/icons/questions/*.svg` (19), `assets/icons/cards/*.svg` (12)
+  * `lib/core/models/question_def.dart`, `lib/core/models/card_def.dart`, `lib/features/reference/reference_repository.dart`, `lib/features/reference/reference_browser_screen.dart`
+  * `lib/core/widgets/jetlag_hud/placeholder_card.dart`, `lib/app/router.dart`, `lib/features/home/mobile_shell_screens.dart`, `lib/features/area_packs/curator/web_curator_shell_screens.dart`
+  * `test/app_shell_test.dart`, `test/game_catalog_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`
+* **Tests & Device Verification:**
+  * Automated: `py tools/seed_gen/generate_seed_data.py` passed all count & icon assertions; `flutter analyze` passed (0 issues); `flutter test` passed (15/15 tests including dynamic `S/M/L` & `Metric/Imperial` formatting, *Okaihau Express* lyrics search, *Coastline* modal, and wide `1280×800` 6-column Web Menu); `flutter build web` and `flutter build apk --debug` succeeded.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`): Installed `v0.3.0+3` via USB and launched `MainActivity`.
+  * iPhone 17 Pro (TestFlight): Deferred until Milestone F (Android-first strategy).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`
+* **Next Up / Notes for Next Session:** Proceed to **Step 4** (Custom Card Pack Builder & Firestore Persistence — no new user inputs needed).
 
 ### v0.2.0+2 — 2026-12-14 — Step 2: Firebase Setup, Local Emulators & Required Sign-In
 * **Summary of Changes:**

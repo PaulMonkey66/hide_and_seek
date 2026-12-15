@@ -10,6 +10,7 @@ import '../../core/widgets/jetlag_hud/hide_seek_wordmark.dart';
 import '../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../../core/widgets/jetlag_hud/version_badge.dart';
 import '../auth/auth_provider.dart';
+import '../reference/reference_browser_screen.dart';
 
 /// Mobile 5-tab navigation shell (Home/Lobby, Live Map, Questions, Deck, History).
 class MobileAppShell extends StatelessWidget {
@@ -243,13 +244,14 @@ class MobileHomePlaceholderView extends ConsumerWidget {
           accentColor: JetLagColors.signalRed,
           icon: Icons.groups_2_outlined,
         ),
-        const StepPlaceholderCard(
+        StepPlaceholderCard(
           title: 'Rules, 80 Questions & 180 Cards Reference',
           description:
-              'Offline Base Game + Expansion Pack Vol. 1 browser and customizable Card Packs.',
-          stepBadge: 'Coming in Step 3–4',
+              'Offline Base Game + Expansion Pack Vol. 1 browser with S/M/L & Metric/Imperial resolution. (Custom Card Packs arrive in Step 4.)',
+          stepBadge: 'Live — Step 3',
           accentColor: JetLagColors.expansionPurple,
           icon: Icons.menu_book_outlined,
+          onTap: () => context.push('/play/reference'),
         ),
         const StepPlaceholderCard(
           title: 'Metro Vancouver Area Packs',
@@ -425,186 +427,23 @@ class MobileMapPlaceholderView extends StatelessWidget {
   }
 }
 
-/// Tab 3: Questions placeholder modeled after Question Overview.png.
+/// Tab 3: Questions Browser (Read-Only Reference live in Step 3; Q&A in Step 14).
 class MobileQuestionsPlaceholderView extends StatelessWidget {
   const MobileQuestionsPlaceholderView({super.key});
 
-  static const _categories = [
-    ('MATCHING', 'DRAW 3, PICK 1', JetLagColors.matchingNavy, Icons.compare),
-    (
-      'MEASURING',
-      'DRAW 3, PICK 1',
-      JetLagColors.measuringGreen,
-      Icons.straighten,
-    ),
-    (
-      'THERMOMETER',
-      'DRAW 2, PICK 1',
-      JetLagColors.thermometerYellow,
-      Icons.thermostat,
-    ),
-    ('RADAR', 'DRAW 2, PICK 1', JetLagColors.radarOrange, Icons.radar),
-    ('TENTACLES', 'DRAW 4, PICK 2', JetLagColors.tentaclesPurple, Icons.hub),
-    ('PHOTOS', 'DRAW 1', JetLagColors.photosSkyBlue, Icons.photo_camera),
-  ];
-
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const JetLagBannerHeader(
-          title: 'QUESTION MENU',
-          subtitle: 'All 80 questions & Option A Auto-Send arrive in Steps 3 & 14',
-          color: JetLagColors.menuBannerRed,
-        ),
-        Expanded(
-          child: GridView.builder(
-            padding: const EdgeInsets.all(16),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.35,
-            ),
-            itemCount: _categories.length,
-            itemBuilder: (context, index) {
-              final (name, cost, color, icon) = _categories[index];
-              return Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: JetLagColors.cardPureWhite,
-                  borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
-                  border: Border(top: BorderSide(color: color, width: 5)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            color: color,
-                            borderRadius: BorderRadius.circular(
-                              JetLagRadii.tileRadius,
-                            ),
-                          ),
-                          child: Icon(
-                            icon,
-                            color: JetLagColors.cardPureWhite,
-                            size: 18,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            name,
-                            style: GoogleFonts.montserrat(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: JetLagColors.midnightNavy,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
-                    Text(
-                      cost,
-                      style: GoogleFonts.montserrat(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: JetLagColors.midnightNavy.withValues(alpha: 0.7),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Coming in Step 14',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
+    return const QuestionsReferenceView();
   }
 }
 
-/// Tab 4: Hider Deck placeholder modeled after Hand.png 6-slot slate tray.
+/// Tab 4: Hider Deck Browser (Read-Only Reference live in Step 3; Deck Engine in Step 17).
 class MobileDeckPlaceholderView extends StatelessWidget {
   const MobileDeckPlaceholderView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const JetLagBannerHeader(
-          title: 'HIDER HAND & CURSES',
-          subtitle: '180-Card Deck & 74-Curse Engine arrive in Steps 17–18',
-          color: JetLagColors.expansionPurple,
-        ),
-        Expanded(
-          child: Container(
-            width: double.infinity,
-            color: JetLagColors.handMatSlate,
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '6-SLOT HAND TRAY PREVIEW (STEP 17)',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
-                    color: JetLagColors.cardPureWhite,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: GridView.builder(
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                          childAspectRatio: 0.72,
-                        ),
-                    itemCount: 6,
-                    itemBuilder: (context, index) {
-                      return Container(
-                        decoration: BoxDecoration(
-                          color: JetLagColors.emptyHandSlot,
-                          borderRadius: BorderRadius.circular(
-                            JetLagRadii.cardRadius,
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            'SLOT ${index + 1}',
-                            style: GoogleFonts.montserrat(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: JetLagColors.cardPureWhite.withValues(
-                                alpha: 0.65,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
+    return const CardsReferenceView();
   }
 }
 

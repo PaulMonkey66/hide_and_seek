@@ -8,6 +8,7 @@ import '../../../core/widgets/jetlag_hud/hide_seek_wordmark.dart';
 import '../../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../../../core/widgets/jetlag_hud/version_badge.dart';
 import '../../auth/auth_provider.dart';
+import '../../reference/reference_browser_screen.dart';
 
 /// Web-only Curator Studio shell (Area Packs, Card Packs, Replays & Stats).
 class WebCuratorShell extends ConsumerStatefulWidget {
@@ -135,6 +136,11 @@ class _WebCuratorShellState extends ConsumerState<WebCuratorShell> {
                       selectedIcon: Icon(Icons.replay_circle_filled),
                       label: Text('Replays & Stats'),
                     ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.menu_book_outlined),
+                      selectedIcon: Icon(Icons.menu_book),
+                      label: Text('Reference'),
+                    ),
                   ],
                 ),
                 const VerticalDivider(width: 1),
@@ -229,5 +235,14 @@ class WebReplaysPlaceholderView extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+class WebReferenceView extends StatelessWidget {
+  const WebReferenceView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const ReferenceBrowserScreen(showScaffoldAppBar: false);
   }
 }

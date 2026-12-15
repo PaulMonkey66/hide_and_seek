@@ -46,7 +46,7 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 ### Milestone A — Foundation, Visual Shell, Auth & Static Rules
 - [x] **Step 1:** Project Scaffolding & Visual App Shell (Mobile Tabs + Web Curator Navigation, All Screens as Placeholders)
 - [x] **Step 2:** Firebase Setup, Local Emulators & Required Sign-In (Apple + Google Auth)
-- [ ] **Step 3:** Static Game Data — All 80 Questions & 180 Cards (Read-Only Reference Browser)
+- [x] **Step 3:** Static Game Data — All 80 Questions & 180 Cards (Read-Only Reference Browser)
 - [ ] **Step 4:** Custom Card Pack Builder & Firestore Persistence (Web + Mobile)
 
 ### Milestone B — Google Maps, Lower Mainland Data & Area Pack Curator
@@ -84,12 +84,12 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | :--- | :--- | :--- |
 | **GitHub Repository URL** | `https://github.com/PaulMonkey66/hide_and_seek` | Step 1 |
 | **iOS Bundle ID / Android App ID** | `com.paulmonkey.hideandseek` (Apple Team ID: `PGGZ473ZY3`) | Step 1 |
-| **Firebase Project ID (Blaze)** | `hide-and-seek-van` (Android, iOS & Web registered; debug SHAs attached; Firestore rules deployed) | Step 2 |
+| **Firebase Project ID (Blaze)** | `hide-and-seek-van` (Android, iOS & Web registered; debug SHAs attached; Firestore + RTDB `hide-and-seek-van-default-rtdb` rules deployed & `databaseURL` wired) | Step 3 |
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | *TBD during Step 8* | Step 8 |
 | **Saved Dev Card Pack IDs** | *TBD during Step 4* | Step 4 |
-| **Last Completed Step & Commit** | `Step 2 (v0.2.0+2)` — Firebase Auth, Rules & Android-First Strategy | Step 2 |
-| **Known Device / Env Notes** | Android-first strategy active (`v0.2.0+2` Web & debug APK built cleanly; Pixel offline at push time, ready for USB install); Codemagic/TestFlight deferred to Milestone F | Step 2 |
+| **Last Completed Step & Commit** | `Step 3 (v0.3.0+3)` — Static 80 Questions, 180 Cards & Reference Browser | Step 3 |
+| **Known Device / Env Notes** | `v0.3.0+3` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Web built; `15/15` tests clean; Android-first strategy (Codemagic/TestFlight deferred to Milestone F) | Step 3 |
 
 ---
 
