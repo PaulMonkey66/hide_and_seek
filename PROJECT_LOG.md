@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.6.0+8` |
-| **Last Completed Step** | **Step 6:** TransLink GTFS Static Ingestion Pipeline |
-| **Next Step to Build** | **Step 7:** Municipality Polygons, Landmasses, Elevation DEM & Auto-Seeded POIs |
-| **Last Installed on Pixel 9 Pro XL** | `v0.6.0+8` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Current App Version** | `0.7.0+9` |
+| **Last Completed Step** | **Step 7:** Municipality Polygons, Landmasses, Elevation DEM & Auto-Seeded POIs |
+| **Next Step to Build** | **Step 8:** Web Area Pack Curator Studio (Municipalities, Borders, Stations & Curated POIs) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.7.0+9` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 6 @ `0.6.0+8`) |
-| **Open Blockers / Pending User Inputs** | None required for Step 7 (uses open OSM Overpass + DEM data). Remember in Step 8/10 to auto-fit map bounds (`newLatLngBounds`) to playable Area Pack on load & recenter. |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 7 @ `0.7.0+9`) |
+| **Open Blockers / Pending User Inputs** | Step 8 User Input Gate: Tell me the first 2–3 Vancouver Area Packs to build & validate during Step 8 (e.g., `"North Shore Small"`, `"Vancouver Only Small"`, `"Metro Van SkyTrain + RapidBus Medium"`). Auto-fit playable area (`newLatLngBounds`) will also be wired in Step 8. |
 
 ---
 
@@ -68,6 +68,25 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.7.0+9 — 2026-12-14 — Step 7: OSM Municipalities, Landmasses, Elevation DEM & POIs
+* **Summary of Changes:**
+  * Updated [firestore.rules](file:///c:/Project%20Files/hide_and_seek/firestore.rules) with authenticated read-only access on `/regions/{regionId}` and deployed to `hide-and-seek-van`.
+  * Built [dem_lookup.py](file:///c:/Project%20Files/hide_and_seek/tools/gtfs_ingest/dem_lookup.py) (batched Open-Meteo Elevation API + local disk cache + bilinear `12×16` grid interpolation) and [ingest_osm.py](file:///c:/Project%20Files/hide_and_seek/tools/gtfs_ingest/ingest_osm.py) + portable `"osm"` config in [config_lower_mainland.json](file:///c:/Project%20Files/hide_and_seek/tools/gtfs_ingest/config_lower_mainland.json).
+  * Ingested and uploaded `regions/lower_mainland_bc` to Cloud Firestore (**117.5 KB** — strictly under `900 KB`): **21** official Metro Vancouver municipalities + UEL electoral area, **22** City of Vancouver neighborhoods, **9** landmasses (`Lulu Island`, `Sea Island`, `Annacis Island`, `Barnston Island`, `Bowen Island`, `Westham Island`, `Iona Island`, `Mitchell Island`, `Mainland`), **461** deduplicated POIs across all categories (incl. YVR, YXX, Vancouver Aquarium, Playland/PNE, consulates, parks, peaks, lakes, coastline anchors), and enriched all **7,400** `gtfs_normalized.json` hubs with `elevationM` (**2.21 MB**, re-uploaded to Cloud Storage).
+  * Created Flutter models [poi_item.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/poi_item.dart) and [region_data.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/region_data.dart), added `elevationM` to [transit_data.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/transit_data.dart), created [region_repository.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/region_repository.dart), and surfaced the live Firestore region seed summary on [mobile_shell_screens.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/home/mobile_shell_screens.dart) and [web_curator_shell_screens.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/curator/web_curator_shell_screens.dart).
+* **Files Added / Modified:**
+  * `pubspec.yaml` (`0.7.0+9`), `lib/core/widgets/jetlag_hud/version_badge.dart`, `firestore.rules`
+  * `tools/gtfs_ingest/config_lower_mainland.json`, `tools/gtfs_ingest/dem_lookup.py`, `tools/gtfs_ingest/ingest_osm.py`, `tools/gtfs_ingest/test_ingest_osm.py`
+  * `lib/core/models/poi_item.dart`, `lib/core/models/region_data.dart`, `lib/core/models/transit_data.dart`, `lib/features/area_packs/region_repository.dart`
+  * `lib/features/home/mobile_shell_screens.dart`, `lib/features/area_packs/curator/web_curator_shell_screens.dart`
+  * `test/region_data_test.dart`, `test/app_shell_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`
+* **Tests & Device Verification:**
+  * Automated: `firebase deploy --only firestore:rules` succeeded; `py -m pytest tools/gtfs_ingest/ -v` passed (8/8 tests incl. live Lower Mainland municipalities, neighborhoods, landmasses, YVR/YXX/Aquarium/Playland POIs, DEM grid, and `< 900 KB` check); `flutter analyze` passed (0 issues); `flutter test` passed (25/25 tests); `flutter build web` & `flutter build apk --debug` succeeded.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`): Installed `v0.7.0+9` via USB and launched `MainActivity`.
+  * iPhone 17 Pro (TestFlight): Deferred until Milestone F (Android-first strategy).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`
+* **Next Up / Notes for Next Session:** Request **Step 8 User Input** (first 2–3 Metro Vancouver Area Packs to build & validate) before building **Step 8: Web Area Pack Curator Studio**.
 
 ### v0.6.0+8 — 2026-12-14 — Step 6: TransLink GTFS Static Ingestion & Hub Clustering
 * **Summary of Changes:**

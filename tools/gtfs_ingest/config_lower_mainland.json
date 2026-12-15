@@ -20,5 +20,63 @@
     "maxLat": 49.6,
     "minLng": -123.6,
     "maxLng": -122.05
+  },
+  "osm": {
+    "overpassUrls": [
+      "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+      "https://overpass-api.de/api/interpreter"
+    ],
+    "bbox": [49.0, -123.45, 49.5, -122.4],
+    "airportBbox": [49.0, -123.45, 49.5, -122.25],
+    "municipalityNames": [
+      "Anmore",
+      "Belcarra",
+      "Bowen Island Municipality",
+      "Burnaby",
+      "City of Langley",
+      "Coquitlam",
+      "Delta",
+      "District of North Vancouver",
+      "Lions Bay",
+      "Maple Ridge",
+      "New Westminster",
+      "North Vancouver",
+      "Pitt Meadows",
+      "Port Coquitlam",
+      "Port Moody",
+      "Richmond",
+      "Surrey",
+      "Township of Langley",
+      "Vancouver",
+      "West Vancouver",
+      "White Rock"
+    ],
+    "electoralAreaNames": [
+      "University Endowment Lands"
+    ],
+    "neighborhoodGeoJsonUrl": "https://opendata.vancouver.ca/api/explore/v2.1/catalog/datasets/local-area-boundary/exports/geojson",
+    "neighborhoodParentMunicipality": "Vancouver",
+    "islandNames": [
+      "Lulu Island",
+      "Sea Island",
+      "Annacis Island",
+      "Barnston Island",
+      "Bowen Island",
+      "Westham Island",
+      "Iona Island",
+      "Mitchell Island"
+    ],
+    "elevationGridBounds": {
+      "minLat": 49.0,
+      "maxLat": 49.45,
+      "minLng": -123.38,
+      "maxLng": -122.4,
+      "rows": 12,
+      "cols": 16
+    },
+    "municipalitySimplifyToleranceDeg": 0.0012,
+    "neighborhoodSimplifyToleranceDeg": 0.0005,
+    "islandSimplifyToleranceDeg": 0.001,
+    "maxFirestoreDocBytes": 900000
   }
 }

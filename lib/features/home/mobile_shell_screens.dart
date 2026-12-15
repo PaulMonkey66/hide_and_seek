@@ -9,6 +9,7 @@ import '../../core/models/user_profile.dart';
 import '../../core/widgets/jetlag_hud/hide_seek_wordmark.dart';
 import '../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../../core/widgets/jetlag_hud/version_badge.dart';
+import '../area_packs/region_repository.dart';
 import '../auth/auth_provider.dart';
 import '../card_packs/card_pack_repository.dart';
 import '../gameplay/map/game_map_widget.dart';
@@ -110,6 +111,7 @@ class MobileHomePlaceholderView extends ConsumerWidget {
     final stats = profile?.careerStats ?? const CareerStats();
     final savedPacksCount =
         ref.watch(userCardPacksProvider).valueOrNull?.length ?? 0;
+    final regionData = ref.watch(lowerMainlandRegionProvider).valueOrNull;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -268,10 +270,11 @@ class MobileHomePlaceholderView extends ConsumerWidget {
           icon: Icons.style_outlined,
           onTap: () => context.push('/play/card-packs'),
         ),
-        const StepPlaceholderCard(
+        StepPlaceholderCard(
           title: 'Metro Vancouver Area Packs',
-          description:
-              'Pick curated municipality packs (North Shore, Vancouver, Full Region) authored in Web Curator Studio.',
+          description: regionData == null
+              ? 'Pick curated municipality packs (North Shore, Vancouver, Full Region) authored in Web Curator Studio.'
+              : 'Pick curated municipality packs (North Shore, Vancouver, Full Region) authored in Web Curator Studio.\n\n${regionData.summaryLabel}',
           stepBadge: 'Coming in Step 8',
           accentColor: JetLagColors.measuringGreen,
           icon: Icons.public_outlined,

@@ -52,7 +52,7 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 ### Milestone B — Google Maps, Lower Mainland Data & Area Pack Curator
 - [x] **Step 5:** Google Maps Integration & Uncluttered Custom Map Style (Street View Disabled)
 - [x] **Step 6:** TransLink GTFS Static Ingestion Pipeline (Tiered Routes + Clustered Station Hubs)
-- [ ] **Step 7:** Municipality Polygons & Auto-Seeded POI / Landmass Ingestion (Metro Vancouver + Portable OSM Pipeline)
+- [x] **Step 7:** Municipality Polygons & Auto-Seeded POI / Landmass Ingestion (Metro Vancouver + Portable OSM Pipeline)
 - [ ] **Step 8:** Web Area Pack Curator Studio (Municipalities, Borders, Stations & Curated POIs)
 - [ ] **Step 9:** Live Future Departures (TransLink GTFS-RT Proxy) & Toggleable Point-to-Point Transit ETA (Google Routes API)
 
@@ -88,8 +88,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | *TBD during Step 8* | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 6 (v0.6.0+8)` — TransLink GTFS Static Ingestion & Hub Clustering | Step 6 |
-| **Known Device / Env Notes** | `v0.6.0+8` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); `regions/lower_mainland_bc/gtfs_normalized.json` (2.08 MB: 7,400 hubs incl. 55 `rail_ferry`, 237 routes) live in Storage; `storage.rules` deployed; `3/3` pytest + Flutter tests clean | Step 6 |
+| **Last Completed Step & Commit** | `Step 7 (v0.7.0+9)` — OSM Municipalities, Landmasses, Elevation & POIs | Step 7 |
+| **Known Device / Env Notes** | `v0.7.0+9` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); `regions/lower_mainland_bc` (117.5 KB: 21 municipalities, 22 Vancouver neighborhoods, 9 landmasses, 461 POIs, 12×16 DEM grid) live in Firestore; enriched `gtfs_normalized.json` (2.21 MB w/ `elevationM`) live in Storage; `8/8` pytest + `25/25` Flutter tests clean | Step 7 |
 
 ---
 

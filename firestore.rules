@@ -8,6 +8,11 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /regions/{regionId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
     match /cardPacks/{packId} {
       allow read: if request.auth != null &&
         (resource.data.ownerUid == request.auth.uid ||

@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hide_and_seek/app/platform_guards.dart';
 import 'package:hide_and_seek/core/models/card_pack.dart';
+import 'package:hide_and_seek/core/models/region_data.dart';
 import 'package:hide_and_seek/core/models/user_profile.dart';
+import 'package:hide_and_seek/features/area_packs/region_repository.dart';
 import 'package:hide_and_seek/features/auth/auth_provider.dart';
 import 'package:hide_and_seek/features/card_packs/card_pack_repository.dart';
 import 'package:hide_and_seek/features/gameplay/map/game_map_widget.dart';
@@ -28,6 +30,11 @@ class _ShellFakeCardPackRepository implements CardPackRepository {
 
   @override
   Future<void> deletePack(String packId) async {}
+}
+
+class _ShellFakeRegionRepository implements RegionRepository {
+  @override
+  Future<RegionData?> loadRegion(String regionId) async => null;
 }
 
 class _SignedInFakeAuthRepository implements AuthRepository {
@@ -129,6 +136,9 @@ void main() {
           cardPackRepositoryProvider.overrideWithValue(
             _ShellFakeCardPackRepository(),
           ),
+          regionRepositoryProvider.overrideWithValue(
+            _ShellFakeRegionRepository(),
+          ),
           unclutteredMapStyleProvider.overrideWith((ref) => preloadedMapStyle),
           gameMapSurfaceBuilderProvider.overrideWithValue(
             (context, config) => const ColoredBox(
@@ -147,8 +157,8 @@ void main() {
     expect(find.text('SCOTT BESSE'), findsOneWidget);
     expect(find.text('CAREER STATS'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('v0.6.0+8'), 150);
-    expect(find.text('v0.6.0+8'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('v0.7.0+9'), 150);
+    expect(find.text('v0.7.0+9'), findsOneWidget);
 
     await tester.tap(find.text('Live Map'));
     await tester.pumpAndSettle();
@@ -189,6 +199,9 @@ void main() {
           cardPackRepositoryProvider.overrideWithValue(
             _ShellFakeCardPackRepository(),
           ),
+          regionRepositoryProvider.overrideWithValue(
+            _ShellFakeRegionRepository(),
+          ),
           unclutteredMapStyleProvider.overrideWith((ref) => preloadedMapStyle),
           gameMapSurfaceBuilderProvider.overrideWithValue(
             (context, config) => const ColoredBox(
@@ -206,7 +219,7 @@ void main() {
     expect(find.text('AREA PACK CURATOR STUDIO'), findsOneWidget);
     expect(find.text('STREET VIEW DISABLED • CURATOR PREVIEW'), findsOneWidget);
     expect(find.text('Scott Besse'), findsOneWidget);
-    expect(find.text('v0.6.0+8'), findsOneWidget);
+    expect(find.text('v0.7.0+9'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.style_outlined));
     await tester.pumpAndSettle();

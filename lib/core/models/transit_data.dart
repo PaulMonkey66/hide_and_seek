@@ -37,6 +37,7 @@ class TransitHub {
     required this.tiers,
     required this.primaryTier,
     required this.peakOnly,
+    this.elevationM,
   });
 
   final String hubId;
@@ -50,6 +51,7 @@ class TransitHub {
   final List<TransitTier> tiers;
   final TransitTier primaryTier;
   final bool peakOnly;
+  final double? elevationM;
 
   LatLng get latLng => LatLng(lat, lng);
 
@@ -76,6 +78,7 @@ class TransitHub {
       tiers: rawTiers,
       primaryTier: TransitTier.fromWire(json['primaryTier']?.toString()),
       peakOnly: json['peakOnly'] == true,
+      elevationM: (json['elevationM'] as num?)?.toDouble(),
     );
   }
 }

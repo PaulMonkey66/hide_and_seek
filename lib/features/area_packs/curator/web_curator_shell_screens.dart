@@ -7,6 +7,7 @@ import '../../../app/design_tokens.dart';
 import '../../../core/widgets/jetlag_hud/hide_seek_wordmark.dart';
 import '../../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../../../core/widgets/jetlag_hud/version_badge.dart';
+import '../region_repository.dart';
 import '../../auth/auth_provider.dart';
 import '../../card_packs/card_pack_list_screen.dart';
 import '../../gameplay/map/game_map_widget.dart';
@@ -156,11 +157,16 @@ class _WebCuratorShellState extends ConsumerState<WebCuratorShell> {
   }
 }
 
-class WebAreaPacksPlaceholderView extends StatelessWidget {
+class WebAreaPacksPlaceholderView extends ConsumerWidget {
   const WebAreaPacksPlaceholderView({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final regionData = ref.watch(lowerMainlandRegionProvider).valueOrNull;
+    final statusSuffix = regionData == null
+        ? 'Status: No saved packs yet.'
+        : 'Status: No saved packs yet.\n${regionData.summaryLabel}';
+
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -187,10 +193,10 @@ class WebAreaPacksPlaceholderView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const StepPlaceholderCard(
+        StepPlaceholderCard(
           title: 'Metro Vancouver Municipality & POI Curator',
           description:
-              'Select Metro Vancouver municipalities, draw custom borders or exclusion zones, toggle SkyTrain/SeaBus/RapidBus hubs, and edit auto-seeded POIs.\n\nStatus: No saved packs yet.',
+              'Select Metro Vancouver municipalities, draw custom borders or exclusion zones, toggle SkyTrain/SeaBus/RapidBus hubs, and edit auto-seeded POIs.\n\n$statusSuffix',
           stepBadge: 'Coming in Step 8',
           accentColor: JetLagColors.measuringGreen,
           icon: Icons.edit_location_alt_outlined,
