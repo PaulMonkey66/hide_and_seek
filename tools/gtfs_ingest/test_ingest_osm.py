@@ -118,11 +118,6 @@ def test_live_lower_mainland_region_output():
     assert uel_matches[0]["bbox"]["minLng"] <= -123.2478 <= uel_matches[0]["bbox"]["maxLng"]
     assert uel_matches[0]["bbox"]["minLat"] <= 49.2669 <= uel_matches[0]["bbox"]["maxLat"]
 
-    by_muni_name = {m["name"]: m for m in official_munis}
-    assert len(by_muni_name["West Vancouver"]["rings"]) >= 2
-    assert len(by_muni_name["North Vancouver"]["rings"]) >= 2
-    assert len(by_muni_name["District of North Vancouver"]["rings"]) >= 3
-
     assert len(doc["neighborhoods"]) == 22
     for n in doc["neighborhoods"]:
         assert len(n["rings"]) >= 1

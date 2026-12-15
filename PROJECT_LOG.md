@@ -9,12 +9,12 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.8.2+12` |
-| **Last Completed Step** | **Step 8 Polish v2:** 4-Step Zoom-Proportional Dots, Option 1C Mobile Tier Toggles, Reserves Merged & Mountain Icons Hidden |
+| **Current App Version** | `0.8.3+13` |
+| **Last Completed Step** | **Step 8 Polish v3:** Excluded First Nations Reserves for Clean Municipality Borders (Kept UEL + UBC Merge) |
 | **Next Step to Build** | **Step 9:** Live Future Departures (GTFS-RT) & Toggleable Point-to-Point Transit ETA |
-| **Last Installed on Pixel 9 Pro XL** | `v0.8.2+12` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.8.3+13` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 8 Polish v2 @ `0.8.2+12`) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 8 Polish v3 @ `0.8.3+13`) |
 | **Open Blockers / Pending User Inputs** | Step 9 User Input Gate: TransLink Developer Portal API Key (`TRANSLINK_API_KEY`) + Google Routes API enabled & server-restricted key (`GOOGLE_ROUTES_API_KEY`) for Firebase Secret Manager. |
 
 ---
@@ -68,6 +68,23 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.8.3+13 — 2026-12-15 — Step 8 Polish v3: Keep First Nations Reserves Excluded for Clean Municipality Borders
+* **Summary of Changes:**
+  * Removed `mergedReserveBoundaries` from [config_lower_mainland.json](file:///c:/Project%20Files/hide_and_seek/tools/gtfs_ingest/config_lower_mainland.json), removed the `reserve_mapping` Overpass/merge block from [ingest_osm.py](file:///c:/Project%20Files/hide_and_seek/tools/gtfs_ingest/ingest_osm.py), and removed the 3 reserve ring-count assertions from [test_ingest_osm.py](file:///c:/Project%20Files/hide_and_seek/tools/gtfs_ingest/test_ingest_osm.py), while keeping `University Endowment Lands & UBC` merged cleanly.
+  * Re-uploaded Firestore `regions/lower_mainland_bc` (**117.5 KB**) so First Nations reserves stay cleanly unshaded/excluded and neighbouring municipalities retain smooth outer polygon borders without jagged internal reserve rings.
+  * Bumped app version to `0.8.3+13` in [pubspec.yaml](file:///c:/Project%20Files/hide_and_seek/pubspec.yaml), [version_badge.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/widgets/jetlag_hud/version_badge.dart), and [app_shell_test.dart](file:///c:/Project%20Files/hide_and_seek/test/app_shell_test.dart).
+* **Files Added / Modified:**
+  * Modified: `tools/gtfs_ingest/config_lower_mainland.json`, `tools/gtfs_ingest/ingest_osm.py`, `tools/gtfs_ingest/test_ingest_osm.py`, `pubspec.yaml`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `test/app_shell_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Verification / Tests Run:**
+  * `py tools/gtfs_ingest/ingest_osm.py --config tools/gtfs_ingest/config_lower_mainland.json --upload`: **regions/lower_mainland_bc (117.5 KB)** uploaded (`21 municipalities`, `1 electoral area`, `22 neighborhoods`, `9 landmasses`, `461 POIs`).
+  * `py -m pytest tools/gtfs_ingest/ -v`: **8 passed** (0 errors).
+  * `flutter analyze`: **0 issues** (`No issues found!`).
+  * `flutter test`: **32/32 tests passed**.
+  * `flutter build apk --debug` + `flutter install --debug -d 4A181FDAS002ED` + `adb shell am start`: Built cleanly and launched `v0.8.3+13` on attached Pixel 9 Pro XL (`4A181FDAS002ED`).
+* **Pixel 9 Pro XL Verification:** Installed and launched `v0.8.3+13` via USB (`4A181FDAS002ED`).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`.
+* **Next Up / Notes for Next Session:** **Step 9** (Live Future Departures via TransLink GTFS-RT & toggleable point-to-point transit ETA). Waiting on `TRANSLINK_API_KEY` and Google Routes API confirmation / `GOOGLE_ROUTES_API_KEY`.
 
 ### v0.8.2+12 — 2026-12-15 — Step 8 Polish v2: 4-Step Zoom-Proportional Dots, Mobile Tier Toggles, Reserves Merged & Mountain Icons Hidden
 * **Summary of Changes:**
