@@ -15,6 +15,7 @@ import '../gameplay/map/game_map_widget.dart';
 import '../gameplay/map/gtfs_repository.dart';
 import '../gameplay/map/map_dot_icons.dart';
 import '../gameplay/map/station_viewport_filter.dart';
+import '../gameplay/transit/stop_details_sheet.dart';
 import 'area_pack_repository.dart';
 import 'region_repository.dart';
 
@@ -400,6 +401,7 @@ class _AreaPackPreviewScreenState extends ConsumerState<AreaPackPreviewScreen> {
         visibleRegion: _visibleRegion,
         dotIcons: dotIcons,
         overrideEnabledTiers: _previewTiers,
+        onHubTap: (hub) => showStopDetailsSheet(context, hub),
       );
     }
 
@@ -450,7 +452,7 @@ class _AreaPackPreviewScreenState extends ConsumerState<AreaPackPreviewScreen> {
           Expanded(
             child: GameMapWidget(
               showHeader: false,
-              showEtaPlaceholder: false,
+              showEtaPlaceholder: true,
               showTransitDebugToggle: false,
               initialBounds: playableBounds,
               extraPolygons: overlays.polygons,

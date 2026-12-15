@@ -54,7 +54,7 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 - [x] **Step 6:** TransLink GTFS Static Ingestion Pipeline (Tiered Routes + Clustered Station Hubs)
 - [x] **Step 7:** Municipality Polygons & Auto-Seeded POI / Landmass Ingestion (Metro Vancouver + Portable OSM Pipeline)
 - [x] **Step 8:** Web Area Pack Curator Studio (Municipalities, Borders, Stations & Curated POIs)
-- [ ] **Step 9:** Live Future Departures (TransLink GTFS-RT Proxy) & Toggleable Point-to-Point Transit ETA (Google Routes API)
+- [x] **Step 9:** Live Future Departures (TransLink GTFS-RT Proxy) & Toggleable Point-to-Point Transit ETA (Google Routes API)
 
 ### Milestone C — Real-Time Multiplayer, Round Lifecycle & Background GPS
 - [ ] **Step 10:** Game Lobby, Room Codes, Pack Snapshotting & Role Assignment (1 Hider vs. 1–3 Seekers)
@@ -88,8 +88,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | User-scoped via `areaPacks/{packId}` (`North Shore Only`, `Vancouver Only`, `Metro Vancouver` templates live) | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 8 Polish v4 (v0.8.4+14)` — Uniform Green Playable Shading with Subtle 1 px Municipality Borders (Removed Basemap White Reserve Patches) | Step 8 |
-| **Known Device / Env Notes** | `v0.8.4+14` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); `regions/lower_mainland_bc` (117.5 KB) verified clean in Firestore; `33/33` Flutter tests + `8/8` pytest clean | Step 8 |
+| **Last Completed Step & Commit** | `Step 9 (v0.9.0+15)` — Live Future TransLink Departures (GTFS-RT + Scheduled Fallback) & Toggleable Point-to-Point Transit ETA | Step 9 |
+| **Known Device / Env Notes** | `v0.9.0+15` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Cloud Functions `getStopDepartures` & `getTransitEta` live in `us-central1` (`TRANSLINK_API_KEY` + `GOOGLE_ROUTES_API_KEY` in Secret Manager); `regions/lower_mainland_bc/gtfs_schedules.json` (750.9 KB) uploaded; `35/35` Flutter tests + `9/9` pytest + `6/6` Vitest clean | Step 9 |
 
 ---
 

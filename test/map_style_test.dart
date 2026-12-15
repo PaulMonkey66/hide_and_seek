@@ -141,7 +141,10 @@ void main() {
     expect(capturedConfig!.mapStyleJson, contains('#9EC6DC'));
 
     expect(find.text('METRO VANCOUVER TRANSIT GRID'), findsOneWidget);
-    expect(find.text('ETA TOGGLE: OFF (STEP 9)'), findsOneWidget);
+    expect(find.text('ETA: OFF'), findsOneWidget);
+    await tester.tap(find.text('ETA: OFF'));
+    await tester.pumpAndSettle();
+    expect(find.text('ETA: ON'), findsOneWidget);
     expect(find.text('STREET VIEW DISABLED • BASE STYLE'), findsOneWidget);
     expect(find.text('Mock GoogleMap Surface'), findsOneWidget);
 

@@ -594,11 +594,150 @@ def parse_gtfs_zip(
     }
 
 
+def build_schedule_bundle(
+    zip_source: Path | bytes,
+    config: dict[str, Any],
+) -> dict[str, Any]:
+    """Extract compact route metadata & rail/WCE/RapidBus upcoming stop schedules."""
+    schedule_tiers = {"rail_ferry", "wce", "rapidbus"}
+
+    with _open_zip(zip_source) as zf:
+        routes_reader = _csv_rows(zf, "routes.txt")
+        if routes_reader is None:
+            raise ValueError("GTFS archive missing routes.txt")
+
+        routes_meta: dict[str, dict[str, Any]] = {}
+        for row in routes_reader:
+            tier = classify_route_tier(row, config)
+            if tier is None:
+                continue
+            route_id = (row.get("route_id") or "").strip()
+            if not route_id:
+                continue
+            routes_meta[route_id] = {
+                "shortName": normalize_route_short_name(row),
+                "longName": (row.get("route_long_name") or "").strip(),
+                "tier": tier,
+                "colorHex": _resolve_color_hex(row, tier),
+                "dirHeadsigns": {},
+            }
+
+        service_buckets: dict[str, set[str]] = {}
+        cal_reader = _csv_rows(zf, "calendar.txt")
+        if cal_reader is not None:
+            for row in cal_reader:
+                sid = (row.get("service_id") or "").strip()
+                if not sid:
+                    continue
+                buckets: set[str] = set()
+                if any(
+                    row.get(d) == "1"
+                    for d in ("monday", "tuesday", "wednesday", "thursday", "friday")
+                ):
+                    buckets.add("wk")
+                if row.get("saturday") == "1":
+                    buckets.add("sa")
+                if row.get("sunday") == "1":
+                    buckets.add("su")
+                if buckets:
+                    service_buckets[sid] = buckets
+
+        dir_headsign_counts: dict[str, dict[str, dict[str, int]]] = defaultdict(
+            lambda: defaultdict(lambda: defaultdict(int))
+        )
+        scheduled_trips: dict[str, tuple[str, str, set[str]]] = {}
+        trips_reader = _csv_rows(zf, "trips.txt")
+        if trips_reader is None:
+            raise ValueError("GTFS archive missing trips.txt")
+
+        for row in trips_reader:
+            route_id = (row.get("route_id") or "").strip()
+            meta = routes_meta.get(route_id)
+            if meta is None:
+                continue
+            direction_id = (row.get("direction_id") or "0").strip() or "0"
+            headsign = (row.get("trip_headsign") or "").strip()
+            if headsign:
+                dir_headsign_counts[route_id][direction_id][headsign] += 1
+
+            if meta["tier"] not in schedule_tiers:
+                continue
+            trip_id = (row.get("trip_id") or "").strip()
+            if not trip_id:
+                continue
+            sid = (row.get("service_id") or "").strip()
+            buckets = service_buckets.get(sid)
+            if buckets is None:
+                if cal_reader is None:
+                    buckets = {"wk", "sa", "su"}
+                else:
+                    continue
+            scheduled_trips[trip_id] = (route_id, headsign or meta["longName"] or meta["shortName"], buckets)
+
+        for route_id, dir_map in dir_headsign_counts.items():
+            routes_meta[route_id]["dirHeadsigns"] = {
+                dir_id: max(counts.items(), key=lambda kv: kv[1])[0]
+                for dir_id, counts in sorted(dir_map.items())
+                if counts
+            }
+
+        raw_stop_schedules: dict[str, dict[tuple[str, str], dict[str, set[int]]]] = defaultdict(
+            lambda: defaultdict(lambda: {"wk": set(), "sa": set(), "su": set()})
+        )
+        stop_times_reader = _csv_rows(zf, "stop_times.txt")
+        if stop_times_reader is None:
+            raise ValueError("GTFS archive missing stop_times.txt")
+
+        for row in stop_times_reader:
+            trip_entry = scheduled_trips.get((row.get("trip_id") or "").strip())
+            if trip_entry is None:
+                continue
+            stop_id = (row.get("stop_id") or "").strip()
+            dep_str = (row.get("departure_time") or row.get("arrival_time") or "").strip()
+            if not stop_id or not dep_str:
+                continue
+            parts = dep_str.split(":")
+            if len(parts) < 2:
+                continue
+            try:
+                mins = int(parts[0]) * 60 + int(parts[1])
+            except ValueError:
+                continue
+            route_id, headsign, buckets = trip_entry
+            entry = raw_stop_schedules[stop_id][(route_id, headsign)]
+            for b in buckets:
+                entry[b].add(mins)
+
+    stop_schedules = {
+        stop_id: [
+            {
+                "r": route_id,
+                "h": headsign,
+                "wk": sorted(buckets["wk"]),
+                "sa": sorted(buckets["sa"]),
+                "su": sorted(buckets["su"]),
+            }
+            for (route_id, headsign), buckets in sorted(entries.items())
+        ]
+        for stop_id, entries in sorted(raw_stop_schedules.items())
+    }
+
+    return {
+        "schemaVersion": 1,
+        "regionId": config.get("regionId", "lower_mainland_bc"),
+        "timezone": "America/Vancouver",
+        "generatedAtUtc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "routeMeta": routes_meta,
+        "stopSchedules": stop_schedules,
+    }
+
+
 def upload_gtfs_json(
     json_bytes: bytes,
     config: dict[str, Any],
     service_account_path: Path,
     configure_cors: bool = False,
+    storage_path_override: str | None = None,
 ) -> str:
     """Upload normalized GTFS JSON to Firebase Cloud Storage using Admin SDK."""
     import firebase_admin
@@ -610,7 +749,7 @@ def upload_gtfs_json(
         )
 
     bucket_name = config["storageBucket"]
-    storage_path = config["storagePath"]
+    storage_path = storage_path_override or config["storagePath"]
 
     if not firebase_admin._apps:
         cred = credentials.Certificate(str(service_account_path))
@@ -702,6 +841,27 @@ def main() -> None:
             configure_cors=args.configure_cors,
         )
         print(f"Uploaded to {gs_uri}")
+
+    schedule_bundle = build_schedule_bundle(zip_bytes, config)
+    schedule_bytes = json.dumps(
+        schedule_bundle, separators=(",", ":"), ensure_ascii=False
+    ).encode("utf-8")
+    schedule_output = args.output.parent / "gtfs_schedules.json"
+    schedule_output.write_bytes(schedule_bytes)
+    print(
+        f"Wrote {schedule_output} ({len(schedule_bytes) / 1024:.1f} KB) — "
+        f"{len(schedule_bundle['routeMeta'])} routes, "
+        f"{len(schedule_bundle['stopSchedules'])} scheduled stops"
+    )
+    if args.upload:
+        region_id = config.get("regionId", "lower_mainland_bc")
+        sched_uri = upload_gtfs_json(
+            schedule_bytes,
+            config,
+            args.service_account,
+            storage_path_override=f"regions/{region_id}/gtfs_schedules.json",
+        )
+        print(f"Uploaded schedule bundle to {sched_uri}")
 
 
 if __name__ == "__main__":

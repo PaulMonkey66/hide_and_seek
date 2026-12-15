@@ -8,6 +8,8 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../../app/design_tokens.dart';
 import '../../../core/models/transit_data.dart';
 import '../../../core/widgets/jetlag_hud/placeholder_card.dart';
+import '../transit/eta_toggle_provider.dart';
+import '../transit/stop_details_sheet.dart';
 import 'gtfs_repository.dart';
 import 'map_dot_icons.dart';
 
@@ -194,6 +196,7 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
         position: hub.latLng,
         anchor: const Offset(0.5, 0.5),
         icon: dotIcons.railFerryForZoom(_currentZoom),
+        onTap: () => showStopDetailsSheet(context, hub),
         infoWindow: InfoWindow(
           title: hub.name,
           snippet: hub.routeShortNames.isEmpty
@@ -403,37 +406,58 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
                 Positioned(
                   top: 12,
                   right: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: JetLagColors.curseFloatingPurple.withValues(
-                        alpha: 0.92,
-                      ),
-                      borderRadius: BorderRadius.circular(
-                        JetLagRadii.cursePillRadius,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: JetLagColors.midnightNavy.withValues(
-                            alpha: 0.22,
-                          ),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
+                  child: Consumer(
+                    builder: (context, ref, _) {
+                      final etaEnabled = ref.watch(etaEnabledProvider);
+                      return Material(
+                        color: etaEnabled
+                            ? JetLagColors.measuringGreen.withValues(alpha: 0.94)
+                            : JetLagColors.curseFloatingPurple.withValues(
+                                alpha: 0.92,
+                              ),
+                        borderRadius: BorderRadius.circular(
+                          JetLagRadii.cursePillRadius,
                         ),
-                      ],
-                    ),
-                    child: Text(
-                      'ETA TOGGLE: OFF (STEP 9)',
-                      style: GoogleFonts.montserrat(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
-                        color: JetLagColors.cardPureWhite,
-                      ),
-                    ),
+                        elevation: 3,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(
+                            JetLagRadii.cursePillRadius,
+                          ),
+                          onTap: () {
+                            ref.read(etaEnabledProvider.notifier).state =
+                                !etaEnabled;
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 6,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  etaEnabled
+                                      ? Icons.near_me
+                                      : Icons.near_me_disabled_outlined,
+                                  size: 13,
+                                  color: JetLagColors.cardPureWhite,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  etaEnabled ? 'ETA: ON' : 'ETA: OFF',
+                                  style: GoogleFonts.montserrat(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.5,
+                                    color: JetLagColors.cardPureWhite,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               Positioned(

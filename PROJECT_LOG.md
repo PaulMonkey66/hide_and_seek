@@ -9,12 +9,12 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.8.4+14` |
-| **Last Completed Step** | **Step 8 Polish v4:** Uniform Green Playable Shading with Subtle 1 px Municipality Borders (Basemap White Reserve/Parcel Patches Removed) |
-| **Next Step to Build** | **Step 9:** Live Future Departures (GTFS-RT) & Toggleable Point-to-Point Transit ETA |
-| **Last Installed on Pixel 9 Pro XL** | `v0.8.4+14` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Current App Version** | `0.9.0+15` |
+| **Last Completed Step** | **Step 9:** Live Future Departures (TransLink GTFS-RT v3 + Scheduled Fallback) & Toggleable Point-to-Point Transit ETA (Google Routes API) |
+| **Next Step to Build** | **Step 10:** Game Lobby, Room Codes, Pack Snapshotting & Role Assignment (`1 Hider` vs. `1–3 Seekers`) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.9.0+15` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 8 Polish v4 @ `0.8.4+14`) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 9 @ `0.9.0+15`) |
 | **Open Blockers / Pending User Inputs** | Step 9 User Input Gate: TransLink Developer Portal API Key (`TRANSLINK_API_KEY`) + Google Routes API enabled & server-restricted key (`GOOGLE_ROUTES_API_KEY`) for Firebase Secret Manager. |
 
 ---
@@ -68,6 +68,26 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.9.0+15 — 2026-12-15 — Step 9: Live Future TransLink Departures (GTFS-RT + Scheduled Fallback) & Toggleable Point-to-Point Transit ETA
+* **Summary of Changes:**
+  * Extended [ingest_gtfs.py](file:///c:/Project%20Files/hide_and_seek/tools/gtfs_ingest/ingest_gtfs.py) with `build_schedule_bundle` to generate and upload `regions/lower_mainland_bc/gtfs_schedules.json` (**750.9 KB**, `237` route metadata entries + `325` SkyTrain/SeaBus/WCE/RapidBus stop schedules in `America/Vancouver`) so stops without GTFS-RT trips (SkyTrain & WCE) always show accurate upcoming scheduled departures.
+  * Scaffolded Node 22 / TypeScript Cloud Functions v2 in `functions/` (`package.json`, `tsconfig.json`, [firebase.json](file:///c:/Project%20Files/hide_and_seek/firebase.json), [.gitignore](file:///c:/Project%20Files/hide_and_seek/.gitignore)) and implemented [getStopDepartures.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/transit/getStopDepartures.ts) and [getTransitEta.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/transit/getTransitEta.ts) exported from [index.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/index.ts).
+  * Enforced strict future-only departure filtering (`departureEpochSec >= nowEpochSec`), Azure WAF `User-Agent` headers on TransLink GTFS-RT v3 feeds, hybrid RTDB/Cloud Storage caching with adaptive daily TTL (`60s` → `90s` → `120s` → static-only at `>=950` calls) staying comfortably under TransLink's `1,000` calls/day limit, and a `2-minute` shared RTDB cache for Google Routes API (`computeRoutes` `TRANSIT`). Stored `TRANSLINK_API_KEY` and `GOOGLE_ROUTES_API_KEY` strictly in Firebase Secret Manager and deployed both functions to `us-central1`.
+  * Added Flutter models, state, callable/GPS service, interactive HUD toggle pill (`ETA: OFF` / `ETA: ON`), and [stop_details_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/transit/stop_details_sheet.dart) wired onto station markers across both [game_map_widget.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/game_map_widget.dart) and [area_pack_picker_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/area_packs/area_pack_picker_screen.dart).
+* **Files Added / Modified:**
+  * Added: `functions/package.json`, `functions/package-lock.json`, `functions/tsconfig.json`, `functions/src/index.ts`, `functions/src/transit/getStopDepartures.ts`, `functions/src/transit/getTransitEta.ts`, `functions/src/transit/transit.test.ts`, `lib/features/gameplay/transit/transit_live_models.dart`, `lib/features/gameplay/transit/eta_toggle_provider.dart`, `lib/features/gameplay/transit/transit_live_service.dart`, `lib/features/gameplay/transit/stop_details_sheet.dart`, `test/transit_live_test.dart`.
+  * Modified: `tools/gtfs_ingest/ingest_gtfs.py`, `tools/gtfs_ingest/test_ingest_gtfs.py`, `.gitignore`, `firebase.json`, `pubspec.yaml`, `pubspec.lock`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `lib/features/gameplay/map/station_viewport_filter.dart`, `lib/features/gameplay/map/game_map_widget.dart`, `lib/features/area_packs/area_pack_picker_screen.dart`, `test/app_shell_test.dart`, `test/map_style_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Verification / Tests Run:**
+  * `py -m pytest tools/gtfs_ingest/ -v`: **9/9 passed**.
+  * `npm --prefix functions test`: **6/6 Vitest tests passed**; `npm --prefix functions run build`: **`tsc` clean**.
+  * `firebase deploy --only functions --force`: **`getStopDepartures(us-central1)` & `getTransitEta(us-central1)` live**.
+  * `flutter analyze`: **0 issues** (`No issues found!`).
+  * `flutter test`: **35/35 passed**.
+  * `flutter build apk --debug` + `flutter install --debug -d 4A181FDAS002ED` + `adb shell am start`: Built and launched `v0.9.0+15` on Pixel 9 Pro XL (`4A181FDAS002ED`).
+* **Pixel 9 Pro XL Verification:** Installed and launched `v0.9.0+15` via USB (`4A181FDAS002ED`).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`.
+* **Next Up / Notes for Next Session:** **Step 10** (Game Lobby, Room Codes, Pack Snapshotting & Role Assignment). Notice `functions/package-lock.json` and zero secrets/build outputs committed; all Step 9 user input verified.
 
 ### v0.8.4+14 — 2026-12-15 — Step 8 Polish v4: Uniform Green Playable Shading & Subtle Municipality Borders
 * **Summary of Changes:**

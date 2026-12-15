@@ -61,3 +61,7 @@ tools/gtfs_ingest/.cache/
 tools/gtfs_ingest/output/
 .pytest_cache/
 
+# Firebase Cloud Functions build & dependencies
+functions/node_modules/
+functions/lib/
+

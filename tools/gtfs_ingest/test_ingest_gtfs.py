@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from ingest_gtfs import (
+    build_schedule_bundle,
     classify_route_tier,
     haversine_meters,
     normalize_stop_base_name,
@@ -18,6 +19,7 @@ from ingest_gtfs import (
 
 CONFIG_PATH = Path(__file__).with_name("config_lower_mainland.json")
 LIVE_OUTPUT_PATH = Path(__file__).parent / "output" / "gtfs_normalized.json"
+LIVE_SCHEDULE_PATH = Path(__file__).parent / "output" / "gtfs_schedules.json"
 
 
 def _load_config() -> dict:
@@ -193,3 +195,19 @@ def test_live_lower_mainland_gtfs_output():
                     group[j]["lng"],
                 )
                 assert dist > 85.0, f"Duplicate bus hubs for {key}: {dist:.1f}m apart"
+
+
+def test_build_schedule_bundle_synthetic_and_live():
+    cfg = _load_config()
+    bundle = build_schedule_bundle(_build_synthetic_gtfs_zip(), cfg)
+    assert "30053" in bundle["routeMeta"]
+    assert "1001" in bundle["routeMeta"]
+    assert "plat1" in bundle["stopSchedules"]
+    assert bundle["stopSchedules"]["plat1"][0]["wk"] == [480]
+
+    if not LIVE_SCHEDULE_PATH.exists():
+        pytest.skip("Run ingest_gtfs.py first to generate output/gtfs_schedules.json")
+
+    sched = json.loads(LIVE_SCHEDULE_PATH.read_text(encoding="utf-8"))
+    assert len(sched["routeMeta"]) >= 200
+    assert len(sched["stopSchedules"]) >= 250

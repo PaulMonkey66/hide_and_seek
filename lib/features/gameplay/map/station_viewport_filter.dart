@@ -124,6 +124,7 @@ AreaPackMapOverlays buildAreaPackMapOverlays({
   required LatLngBounds? visibleRegion,
   required MapDotIconSet dotIcons,
   Set<TransitTier>? overrideEnabledTiers,
+  void Function(TransitHub hub)? onHubTap,
 }) {
   final polygons = <Polygon>{};
   final playable = pack.resolvePlayableRings(region);
@@ -199,6 +200,7 @@ AreaPackMapOverlays buildAreaPackMapOverlays({
         anchor: const Offset(0.5, 0.5),
         zIndexInt: zIndex,
         icon: dotIcons.forTier(hub.primaryTier, zoom: zoom),
+        onTap: onHubTap != null ? () => onHubTap(hub) : null,
         infoWindow: InfoWindow(
           title: hub.name,
           snippet: hub.routeShortNames.isEmpty
