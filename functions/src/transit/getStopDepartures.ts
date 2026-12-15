@@ -629,7 +629,7 @@ export const getStopDepartures = onCall(
         updatedMeta.dailyCalls = dailyCalls;
         updatedMeta.alertsFetchedAtMs = nowMs;
         metaDirty = true;
-        await alertsRef.set(rawAlerts);
+        await alertsRef.set(JSON.parse(JSON.stringify(rawAlerts)));
       } catch (err) {
         console.warn('GTFS-RT alerts fetch failed; serving cached alerts if any:', err);
         const snap = await alertsRef.get();
@@ -640,7 +640,7 @@ export const getStopDepartures = onCall(
     }
 
     if (metaDirty) {
-      await metaRef.set(updatedMeta);
+      await metaRef.set(JSON.parse(JSON.stringify(updatedMeta)));
     }
 
     const rtDepartures = rawRtBytes

@@ -272,4 +272,46 @@ describe('getTransitEta helpers', () => {
     expect(empty.durationText).toBe('No transit route found');
     expect(empty.legs).toEqual([]);
   });
+
+  it('produces zero undefined values in parsed Routes API legs (RTDB safe)', () => {
+    const parsed = parseRoutesApiResponse({
+      routes: [
+        {
+          duration: '900s',
+          distanceMeters: 2500,
+          legs: [
+            {
+              steps: [
+                {
+                  distanceMeters: 2500,
+                  staticDuration: '900s',
+                  transitDetails: {
+                    transitLine: { nameShort: 'R2' },
+                    stopDetails: {
+                      departureStop: { name: 'Phibbs Exchange' },
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    const checkNoUndefined = (obj: unknown) => {
+      if (Array.isArray(obj)) {
+        for (const item of obj) checkNoUndefined(item);
+      } else if (obj && typeof obj === 'object') {
+        for (const [k, v] of Object.entries(obj)) {
+          expect(v, `key "${k}" must not be undefined`).not.toBeUndefined();
+          checkNoUndefined(v);
+        }
+      }
+    };
+
+    checkNoUndefined(parsed);
+    expect(parsed.legs).toHaveLength(1);
+    expect('lineColorHex' in parsed.legs[0]).toBe(false);
+  });
 });

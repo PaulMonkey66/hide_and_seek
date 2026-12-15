@@ -9,12 +9,12 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.9.1+16` |
-| **Last Completed Step** | **Step 9 Polish:** Jet Lag Inverted Fog-of-War Playable Mask + Subtle Municipality Borders, `getTransitEta` Invoker Fix & Clickable Alert Badge |
+| **Current App Version** | `0.9.2+17` |
+| **Last Completed Step** | **Step 9 Polish v2:** `getTransitEta` Public Invoker Re-Create + Stripped `undefined` Fields Before RTDB Cache Writes |
 | **Next Step to Build** | **Step 10:** Game Lobby, Room Codes, Pack Snapshotting & Role Assignment (`1 Hider` vs. `1–3 Seekers`) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.9.1+16` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.9.2+17` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 9 Polish @ `0.9.1+16`) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 9 Polish v2 @ `0.9.2+17`) |
 | **Open Blockers / Pending User Inputs** | Step 9 User Input Gate: TransLink Developer Portal API Key (`TRANSLINK_API_KEY`) + Google Routes API enabled & server-restricted key (`GOOGLE_ROUTES_API_KEY`) for Firebase Secret Manager. |
 
 ---
@@ -68,6 +68,24 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.9.2+17 — 2026-12-15 — Step 9 Polish v2: Strip `undefined` Fields Before RTDB Cache Writes
+* **Summary of Changes:**
+  * Deleted and re-created `getTransitEta(us-central1)` with `invoker: 'public'` so Cloud Run cleanly attached the public HTTP transport invoker binding while Firebase `request.auth` checks remain enforced.
+  * Fixed the `Error: set failed: value argument contains undefined in property '...lineColorHex'` crash seen in live `getTransitEta` logs by only attaching optional keys on `TransitEtaLeg` when defined/non-empty in [getTransitEta.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/transit/getTransitEta.ts) and sanitizing RTDB `set(...)` payloads via `JSON.parse(JSON.stringify(...))` across both [getTransitEta.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/transit/getTransitEta.ts) and [getStopDepartures.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/transit/getStopDepartures.ts).
+  * Added an RTDB-safe regression test (`produces zero undefined values in parsed Routes API legs`) in [transit.test.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/transit/transit.test.ts).
+  * Bumped app version to `0.9.2+17` in [pubspec.yaml](file:///c:/Project%20Files/hide_and_seek/pubspec.yaml), [version_badge.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/widgets/jetlag_hud/version_badge.dart), and [app_shell_test.dart](file:///c:/Project%20Files/hide_and_seek/test/app_shell_test.dart).
+* **Files Added / Modified:**
+  * Modified: `functions/src/transit/getTransitEta.ts`, `functions/src/transit/getStopDepartures.ts`, `functions/src/transit/transit.test.ts`, `pubspec.yaml`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `test/app_shell_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Verification / Tests Run:**
+  * `npm --prefix functions test`: **7/7 Vitest passed**; `npm --prefix functions run build`: **`tsc` clean**.
+  * `firebase deploy --only functions --force`: **`getTransitEta(us-central1)` & `getStopDepartures(us-central1)` updated & live**.
+  * `flutter analyze`: **0 issues** (`No issues found!`).
+  * `flutter test`: **36/36 passed**.
+  * `flutter build apk --debug` + `flutter install --debug -d 4A181FDAS002ED` + `adb shell am start`: Built and launched `v0.9.2+17` on attached Pixel 9 Pro XL (`4A181FDAS002ED`).
+* **Pixel 9 Pro XL Verification:** Installed and launched `v0.9.2+17` via USB (`4A181FDAS002ED`).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`.
+* **Next Up / Notes for Next Session:** Verify live **`Transit ETA from Here`** on Pixel (`v0.9.2+17`), then proceed to **Step 10** (Game Lobby, Room Codes, Pack Snapshotting & Role Assignment).
 
 ### v0.9.1+16 — 2026-12-15 — Step 9 Polish: Jet Lag Fog-of-War Mask, ETA Invoker Fix & Clickable Alert Badge
 * **Summary of Changes:**

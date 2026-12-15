@@ -104,21 +104,33 @@ export function parseRoutesApiResponse(
         const arrStop =
           (stopDetails.arrivalStop as Record<string, unknown> | undefined) ?? {};
 
-        legs.push({
+        const transitLeg: TransitEtaLeg = {
           mode: 'TRANSIT',
           durationMin: stepDurMin,
           distanceMeters: stepDist,
-          lineShortName: (line.nameShort as string | undefined)?.trim(),
-          lineName: (line.name as string | undefined)?.trim(),
-          lineColorHex: (line.color as string | undefined)?.trim(),
-          vehicleType: (vehicle.type as string | undefined)?.trim(),
-          headsign: (td.headsign as string | undefined)?.trim(),
-          departureStop: (depStop.name as string | undefined)?.trim(),
-          arrivalStop: (arrStop.name as string | undefined)?.trim(),
-          departureTimeIso: (stopDetails.departureTime as string | undefined)?.trim(),
-          stopCount:
-            typeof td.stopCount === 'number' ? td.stopCount : undefined,
-        });
+        };
+        const lineShortName = (line.nameShort as string | undefined)?.trim();
+        if (lineShortName) transitLeg.lineShortName = lineShortName;
+        const lineName = (line.name as string | undefined)?.trim();
+        if (lineName) transitLeg.lineName = lineName;
+        const lineColorHex = (line.color as string | undefined)?.trim();
+        if (lineColorHex) transitLeg.lineColorHex = lineColorHex;
+        const vehicleType = (vehicle.type as string | undefined)?.trim();
+        if (vehicleType) transitLeg.vehicleType = vehicleType;
+        const headsign = (td.headsign as string | undefined)?.trim();
+        if (headsign) transitLeg.headsign = headsign;
+        const departureStop = (depStop.name as string | undefined)?.trim();
+        if (departureStop) transitLeg.departureStop = departureStop;
+        const arrivalStop = (arrStop.name as string | undefined)?.trim();
+        if (arrivalStop) transitLeg.arrivalStop = arrivalStop;
+        const departureTimeIso = (
+          stopDetails.departureTime as string | undefined
+        )?.trim();
+        if (departureTimeIso) transitLeg.departureTimeIso = departureTimeIso;
+        if (typeof td.stopCount === 'number' && Number.isFinite(td.stopCount)) {
+          transitLeg.stopCount = td.stopCount;
+        }
+        legs.push(transitLeg);
       } else {
         const prev = legs[legs.length - 1];
         if (prev && prev.mode === 'WALK') {
@@ -217,8 +229,9 @@ export const getTransitEta = onCall(
         return val;
       },
       async set(key, value) {
-        memoryEtaCache.set(key, value);
-        await db.ref(`transitCache/eta/${key}`).set(value);
+        const sanitized = JSON.parse(JSON.stringify(value)) as TransitEtaPayload;
+        memoryEtaCache.set(key, sanitized);
+        await db.ref(`transitCache/eta/${key}`).set(sanitized);
       },
     };
 
