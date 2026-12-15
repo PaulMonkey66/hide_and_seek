@@ -9,12 +9,12 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.3.0+3` |
-| **Last Completed Step** | **Step 3:** Static Game Data — All 80 Questions & 180 Cards (Read-Only Reference Browser) |
+| **Current App Version** | `0.3.1+4` |
+| **Last Completed Step** | **Step 3 (Polish):** Sleek Question Menu, Custom Icons & Hand-Only Deck Tab |
 | **Next Step to Build** | **Step 4:** Custom Card Pack Builder & Firestore Persistence |
-| **Last Installed on Pixel 9 Pro XL** | `v0.3.0+3` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.3.1+4` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 3 @ `0.3.0+3`) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 3 Polish @ `0.3.1+4`) |
 | **Open Blockers / Pending User Inputs** | None — Step 4 uses existing Firebase Auth/Firestore (no new keys required) |
 
 ---
@@ -68,6 +68,24 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.3.1+4 — 2026-12-14 — Step 3 Polish: Question Overview Layout, Dedicated SVGs & Hand-Only Deck Tab
+* **Summary of Changes:**
+  * Confirmed hybrid architecture (keep both Cloud Firestore and Realtime Database).
+  * Overhauled `tools/seed_gen/generate_seed_data.py` to generate **49 dedicated pure-white Jet Lag question SVGs** (zero `<text>` tags) matching [Question Overview.png](file:///c:/Project%20Files/hide_and_seek/Reference%20Images/Question%20Overview.png): curled octopus tentacle with suction cups, 4-way arrows for Measuring, Zoo paw, Aquarium fishbowl, Ferris wheel, Golf flag, Film reel, Greek temple museum, Open book, Hospital `+`, Consulate tiles, Admin 1–4 shapes, airport tower+jet, bullet train, palm island, snowy peaks, and dedicated 18 Photo pictograms.
+  * Redesigned `QuestionsReferenceView` ([reference_browser_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/reference/reference_browser_screen.dart)) with **Option A** on Mobile (`6`-category icon dock, dynamic category-colored `JetLagBannerHeader`, zero-scroll `5×4` / `4×3` / `4×2` swipeable `PageView` grids, collapsible search, text-only orange Radar tiles ending in `????`, embedded distance captions in Thermometer/Tentacles, bottom-right pin badge on Measuring tiles, and **Tap-to-Preview** bottom bar + `DETAILS` modal) and the **5-column broadcast tray** on wide Web (`>= 960 px`).
+  * Restored the live Mobile `Deck` tab ([mobile_shell_screens.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/home/mobile_shell_screens.dart)) to the **6-slot Hider Hand + Face-Down Deck** view so upcoming deck cards stay hidden during live gameplay, while keeping the full 180-card catalog accessible between games via `/play/reference?tab=cards` ([router.dart](file:///c:/Project%20Files/hide_and_seek/lib/app/router.dart)).
+* **Files Added / Modified:**
+  * `pubspec.yaml` (`0.3.1+4`), `lib/core/widgets/jetlag_hud/version_badge.dart`, `lib/core/widgets/jetlag_hud/placeholder_card.dart`
+  * `tools/seed_gen/generate_seed_data.py`, `assets/seed/base_questions.json`, `assets/icons/questions/*.svg` (49 files)
+  * `lib/features/reference/reference_browser_screen.dart`, `lib/features/home/mobile_shell_screens.dart`, `lib/app/router.dart`
+  * `test/app_shell_test.dart`, `test/game_catalog_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`
+* **Tests & Device Verification:**
+  * Automated: `py tools/seed_gen/generate_seed_data.py` verified 80 (+1 opt) questions & 49 SVGs; `flutter analyze` passed (0 issues); `flutter test` passed (15/15 tests covering Option A category switching, Tap-to-Preview Coastline flow, hand-only Deck tab, and 5-column Web Question Menu); `flutter build web` & `flutter build apk --debug` succeeded.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`): Installed `v0.3.1+4` via USB and launched `MainActivity`.
+  * iPhone 17 Pro (TestFlight): Deferred until Milestone F (Android-first strategy).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`
+* **Next Up / Notes for Next Session:** Ready for **Step 4** (Custom Card Pack Builder & Firestore Persistence).
 
 ### v0.3.0+3 — 2026-12-14 — Step 3: Static Game Data — All 80 Questions & 180 Cards
 * **Summary of Changes:**

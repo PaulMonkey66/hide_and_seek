@@ -11,15 +11,21 @@ class JetLagBannerHeader extends StatelessWidget {
     this.subtitle,
     this.color = JetLagColors.menuBannerRed,
     this.trailing,
+    this.compact = false,
   });
 
   final String title;
   final String? subtitle;
   final Color color;
   final Widget? trailing;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final fgColor = color.computeLuminance() > 0.48
+        ? JetLagColors.midnightNavy
+        : JetLagColors.cardPureWhite;
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -30,7 +36,10 @@ class JetLagBannerHeader extends StatelessWidget {
           opacity: 0.25,
         ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: compact ? 8 : 12,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -40,8 +49,8 @@ class JetLagBannerHeader extends StatelessWidget {
                 Text(
                   title.toUpperCase(),
                   style: GoogleFonts.montserrat(
-                    color: JetLagColors.cardPureWhite,
-                    fontSize: 16,
+                    color: fgColor,
+                    fontSize: compact ? 15 : 16,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.0,
                   ),
@@ -50,9 +59,11 @@ class JetLagBannerHeader extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.plusJakartaSans(
-                      color: JetLagColors.cardPureWhite.withValues(alpha: 0.88),
-                      fontSize: 12,
+                      color: fgColor.withValues(alpha: 0.88),
+                      fontSize: compact ? 11 : 12,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

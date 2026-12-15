@@ -14,27 +14,63 @@ SEED_DIR = ROOT / "assets" / "seed"
 Q_ICON_DIR = ROOT / "assets" / "icons" / "questions"
 C_ICON_DIR = ROOT / "assets" / "icons" / "cards"
 
-# Clean white glyph SVGs (#FFFFFF) for 6-color Question Menu square tiles.
+# Clean pure-white Jet Lag pictograms (#FFFFFF) matching Reference Images/Question Overview.png.
+# Note: All numbers/letters are rendered with SVG <path> geometry (zero <text> tags).
+_TERRITORY = '<path d="M5 7l4-3 5 2 3-1 1 5-3 3 1 5-5 2-4-2-2-5 1-3z" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>'
+
 QUESTION_SVGS: dict[str, str] = {
-    "matching": '<circle cx="8" cy="12" r="4" fill="none" stroke="#FFFFFF" stroke-width="2"/><circle cx="16" cy="12" r="4" fill="none" stroke="#FFFFFF" stroke-width="2"/>',
-    "measuring": '<path d="M4 17V7h16v10H4zm4-10v4m4-4v3m4-3v4" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
-    "thermometer": '<path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.6" fill="#FFFFFF"/>',
-    "radar": '<circle cx="12" cy="12" r="8" fill="none" stroke="#FFFFFF" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M12 12l5.6-5.6" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.5" fill="#FFFFFF"/>',
-    "tentacles": '<circle cx="12" cy="12" r="2.5" fill="#FFFFFF"/><path d="M12 9.5V4m2.1 6.7l4.3-2.5M14.1 13.3l4.3 2.5M12 14.5V20m-2.1-6.7l-4.3 2.5M9.9 10.7L5.6 8.2" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>',
-    "photos": '<rect x="3" y="6" width="18" height="13" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2"/><circle cx="12" cy="12.5" r="3.2" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M8 6l1.5-2h5L16 6" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>',
-    "airport": '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="#FFFFFF"/>',
-    "transit": '<rect x="6" y="3" width="12" height="14" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M6 11h12M9 17l-2 4m8-4l2 4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/><circle cx="9.2" cy="14" r="1" fill="#FFFFFF"/><circle cx="14.8" cy="14" r="1" fill="#FFFFFF"/>',
-    "border": '<path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2V6z" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14m6-12v14" stroke="#FFFFFF" stroke-width="1.6" stroke-dasharray="2 2"/>',
-    "mountain": '<path d="M3 19l6-11 4 7 3-4 5 8H3z" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>',
-    "water": '<path d="M3 10c2 2 4 2 6 0s4-2 6 0 4 2 6 0M3 15c2 2 4 2 6 0s4-2 6 0 4 2 6 0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>',
-    "park": '<path d="M12 3l-5 7h3l-3 5h10l-3-5h3l-5-7z" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/><path d="M12 15v6" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>',
-    "landmark": '<path d="M12 3l8 4v2H4V7l8-4zm-6 8v7m4-7v7m4-7v7m4-7v7M3 20h18" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
-    "utility": '<path d="M12 4v16M4 12h16" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>',
-    "building": '<rect x="5" y="4" width="14" height="16" rx="1" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M9 8h2m2 0h2M9 12h2m2 0h2M10 20v-4h4v4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>',
-    "person": '<circle cx="12" cy="8" r="3.5" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M5 20a7 7 0 0 1 14 0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>',
-    "sky": '<circle cx="12" cy="9" r="3.2" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M12 3v1.5M12 13.5V15M6 9h1.5M16.5 9H18M5 18h14" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>',
-    "map_trace": '<circle cx="6" cy="18" r="2.2" fill="none" stroke="#FFFFFF" stroke-width="2"/><circle cx="18" cy="6" r="2.2" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M8 17c4 0 2-10 8-10" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>',
-    "custom_radar": '<circle cx="12" cy="12" r="8" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="3 2"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.7 1.8c-.9.7-1.5 1.1-1.5 2.1v.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="#FFFFFF"/>',
+    # 6 Category Headers
+    "matching": '<circle cx="8" cy="8.5" r="2.6" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M8 11.1v3.2" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/><circle cx="16.5" cy="9.5" r="2.6" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M16.5 12.1v3.2M7.5 18c2.2-2.2 6.8-2.2 9 0" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>',
+    "measuring": '<circle cx="12" cy="12" r="1.6" fill="#FFFFFF"/><path d="M12 3v4.5m0 9V21M3 12h4.5m9 0H21M9.8 5.2L12 3l2.2 2.2M9.8 18.8L12 21l2.2-2.2M5.2 9.8L3 12l2.2 2.2M18.8 9.8L21 12l-2.2 2.2" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+    "thermometer": '<path d="M14 14.3V5a2 2 0 0 0-4 0v9.3a3.7 3.7 0 1 0 4 0z" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.8" r="1.6" fill="#FFFFFF"/><path d="M12 15V8.5m4-1.5h2m-2 3h1.5m-1.5 3h2" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>',
+    "radar": '<circle cx="12" cy="12" r="8.2" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-dasharray="18 5"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><circle cx="12" cy="12" r="1.6" fill="#FFFFFF"/><path d="M12 12l5.6-5.2" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>',
+    "tentacles": '<path d="M5 20c.5-7 3.8-13.2 9.6-15.2 2.5-.8 5 .3 4.8 2.4-.2 2-2.4 2.8-3.8 1.7-1-.8-.6-2.2.5-2.3M5 20h5.4c1.2-5 3.6-8.6 7-10.2" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.2" cy="17.8" r="1.1" fill="#FFFFFF"/><circle cx="10.4" cy="14.5" r="1.1" fill="#FFFFFF"/><circle cx="12.2" cy="11.6" r="1.0" fill="#FFFFFF"/><circle cx="14.5" cy="9.4" r="0.9" fill="#FFFFFF"/>',
+    "photos": '<rect x="3" y="6.5" width="18" height="12.5" rx="2.2" fill="#FFFFFF"/><path d="M8 6.5L9.6 4h4.8L16 6.5" fill="#FFFFFF"/><circle cx="12" cy="12.7" r="3.5" fill="#7FB2D4"/><circle cx="12" cy="12.7" r="1.7" fill="#FFFFFF"/>',
+    # Matching / Measuring / Tentacles subjects
+    "airport": '<path d="M5 20v-7l-1.5-2h7L9 13v7H5zm2-9V7m-2 0h4" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 9.5l7.5-4.5-2 5.2 2.5 2-2 1-3.5-1.5-2.5 2V9.5z" fill="#FFFFFF"/>',
+    "transit_line": '<rect x="6" y="3.5" width="12" height="13.5" rx="2.4" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M6 10.5h12M9 17l-2 3.5M15 17l2 3.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/><circle cx="9.2" cy="13.8" r="1.1" fill="#FFFFFF"/><circle cx="14.8" cy="13.8" r="1.1" fill="#FFFFFF"/>',
+    "high_speed_rail": '<path d="M3.5 15.5h12c3.2 0 5.5-1.6 5.5-3.3 0-1.6-2.5-3.7-6.2-4.2H5.5L3.5 15.5z" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/><path d="M6 11h8m-10.5 7.5h17" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>',
+    "station_name_length": '<rect x="4" y="4" width="10.5" height="12" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><path d="M4 9.5h10.5M6.8 16l-1.3 3M11.7 16l1.3 3" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/><path d="M15.8 20l2.4-6.5L20.6 20m-3.9-2h3" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    "street_path": '<path d="M4 20L9 4h6l5 16H4z" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/><path d="M12 6v2.5M12 11v3M12 16.5V19" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>',
+    "admin_1": _TERRITORY + '<path d="M17.5 14.5l1.5-1v6.5m-1.5 0h3" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    "admin_2": _TERRITORY + '<path d="M16.5 15a1.8 1.8 0 0 1 3.4.8c0 1.4-3.4 3.2-3.4 4.2h3.6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    "admin_3": _TERRITORY + '<path d="M16.5 14.5a1.6 1.6 0 1 1 1.5 2.5 1.7 1.7 0 1 1-1.5 2.8" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    "admin_4": _TERRITORY + '<path d="M19.5 20v-6l-3 4h4" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    "international_border": '<path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2V6z" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 4.5v15" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="2.4 2.2"/>',
+    "sea_level": '<path d="M3 16c2 1.6 4 1.6 6 0s4-1.6 6 0 4 1.6 6 0M3 19.5c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/><path d="M12 12V4.5m-2.5 2.5L12 4.5 14.5 7" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    "body_of_water": '<path d="M3 8c2 1.8 4 1.8 6 0s4-1.8 6 0 4 1.8 6 0M3 12.5c2 1.8 4 1.8 6 0s4-1.8 6 0 4 1.8 6 0M3 17c2 1.8 4 1.8 6 0s4-1.8 6 0 4 1.8 6 0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>',
+    "landmass": '<path d="M4 18.5c4.5-2.5 11.5-2.5 16 0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/><path d="M12 16.5c0-4 1-6.8 2.5-8.5M14.5 8c-2.5-1.5-5.2-.8-6.5 1M14.5 8c2-1.4 4.8-.8 5.8 1.2M14.5 8c-1-2.5-3.2-3.5-5-2.5M14.5 8c2.2-2.2 4.5-1.8 5.2 0" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>',
+    "mountain": '<path d="M2.5 19L9 7.5l3.5 6 3-4.5 6 10H2.5z" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/><path d="M7.1 11l1.9 1.3 1.9-1.3" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    "park": '<path d="M8.5 4.5L4.5 10h2.5L4.5 14.5h8L10 10h2.5L8.5 4.5zM8.5 14.5v5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><path d="M13 15.5h7m-5.5 0l-1 4m5-4l1 4m-5.5-2h5" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round"/>',
+    "amusement_park": '<circle cx="12" cy="10.5" r="6.5" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><circle cx="12" cy="10.5" r="1.4" fill="#FFFFFF"/><path d="M12 4v13M5.5 10.5h13M7.4 5.9l9.2 9.2m0-9.2l-9.2 9.2M8 19.5l4-9 4 9m-9.5 0h11" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>',
+    "zoo": '<path d="M8.2 15.5c0-2.1 1.7-3.6 3.8-3.6s3.8 1.5 3.8 3.6c0 1.8-1.4 3-3.8 3s-3.8-1.2-3.8-3z" fill="#FFFFFF"/><ellipse cx="6.2" cy="10.6" rx="1.4" ry="2.1" transform="rotate(-18 6.2 10.6)" fill="#FFFFFF"/><ellipse cx="9.8" cy="7.4" rx="1.4" ry="2.2" transform="rotate(-6 9.8 7.4)" fill="#FFFFFF"/><ellipse cx="14.2" cy="7.4" rx="1.4" ry="2.2" transform="rotate(6 14.2 7.4)" fill="#FFFFFF"/><ellipse cx="17.8" cy="10.6" rx="1.4" ry="2.1" transform="rotate(18 17.8 10.6)" fill="#FFFFFF"/>',
+    "aquarium": '<circle cx="12" cy="13" r="6.8" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M7.5 7.2h9M7.2 11.5h9.6" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/><path d="M9.5 14.2c1.4-1.3 3.4-1.3 4.8 0l1.8-1.2v2.4l-1.8-1.2c-1.4 1.3-3.4 1.3-4.8 0z" fill="#FFFFFF"/>',
+    "golf_course": '<path d="M9 17.5V4.5l7.5 3-7.5 3" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="12" cy="18.5" rx="7" ry="2.2" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><circle cx="9" cy="18.2" r="1.2" fill="#FFFFFF"/>',
+    "museum": '<path d="M3.5 8.5L12 4l8.5 4.5H3.5zm2 2v7m4.3-7v7m4.4-7v7m4.3-7v7M3 19.5h18" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+    "movie_theater": '<circle cx="11" cy="12" r="7" fill="none" stroke="#FFFFFF" stroke-width="2"/><circle cx="11" cy="12" r="1.5" fill="#FFFFFF"/><circle cx="11" cy="8" r="1.2" fill="#FFFFFF"/><circle cx="11" cy="16" r="1.2" fill="#FFFFFF"/><circle cx="7" cy="12" r="1.2" fill="#FFFFFF"/><circle cx="15" cy="12" r="1.2" fill="#FFFFFF"/><path d="M15.5 17.5H21" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>',
+    "hospital": '<rect x="5" y="4" width="14" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M12 7.5v5M9.5 10h5M10 20v-4h4v4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>',
+    "library": '<path d="M3.5 6.5c2.8-.8 5.7-.3 8.5 1.3 2.8-1.6 5.7-2.1 8.5-1.3v11.8c-2.8-.8-5.7-.3-8.5 1.2-2.8-1.5-5.7-2-8.5-1.2V6.5zM12 7.8v11.7" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linejoin="round"/>',
+    "consulate": '<rect x="4" y="4" width="10" height="10" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><rect x="10" y="10" width="10" height="10" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><path d="M6.5 7.5h5M9 6v1.5M7 11l4-3.5m-4 0l4 3.5M13.2 17.5l1.8-4.5 1.8 4.5m-2.9-1.4h2.2" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    "metro_tunnel": '<path d="M4.5 19.5V11a7.5 7.5 0 0 1 15 0v8.5" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round"/><rect x="8" y="9" width="8" height="8" rx="1.8" fill="none" stroke="#FFFFFF" stroke-width="1.7"/><path d="M8 13h8" stroke="#FFFFFF" stroke-width="1.6"/>',
+    # Photos (18 dedicated subjects)
+    "photo_building_station": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><rect x="7" y="8" width="10" height="12" fill="none" stroke="#FFFFFF" stroke-width="1.7"/><path d="M10 11h1.5m2.5 0H15m-5 3h1.5m2.5 0H15" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round"/>',
+    "photo_widest_street": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><path d="M6 19L10 6m8 13L14 6m-2 2.5v2m0 3.5v3" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>',
+    "photo_tree": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><path d="M12 6.5L7.5 13h3l-2 3h7l-2-3h3L12 6.5zm0 9.5v2.5" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>',
+    "photo_tallest_structure": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><path d="M12 6v2m-2.5 11V10l2.5-2 2.5 2v9m-7 0v-4.5h2.5m5 0h2.5V19" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    "photo_selfie": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><circle cx="12" cy="10" r="2.6" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><path d="M7.5 19a4.5 4.5 0 0 1 9 0" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>',
+    "photo_sky": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><path d="M8 14.5a3 3 0 0 1 .6-5.9 3.6 3.6 0 0 1 6.9.7 2.5 2.5 0 0 1 .5 5.2H8z" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>',
+    "photo_tallest_building": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><path d="M9 19V7.5l3-2 3 2V19M11 10h2m-2 3h2m-2 3h2" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round"/>',
+    "photo_trace_street": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><path d="M6.5 16.5L10 9l4 5 3.5-6.5" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+    "photo_two_buildings": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><rect x="6" y="9" width="5" height="10" fill="none" stroke="#FFFFFF" stroke-width="1.7"/><rect x="13" y="7" width="5" height="12" fill="none" stroke="#FFFFFF" stroke-width="1.7"/>',
+    "photo_restaurant": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><path d="M8.5 7v4.5a1.5 1.5 0 0 0 3 0V7m-1.5 0v10.5M15.5 7v10.5m0-10.5c1.5 0 2 2 2 4h-2" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>',
+    "photo_park": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><path d="M9 7.5L6.5 12h5L9 7.5zm0 4.5v5.5M14 14h4.5m-4.5 3.5h4.5" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    "photo_grocery": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><path d="M6.5 8h2l1.2 6h5.8l1-4H9" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10.2" cy="16.8" r="1" fill="#FFFFFF"/><circle cx="15.2" cy="16.8" r="1" fill="#FFFFFF"/>',
+    "photo_worship": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><path d="M12 6.5v2.8M10.6 7.8h2.8M8 19v-6.5L12 9.5l4 3V19" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    "photo_platform": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><rect x="7.5" y="7" width="9" height="7.5" rx="1.2" fill="none" stroke="#FFFFFF" stroke-width="1.7"/><path d="M6 17.5h12" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round"/>',
+    "photo_traced_km": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><circle cx="13" cy="8" r="1.4" fill="#FFFFFF"/><path d="M11 11.5l2-.5 1.8 1.8M12 11l-1 4-2.5 2M12.5 14l2.5 3" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    "photo_mountain": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><path d="M5.5 18L10 10l2.5 4 2-3 4 7H5.5z" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>',
+    "photo_water": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><path d="M6 11c1.5 1.2 3 1.2 4.5 0s3-1.2 4.5 0 2.5 1 3 0M6 15c1.5 1.2 3 1.2 4.5 0s3-1.2 4.5 0 2.5 1 3 0" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round"/>',
+    "photo_five_buildings": '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.9"/><path d="M6 19v-7h2v7m2 0V9h2.2v10m2.3 0v-8.5H17V19" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>',
 }
 
 # Bold Midnight Navy (#1E2B3A) hexagonal line-art icons matching Hand.png & Card Selection.png.
@@ -58,10 +94,14 @@ CARD_SVGS: dict[str, str] = {
 def write_svgs() -> None:
     Q_ICON_DIR.mkdir(parents=True, exist_ok=True)
     C_ICON_DIR.mkdir(parents=True, exist_ok=True)
+    for stale in Q_ICON_DIR.glob("*.svg"):
+        stale.unlink()
     for name, body in QUESTION_SVGS.items():
+        assert "<text" not in body.lower(), f"<text> tag not allowed in SVG {name}"
         svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{body}</svg>\n'
         (Q_ICON_DIR / f"{name}.svg").write_text(svg, encoding="utf-8")
     for name, body in CARD_SVGS.items():
+        assert "<text" not in body.lower(), f"<text> tag not allowed in SVG {name}"
         svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{body}</svg>\n'
         (C_ICON_DIR / f"{name}.svg").write_text(svg, encoding="utf-8")
 
@@ -76,54 +116,118 @@ def strip_md_bold(text: str) -> str:
 
 
 def infer_question_icon(category: str, subject: str) -> str:
-    s = subject.lower()
+    s = subject.lower().strip()
     if category == "thermometer":
         return "assets/icons/questions/thermometer.svg"
     if category == "radar":
-        if "choose" in s:
-            return "assets/icons/questions/custom_radar.svg"
         return "assets/icons/questions/radar.svg"
     if category == "tentacles":
         if "metro" in s:
-            return "assets/icons/questions/transit.svg"
+            return "assets/icons/questions/metro_tunnel.svg"
+        if "zoo" in s:
+            return "assets/icons/questions/zoo.svg"
+        if "aquarium" in s:
+            return "assets/icons/questions/aquarium.svg"
+        if "amusement" in s:
+            return "assets/icons/questions/amusement_park.svg"
+        if "museum" in s:
+            return "assets/icons/questions/museum.svg"
+        if "library" in s or "libraries" in s:
+            return "assets/icons/questions/library.svg"
+        if "movie" in s:
+            return "assets/icons/questions/movie_theater.svg"
+        if "hospital" in s:
+            return "assets/icons/questions/hospital.svg"
         return "assets/icons/questions/tentacles.svg"
     if category == "photos":
-        if "tree" in s or "park" in s:
-            return "assets/icons/questions/park.svg"
-        if "mountain" in s:
-            return "assets/icons/questions/mountain.svg"
-        if "water" in s:
-            return "assets/icons/questions/water.svg"
-        if "you" == s.strip():
-            return "assets/icons/questions/person.svg"
+        if "tallest building" in s:
+            return "assets/icons/questions/photo_tallest_building.svg"
+        if "any building" in s:
+            return "assets/icons/questions/photo_building_station.svg"
+        if "widest street" in s:
+            return "assets/icons/questions/photo_widest_street.svg"
+        if "a tree" in s:
+            return "assets/icons/questions/photo_tree.svg"
+        if "tallest structure" in s:
+            return "assets/icons/questions/photo_tallest_structure.svg"
+        if s == "you":
+            return "assets/icons/questions/photo_selfie.svg"
         if "sky" in s:
-            return "assets/icons/questions/sky.svg"
-        if "trace" in s or "streets" in s:
-            return "assets/icons/questions/map_trace.svg"
+            return "assets/icons/questions/photo_sky.svg"
+        if "trace nearest" in s:
+            return "assets/icons/questions/photo_trace_street.svg"
+        if "two buildings" in s:
+            return "assets/icons/questions/photo_two_buildings.svg"
+        if "restaurant" in s:
+            return "assets/icons/questions/photo_restaurant.svg"
+        if "park" in s:
+            return "assets/icons/questions/photo_park.svg"
+        if "grocery" in s:
+            return "assets/icons/questions/photo_grocery.svg"
+        if "worship" in s:
+            return "assets/icons/questions/photo_worship.svg"
         if "platform" in s:
-            return "assets/icons/questions/transit.svg"
-        if "building" in s or "structure" in s or "restaurant" in s or "grocery" in s or "worship" in s:
-            return "assets/icons/questions/building.svg"
+            return "assets/icons/questions/photo_platform.svg"
+        if "streets traced" in s:
+            return "assets/icons/questions/photo_traced_km.svg"
+        if "mountain" in s:
+            return "assets/icons/questions/photo_mountain.svg"
+        if "water" in s:
+            return "assets/icons/questions/photo_water.svg"
+        if "five buildings" in s:
+            return "assets/icons/questions/photo_five_buildings.svg"
         return "assets/icons/questions/photos.svg"
 
-    # Matching & Measuring shared subject mapping
+    # Matching & Measuring subject-exact pictograms
     if "airport" in s:
         return "assets/icons/questions/airport.svg"
-    if "transit" in s or "train" in s or "rail" in s or "station" in s:
-        return "assets/icons/questions/transit.svg"
-    if "admin" in s or "border" in s:
-        return "assets/icons/questions/border.svg"
+    if "high-speed" in s:
+        return "assets/icons/questions/high_speed_rail.svg"
+    if "station's name" in s:
+        return "assets/icons/questions/station_name_length.svg"
+    if "transit line" in s or "rail station" in s:
+        return "assets/icons/questions/transit_line.svg"
+    if "street or path" in s:
+        return "assets/icons/questions/street_path.svg"
+    if "1st admin" in s:
+        return "assets/icons/questions/admin_1.svg"
+    if "2nd admin" in s:
+        return "assets/icons/questions/admin_2.svg"
+    if "3rd admin" in s:
+        return "assets/icons/questions/admin_3.svg"
+    if "4th admin" in s:
+        return "assets/icons/questions/admin_4.svg"
+    if "international border" in s:
+        return "assets/icons/questions/international_border.svg"
+    if "sea level" in s:
+        return "assets/icons/questions/sea_level.svg"
+    if "body of water" in s:
+        return "assets/icons/questions/body_of_water.svg"
+    if "coastline" in s or "landmass" in s:
+        return "assets/icons/questions/landmass.svg"
     if "mountain" in s:
         return "assets/icons/questions/mountain.svg"
-    if "sea" in s or "water" in s or "coastline" in s:
-        return "assets/icons/questions/water.svg"
-    if "park" in s and "amusement" not in s:
+    if "amusement" in s:
+        return "assets/icons/questions/amusement_park.svg"
+    if "park" in s:
         return "assets/icons/questions/park.svg"
-    if "hospital" in s or "library" in s or "consulate" in s:
-        return "assets/icons/questions/utility.svg"
-    if "landmass" in s or "street" in s:
-        return "assets/icons/questions/map_trace.svg"
-    return "assets/icons/questions/landmark.svg"
+    if "zoo" in s:
+        return "assets/icons/questions/zoo.svg"
+    if "aquarium" in s:
+        return "assets/icons/questions/aquarium.svg"
+    if "golf" in s:
+        return "assets/icons/questions/golf_course.svg"
+    if "museum" in s:
+        return "assets/icons/questions/museum.svg"
+    if "movie" in s:
+        return "assets/icons/questions/movie_theater.svg"
+    if "hospital" in s:
+        return "assets/icons/questions/hospital.svg"
+    if "library" in s:
+        return "assets/icons/questions/library.svg"
+    if "consulate" in s:
+        return "assets/icons/questions/consulate.svg"
+    return "assets/icons/questions/matching.svg"
 
 
 def parse_questions(md_text: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:

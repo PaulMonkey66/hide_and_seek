@@ -190,9 +190,9 @@ void main() {
     );
 
     testWidgets(
-      'Questions view searches Coastline and renders wide 6-column Web Menu',
+      'Option A Question Menu switches categories, Tap-to-Preview opens Coastline, and Web renders 5-col tray',
       (tester) async {
-        // Mobile search & modal verification.
+        // Mobile Option A verification (zero scroll, dock switching, Tap-to-Preview).
         await tester.binding.setSurfaceSize(const Size(412, 915));
         addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -208,11 +208,34 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        expect(find.text('MATCHING'), findsOneWidget);
+
+        // Switch via Category Dock to Radar -> verifies text-only orange tiles & ???? custom tile.
+        await tester.tap(find.text('RADAR'));
+        await tester.pumpAndSettle();
+        expect(find.text('RADAR'), findsNWidgets(2));
+        expect(find.text('500 m'), findsOneWidget);
+        expect(find.text('????'), findsOneWidget);
+
+        // Switch to Tentacles -> verifies embedded reach labels.
+        await tester.tap(find.text('TENTACLE'));
+        await tester.pumpAndSettle();
+        expect(find.text('TENTACLES'), findsOneWidget);
+        expect(find.text('2 km'), findsWidgets);
+        expect(find.text('25 km'), findsWidgets);
+
+        // Open collapsible Search, search Coastline, verify Tap-to-Preview -> Details modal.
+        await tester.tap(find.byTooltip('Search questions'));
+        await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField), 'Coastline');
         await tester.pumpAndSettle();
-        expect(find.text('Coastline'), findsNWidgets(2));
 
-        await tester.tap(find.text('Coastline').last);
+        await tester.tap(find.byTooltip('Coastline'));
+        await tester.pumpAndSettle();
+        expect(find.text('MEASURING — Coastline'), findsOneWidget);
+        expect(find.text('DETAILS'), findsOneWidget);
+
+        await tester.tap(find.text('DETAILS'));
         await tester.pumpAndSettle();
         expect(find.text('MEASURING: COASTLINE'), findsOneWidget);
         expect(find.textContaining('2 km'), findsWidgets);
@@ -221,16 +244,17 @@ void main() {
           tester.element(find.text('MEASURING: COASTLINE')),
         ).pop();
         await tester.pumpAndSettle();
-        await tester.enterText(find.byType(TextField), '');
+
+        // Close search so wide layout shows full 5-column broadcast tray.
+        await tester.tap(find.byTooltip('Search questions'));
         await tester.pumpAndSettle();
 
-        // Wide Chrome Web 6-column layout check.
         await tester.binding.setSurfaceSize(const Size(1280, 800));
         await tester.pumpAndSettle();
         expect(find.text('MATCHING'), findsOneWidget);
-        expect(find.text('MEASURING'), findsOneWidget);
-        expect(find.text('THERMOMETER'), findsOneWidget);
+        expect(find.text('MEASURING'), findsWidgets);
         expect(find.text('RADAR'), findsOneWidget);
+        expect(find.text('THERMOMETER'), findsOneWidget);
         expect(find.text('TENTACLES'), findsOneWidget);
         expect(find.text('PHOTOS'), findsOneWidget);
       },

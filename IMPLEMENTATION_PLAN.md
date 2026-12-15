@@ -88,8 +88,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | *TBD during Step 8* | Step 8 |
 | **Saved Dev Card Pack IDs** | *TBD during Step 4* | Step 4 |
-| **Last Completed Step & Commit** | `Step 3 (v0.3.0+3)` — Static 80 Questions, 180 Cards & Reference Browser | Step 3 |
-| **Known Device / Env Notes** | `v0.3.0+3` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Web built; `15/15` tests clean; Android-first strategy (Codemagic/TestFlight deferred to Milestone F) | Step 3 |
+| **Last Completed Step & Commit** | `Step 3 Polish (v0.3.1+4)` — Question Overview Option A Grid, Custom SVGs & Hand-Only Deck Tab | Step 3 |
+| **Known Device / Env Notes** | `v0.3.1+4` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Web built; `15/15` tests clean; Android-first strategy + Hybrid Firestore/RTDB confirmed | Step 3 |
 
 ---
 

@@ -437,13 +437,160 @@ class MobileQuestionsPlaceholderView extends StatelessWidget {
   }
 }
 
-/// Tab 4: Hider Deck Browser (Read-Only Reference live in Step 3; Deck Engine in Step 17).
+/// Tab 4: Live Hider Hand & Face-Down Deck (Hand.png / Card Selection.png).
+/// Keeps upcoming deck cards hidden during play; links out for between-game lookup.
 class MobileDeckPlaceholderView extends StatelessWidget {
   const MobileDeckPlaceholderView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const CardsReferenceView();
+    return Column(
+      children: [
+        const JetLagBannerHeader(
+          compact: true,
+          title: 'HIDER HAND & CURSES',
+          subtitle: 'Cards appear only as drawn — Deck Engine arrives in Steps 17–18',
+          color: JetLagColors.expansionPurple,
+        ),
+        Expanded(
+          child: Container(
+            width: double.infinity,
+            color: JetLagColors.handMatSlate,
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '6-SLOT HIDER HAND',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                    color: JetLagColors.cardPureWhite,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: GridView.builder(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                          childAspectRatio: 0.72,
+                        ),
+                    itemCount: 6,
+                    itemBuilder: (context, index) {
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: JetLagColors.emptyHandSlot,
+                          borderRadius: BorderRadius.circular(
+                            JetLagRadii.cardRadius,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            'SLOT ${index + 1}',
+                            style: GoogleFonts.montserrat(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: JetLagColors.cardPureWhite.withValues(
+                                alpha: 0.7,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: const BoxDecoration(
+            color: JetLagColors.drawTrayCrimson,
+            border: Border(
+              top: BorderSide(color: JetLagColors.midnightNavy, width: 2),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: JetLagColors.midnightNavy,
+                  borderRadius: BorderRadius.circular(JetLagRadii.cardRadius),
+                  border: Border.all(
+                    color: JetLagColors.cardPureWhite,
+                    width: 1.5,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.shield_outlined,
+                  color: JetLagColors.cardPureWhite,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'FACE-DOWN DECK',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.7,
+                        color: JetLagColors.cardPureWhite,
+                      ),
+                    ),
+                    Text(
+                      'Upcoming cards stay hidden until drawn',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: JetLagColors.cardPureWhite.withValues(
+                          alpha: 0.85,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed: () => context.push('/play/reference?tab=cards'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: JetLagColors.cardPureWhite,
+                  side: BorderSide(
+                    color: JetLagColors.cardPureWhite.withValues(alpha: 0.7),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  'CARD REF',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 

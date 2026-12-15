@@ -36,7 +36,15 @@ GoRouter createAppRouter({
       ),
       GoRoute(
         path: '/play/reference',
-        builder: (context, state) => const ReferenceBrowserScreen(),
+        builder: (context, state) {
+          final tab = state.uri.queryParameters['tab'];
+          final initialIndex = switch (tab) {
+            'cards' => 1,
+            'rules' => 2,
+            _ => 0,
+          };
+          return ReferenceBrowserScreen(initialTabIndex: initialIndex);
+        },
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -89,7 +97,15 @@ GoRouter createAppRouter({
       ),
       GoRoute(
         path: '/play/reference',
-        builder: (context, state) => const ReferenceBrowserScreen(),
+        builder: (context, state) {
+          final tab = state.uri.queryParameters['tab'];
+          final initialIndex = switch (tab) {
+            'cards' => 1,
+            'rules' => 2,
+            _ => 0,
+          };
+          return ReferenceBrowserScreen(initialTabIndex: initialIndex);
+        },
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

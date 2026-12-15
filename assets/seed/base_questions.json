@@ -58,7 +58,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "**Seekers must be ON a moving form of transit** to ask this. Answer is **Yes** only if the specific vehicle/line Seekers are currently riding **would stop at the Hider's station**. Express/limited-stop trains that pass through without stopping = **No**. Best practice: Seekers screenshot all upcoming stops on their line and send it to the Hider.",
-      "iconAsset": "assets/icons/questions/transit.svg"
+      "iconAsset": "assets/icons/questions/transit_line.svg"
     },
     {
       "id": "matching_03_station_s_name_length",
@@ -87,7 +87,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Count **all characters** (including spaces, hyphens, and the word `\"Station\"` if your agreed mapping app includes it in the station name).",
-      "iconAsset": "assets/icons/questions/transit.svg"
+      "iconAsset": "assets/icons/questions/station_name_length.svg"
     },
     {
       "id": "matching_04_street_or_path",
@@ -116,7 +116,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "A street/path ends when its name changes (including directional suffixes like `\"Jet Lag St. East\"` → `\"Jet Lag St. West\"`). Unnamed streets/paths start and end at intersections.",
-      "iconAsset": "assets/icons/questions/map_trace.svg"
+      "iconAsset": "assets/icons/questions/street_path.svg"
     },
     {
       "id": "matching_05_1st_admin_division",
@@ -145,7 +145,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Largest formal division: **US** = State; **Switzerland** = Canton; **Japan** = Prefecture.",
-      "iconAsset": "assets/icons/questions/border.svg"
+      "iconAsset": "assets/icons/questions/admin_1.svg"
     },
     {
       "id": "matching_06_2nd_admin_division",
@@ -174,7 +174,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Next level down: **US** = County; **Switzerland** = District; **Japan** = Subprefecture.",
-      "iconAsset": "assets/icons/questions/border.svg"
+      "iconAsset": "assets/icons/questions/admin_2.svg"
     },
     {
       "id": "matching_07_3rd_admin_division",
@@ -203,7 +203,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "**Municipality / City / Town** (US, Switzerland, Japan). Because municipal borders can be fuzzy, Seekers must clarify ambiguity when asking.",
-      "iconAsset": "assets/icons/questions/border.svg"
+      "iconAsset": "assets/icons/questions/admin_3.svg"
     },
     {
       "id": "matching_08_4th_admin_division",
@@ -232,7 +232,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Optional in regions without one; in large cities: **NYC** = Borough; **Zurich** = District; **Tokyo** = Special Ward.",
-      "iconAsset": "assets/icons/questions/border.svg"
+      "iconAsset": "assets/icons/questions/admin_4.svg"
     },
     {
       "id": "matching_09_mountain",
@@ -290,7 +290,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "A contiguous piece of land unbroken by a waterway. **Containment Rule:** If the Hider is on a landmass completely surrounded by the Seekers' landmass, it counts as a match. Discuss borderline cases (e.g., artificial canals like Cape Cod) pre-game; Seekers clarify ambiguity when asking.",
-      "iconAsset": "assets/icons/questions/map_trace.svg"
+      "iconAsset": "assets/icons/questions/landmass.svg"
     },
     {
       "id": "matching_11_park",
@@ -348,7 +348,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Correctly categorized by mapping app (verify ≥5 Google reviews if on Google Maps). Measure to map icon.",
-      "iconAsset": "assets/icons/questions/landmark.svg"
+      "iconAsset": "assets/icons/questions/amusement_park.svg"
     },
     {
       "id": "matching_13_zoo",
@@ -377,7 +377,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Correctly categorized by mapping app. Measure to map icon.",
-      "iconAsset": "assets/icons/questions/landmark.svg"
+      "iconAsset": "assets/icons/questions/zoo.svg"
     },
     {
       "id": "matching_14_aquarium",
@@ -406,7 +406,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Correctly categorized by mapping app. Measure to map icon.",
-      "iconAsset": "assets/icons/questions/landmark.svg"
+      "iconAsset": "assets/icons/questions/aquarium.svg"
     },
     {
       "id": "matching_15_golf_course",
@@ -435,7 +435,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "**Outdoor golf courses only.** Miniature golf and driving ranges **do not count**. Seekers should clarify qualifying courses when asking.",
-      "iconAsset": "assets/icons/questions/landmark.svg"
+      "iconAsset": "assets/icons/questions/golf_course.svg"
     },
     {
       "id": "matching_16_museum",
@@ -464,7 +464,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Correctly categorized by mapping app. Measure to map icon.",
-      "iconAsset": "assets/icons/questions/landmark.svg"
+      "iconAsset": "assets/icons/questions/museum.svg"
     },
     {
       "id": "matching_17_movie_theater",
@@ -493,7 +493,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Correctly categorized by mapping app. Measure to map icon.",
-      "iconAsset": "assets/icons/questions/landmark.svg"
+      "iconAsset": "assets/icons/questions/movie_theater.svg"
     },
     {
       "id": "matching_18_hospital",
@@ -522,7 +522,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Correctly categorized by mapping app. Measure to map icon.",
-      "iconAsset": "assets/icons/questions/utility.svg"
+      "iconAsset": "assets/icons/questions/hospital.svg"
     },
     {
       "id": "matching_19_library",
@@ -551,7 +551,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Correctly categorized by mapping app. Measure to map icon.",
-      "iconAsset": "assets/icons/questions/utility.svg"
+      "iconAsset": "assets/icons/questions/library.svg"
     },
     {
       "id": "matching_20_foreign_consulate",
@@ -580,7 +580,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Correctly categorized by mapping app. **Exclude honorary consulates.** Measure to map icon.",
-      "iconAsset": "assets/icons/questions/utility.svg"
+      "iconAsset": "assets/icons/questions/consulate.svg"
     },
     {
       "id": "measuring_01_commercial_airport",
@@ -638,7 +638,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Use locally applicable definition; otherwise EU standard: dedicated HSR lines ≥ **250 km/h (155 mph)**, or upgraded existing lines ≥ **200 km/h (124 mph)**.",
-      "iconAsset": "assets/icons/questions/transit.svg"
+      "iconAsset": "assets/icons/questions/high_speed_rail.svg"
     },
     {
       "id": "measuring_03_rail_station",
@@ -667,7 +667,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Includes light rail and heavy rail; **metros/subways count**.",
-      "iconAsset": "assets/icons/questions/transit.svg"
+      "iconAsset": "assets/icons/questions/transit_line.svg"
     },
     {
       "id": "measuring_04_international_border",
@@ -696,7 +696,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "**Enclaves count.**",
-      "iconAsset": "assets/icons/questions/border.svg"
+      "iconAsset": "assets/icons/questions/international_border.svg"
     },
     {
       "id": "measuring_05_1st_admin_border",
@@ -725,7 +725,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Border between 1st-level divisions (State / Canton / Prefecture).",
-      "iconAsset": "assets/icons/questions/border.svg"
+      "iconAsset": "assets/icons/questions/admin_1.svg"
     },
     {
       "id": "measuring_06_2nd_admin_border",
@@ -754,7 +754,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Border between 2nd-level divisions (County / District / Subprefecture).",
-      "iconAsset": "assets/icons/questions/border.svg"
+      "iconAsset": "assets/icons/questions/admin_2.svg"
     },
     {
       "id": "measuring_07_sea_level",
@@ -783,7 +783,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Compares **player altitude** (found via phone's Compass app). Caveat: phone altitude sensors can be inaccurate—do not rely on tiny differences.",
-      "iconAsset": "assets/icons/questions/water.svg"
+      "iconAsset": "assets/icons/questions/sea_level.svg"
     },
     {
       "id": "measuring_08_body_of_water",
@@ -812,7 +812,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Any **named** body of water on your mapping app, **excluding pools**.",
-      "iconAsset": "assets/icons/questions/water.svg"
+      "iconAsset": "assets/icons/questions/body_of_water.svg"
     },
     {
       "id": "measuring_09_coastline",
@@ -841,7 +841,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Defined objectively as any place where land meets **the ocean**, a **Great Lake**, or a **body of water flowing directly into an ocean or Great Lake via a waterway that is NEVER less than 1 mile (Metric: 2 km) wide**. Consult each other on weird edge cases.",
-      "iconAsset": "assets/icons/questions/water.svg"
+      "iconAsset": "assets/icons/questions/landmass.svg"
     },
     {
       "id": "measuring_10_mountain",
@@ -928,7 +928,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Measure to map icon.",
-      "iconAsset": "assets/icons/questions/landmark.svg"
+      "iconAsset": "assets/icons/questions/amusement_park.svg"
     },
     {
       "id": "measuring_13_zoo",
@@ -957,7 +957,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Measure to map icon.",
-      "iconAsset": "assets/icons/questions/landmark.svg"
+      "iconAsset": "assets/icons/questions/zoo.svg"
     },
     {
       "id": "measuring_14_aquarium",
@@ -986,7 +986,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Measure to map icon.",
-      "iconAsset": "assets/icons/questions/landmark.svg"
+      "iconAsset": "assets/icons/questions/aquarium.svg"
     },
     {
       "id": "measuring_15_golf_course",
@@ -1015,7 +1015,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Outdoor golf courses only (no mini-golf or driving ranges). Measure to map icon.",
-      "iconAsset": "assets/icons/questions/landmark.svg"
+      "iconAsset": "assets/icons/questions/golf_course.svg"
     },
     {
       "id": "measuring_16_museum",
@@ -1044,7 +1044,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Measure to map icon.",
-      "iconAsset": "assets/icons/questions/landmark.svg"
+      "iconAsset": "assets/icons/questions/museum.svg"
     },
     {
       "id": "measuring_17_movie_theater",
@@ -1073,7 +1073,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Measure to map icon.",
-      "iconAsset": "assets/icons/questions/landmark.svg"
+      "iconAsset": "assets/icons/questions/movie_theater.svg"
     },
     {
       "id": "measuring_18_hospital",
@@ -1102,7 +1102,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Measure to map icon.",
-      "iconAsset": "assets/icons/questions/utility.svg"
+      "iconAsset": "assets/icons/questions/hospital.svg"
     },
     {
       "id": "measuring_19_library",
@@ -1131,7 +1131,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Measure to map icon.",
-      "iconAsset": "assets/icons/questions/utility.svg"
+      "iconAsset": "assets/icons/questions/library.svg"
     },
     {
       "id": "measuring_20_foreign_consulate",
@@ -1160,7 +1160,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Exclude honorary consulates. Measure to map icon.",
-      "iconAsset": "assets/icons/questions/utility.svg"
+      "iconAsset": "assets/icons/questions/consulate.svg"
     },
     {
       "id": "thermometer_01_1_km",
@@ -1549,7 +1549,7 @@
       "distanceMetric": "Choose (Custom)",
       "distanceImperial": "Choose",
       "clarifications": "Checks the Hider's exact current location, not their Hiding Zone circle. (Seekers may specify **any distance** they wish.)",
-      "iconAsset": "assets/icons/questions/custom_radar.svg"
+      "iconAsset": "assets/icons/questions/radar.svg"
     },
     {
       "id": "tentacles_01_museums",
@@ -1576,7 +1576,7 @@
       "distanceMetric": "2 km",
       "distanceImperial": "1 mile",
       "clarifications": "Disabled in Small games. Categorized as a museum by agreed mapping app.",
-      "iconAsset": "assets/icons/questions/tentacles.svg"
+      "iconAsset": "assets/icons/questions/museum.svg"
     },
     {
       "id": "tentacles_02_libraries",
@@ -1603,7 +1603,7 @@
       "distanceMetric": "2 km",
       "distanceImperial": "1 mile",
       "clarifications": "Disabled in Small games. Categorized as a library by agreed mapping app.",
-      "iconAsset": "assets/icons/questions/tentacles.svg"
+      "iconAsset": "assets/icons/questions/library.svg"
     },
     {
       "id": "tentacles_03_movie_theaters",
@@ -1630,7 +1630,7 @@
       "distanceMetric": "2 km",
       "distanceImperial": "1 mile",
       "clarifications": "Disabled in Small games. Categorized as a movie theater by agreed mapping app.",
-      "iconAsset": "assets/icons/questions/tentacles.svg"
+      "iconAsset": "assets/icons/questions/movie_theater.svg"
     },
     {
       "id": "tentacles_04_hospitals",
@@ -1657,7 +1657,7 @@
       "distanceMetric": "2 km",
       "distanceImperial": "1 mile",
       "clarifications": "Disabled in Small games. Categorized as a hospital by agreed mapping app.",
-      "iconAsset": "assets/icons/questions/tentacles.svg"
+      "iconAsset": "assets/icons/questions/hospital.svg"
     },
     {
       "id": "tentacles_05_metro_lines",
@@ -1683,7 +1683,7 @@
       "distanceMetric": "25 km",
       "distanceImperial": "15 miles",
       "clarifications": "Disabled in Small games. Drawn as colored lines in Google Maps.",
-      "iconAsset": "assets/icons/questions/transit.svg"
+      "iconAsset": "assets/icons/questions/metro_tunnel.svg"
     },
     {
       "id": "tentacles_06_zoos",
@@ -1709,7 +1709,7 @@
       "distanceMetric": "25 km",
       "distanceImperial": "15 miles",
       "clarifications": "Disabled in Small games. Categorized as a zoo by agreed mapping app.",
-      "iconAsset": "assets/icons/questions/tentacles.svg"
+      "iconAsset": "assets/icons/questions/zoo.svg"
     },
     {
       "id": "tentacles_07_aquariums",
@@ -1735,7 +1735,7 @@
       "distanceMetric": "25 km",
       "distanceImperial": "15 miles",
       "clarifications": "Disabled in Small games. Categorized as an aquarium by agreed mapping app.",
-      "iconAsset": "assets/icons/questions/tentacles.svg"
+      "iconAsset": "assets/icons/questions/aquarium.svg"
     },
     {
       "id": "tentacles_08_amusement_parks",
@@ -1761,7 +1761,7 @@
       "distanceMetric": "25 km",
       "distanceImperial": "15 miles",
       "clarifications": "Disabled in Small games. Categorized as an amusement park by agreed mapping app.",
-      "iconAsset": "assets/icons/questions/tentacles.svg"
+      "iconAsset": "assets/icons/questions/amusement_park.svg"
     },
     {
       "id": "photos_01_any_building_visible_from_transit_station",
@@ -1789,7 +1789,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Stand directly outside a transit station entrance (if multiple entrances, Hider chooses). Must include roof and both sides, with the top of the building in the **top ⅓ of the frame**.",
-      "iconAsset": "assets/icons/questions/building.svg"
+      "iconAsset": "assets/icons/questions/photo_building_station.svg"
     },
     {
       "id": "photos_02_widest_street",
@@ -1817,7 +1817,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Must include **both sides** of the street; does not have to include background.",
-      "iconAsset": "assets/icons/questions/park.svg"
+      "iconAsset": "assets/icons/questions/photo_widest_street.svg"
     },
     {
       "id": "photos_03_a_tree",
@@ -1845,7 +1845,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Must include the **entire tree**.",
-      "iconAsset": "assets/icons/questions/park.svg"
+      "iconAsset": "assets/icons/questions/photo_tree.svg"
     },
     {
       "id": "photos_04_tallest_structure_in_your_current_sightline",
@@ -1873,7 +1873,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Tallest **from your current perspective/sightline**, not objectively tallest (e.g., a close apartment building blocking/towering over a distant Burj Khalifa wins). Must include top and both sides; top in the **top ⅓ of the frame**.",
-      "iconAsset": "assets/icons/questions/building.svg"
+      "iconAsset": "assets/icons/questions/photo_tallest_structure.svg"
     },
     {
       "id": "photos_05_you",
@@ -1901,7 +1901,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Selfie mode, phone **perpendicular to ground**, arm **fully extended**, default lens, **no zoom**.",
-      "iconAsset": "assets/icons/questions/person.svg"
+      "iconAsset": "assets/icons/questions/photo_selfie.svg"
     },
     {
       "id": "photos_06_the_sky",
@@ -1929,7 +1929,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Place phone **on the ground**, shoot **directly up**, default lens, **no zoom**.",
-      "iconAsset": "assets/icons/questions/sky.svg"
+      "iconAsset": "assets/icons/questions/photo_sky.svg"
     },
     {
       "id": "photos_07_tallest_building_visible_from_transit_station",
@@ -1956,7 +1956,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Tallest from your **perspective/sightline** standing directly outside a station entrance (Hider picks entrance). Roof + both sides; top in **top ⅓ of frame**. **Station Exclusion:** The transit station itself does *not* count unless an unrelated tall building sits atop it (e.g., the MetLife Building atop Grand Central Station counts).",
-      "iconAsset": "assets/icons/questions/building.svg"
+      "iconAsset": "assets/icons/questions/photo_tallest_building.svg"
     },
     {
       "id": "photos_08_trace_nearest_street_path",
@@ -1983,7 +1983,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Street/path must appear on mapping app; **trace intersection to intersection**. Methods: screenshot map and black out everything else using phone markup tools, or place paper over screen and trace by hand.",
-      "iconAsset": "assets/icons/questions/park.svg"
+      "iconAsset": "assets/icons/questions/photo_trace_street.svg"
     },
     {
       "id": "photos_09_two_buildings",
@@ -2010,7 +2010,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Must include bottom and **up to four stories** *(Sheet 1 also notes: `Must include 5'x5' section with three distinct elements`—confirm locally whether Two Buildings uses bottom+4 stories as in `lifack.ch` or 5'×5' elements)*.",
-      "iconAsset": "assets/icons/questions/building.svg"
+      "iconAsset": "assets/icons/questions/photo_two_buildings.svg"
     },
     {
       "id": "photos_10_restaurant_interior",
@@ -2037,7 +2037,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "**No zoom**; must take photo **from outside through a window**.",
-      "iconAsset": "assets/icons/questions/building.svg"
+      "iconAsset": "assets/icons/questions/photo_restaurant.svg"
     },
     {
       "id": "photos_11_park",
@@ -2064,7 +2064,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "**No zoom**, phone **perpendicular to ground**, must stand **5 feet (2 m) away from any obstruction**.",
-      "iconAsset": "assets/icons/questions/park.svg"
+      "iconAsset": "assets/icons/questions/photo_park.svg"
     },
     {
       "id": "photos_12_grocery_store_aisle",
@@ -2091,7 +2091,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "**No zoom**; stand at the end of the aisle and shoot **directly down the aisle**.",
-      "iconAsset": "assets/icons/questions/building.svg"
+      "iconAsset": "assets/icons/questions/photo_grocery.svg"
     },
     {
       "id": "photos_13_place_of_worship",
@@ -2118,7 +2118,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Must include a **5' × 5' (2 m × 2 m) section with three distinct elements**. *Litmus test:* Someone visiting that spot could confidently match it and be certain it wasn't taken elsewhere.",
-      "iconAsset": "assets/icons/questions/building.svg"
+      "iconAsset": "assets/icons/questions/photo_worship.svg"
     },
     {
       "id": "photos_14_train_platform",
@@ -2145,7 +2145,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Must include a **5' × 5' (2 m × 2 m) section with three distinct elements** (same uniqueness litmus test).",
-      "iconAsset": "assets/icons/questions/transit.svg"
+      "iconAsset": "assets/icons/questions/photo_platform.svg"
     },
     {
       "id": "photos_15_mile_1_km_of_streets_traced",
@@ -2171,7 +2171,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Must be **continuous**, include **5 turns**, **no doubling back**, sent **North–South oriented**, and streets must appear on the mapping app (screenshot/blackout or paper-trace).",
-      "iconAsset": "assets/icons/questions/park.svg"
+      "iconAsset": "assets/icons/questions/photo_traced_km.svg"
     },
     {
       "id": "photos_16_tallest_mountain_visible_from_transit_station",
@@ -2197,7 +2197,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Tallest from your **perspective/sightline** from the station. **Max 3× zoom** *(Sheet 1 says `Must be 3x zoom`; `lifack.ch` rulebook says `Max 3x zoom`)*; top of mountain in **top ⅓ of frame**.",
-      "iconAsset": "assets/icons/questions/mountain.svg"
+      "iconAsset": "assets/icons/questions/photo_mountain.svg"
     },
     {
       "id": "photos_17_biggest_body_of_water_in_your_zone",
@@ -2223,7 +2223,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "**Max 3× zoom**. Must include **both sides of the water OR the horizon**. *Overlap Rule:* A body of water merely visible from the zone without touching it doesn't count; however, if a large body of water (e.g., an ocean/lake) only *partially* enters the zone, its **overall total size** makes it the largest body of water in the zone.",
-      "iconAsset": "assets/icons/questions/water.svg"
+      "iconAsset": "assets/icons/questions/photo_water.svg"
     },
     {
       "id": "photos_18_five_buildings",
@@ -2249,7 +2249,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Must include bottom and **up to four stories**.",
-      "iconAsset": "assets/icons/questions/building.svg"
+      "iconAsset": "assets/icons/questions/photo_five_buildings.svg"
     }
   ],
   "optionalQuestions": [
@@ -2280,7 +2280,7 @@
       "distanceMetric": null,
       "distanceImperial": null,
       "clarifications": "Listed on the Base + Expansion 1 Spreadsheet (`4th Admin (Borough)`); not listed on `lifack.ch`.",
-      "iconAsset": "assets/icons/questions/border.svg",
+      "iconAsset": "assets/icons/questions/admin_4.svg",
       "isOptional": true
     }
   ]

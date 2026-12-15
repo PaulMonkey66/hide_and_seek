@@ -11,14 +11,21 @@ import 'reference_repository.dart';
 
 /// Combined searchable Reference Browser (80 Questions, 180 Cards, Scale Matrix).
 class ReferenceBrowserScreen extends StatelessWidget {
-  const ReferenceBrowserScreen({super.key, this.showScaffoldAppBar = true});
+  const ReferenceBrowserScreen({
+    super.key,
+    this.showScaffoldAppBar = true,
+    this.initialTabIndex = 0,
+  });
 
   final bool showScaffoldAppBar;
+  final int initialTabIndex;
 
   @override
   Widget build(BuildContext context) {
+    final safeIndex = initialTabIndex.clamp(0, 2);
     final content = DefaultTabController(
       length: 3,
+      initialIndex: safeIndex,
       child: Column(
         children: [
           Material(
@@ -195,7 +202,10 @@ class _ReferenceControlsBarState extends ConsumerState<_ReferenceControlsBar> {
   }
 }
 
-/// 6-color Question Menu browser modeled after Question Overview.png.
+/// Sleek Question Overview matching Reference Images/Question Overview.png:
+/// - Mobile: Option A Category Icon Dock + zero-scroll swipeable 5x4 grid.
+/// - Web (>= 960 px): 5-column broadcast tray (Thermometer over Tentacles).
+/// - Tap-to-Preview bottom bar + tap again or "Details" for full rules.
 class QuestionsReferenceView extends ConsumerStatefulWidget {
   const QuestionsReferenceView({super.key});
 
@@ -206,8 +216,59 @@ class QuestionsReferenceView extends ConsumerStatefulWidget {
 
 class _QuestionsReferenceViewState
     extends ConsumerState<QuestionsReferenceView> {
+  late final PageController _pageController;
+  late final TextEditingController _searchController;
+  int _activeCategoryIndex = 0;
+  bool _searchOpen = false;
   String _query = '';
-  QuestionCategory? _selectedCategory;
+  QuestionDef? _selectedQuestion;
+
+  static const _dockShortLabels = <QuestionCategory, String>{
+    QuestionCategory.matching: 'MATCH',
+    QuestionCategory.measuring: 'MEASURE',
+    QuestionCategory.thermometer: 'THERM',
+    QuestionCategory.radar: 'RADAR',
+    QuestionCategory.tentacles: 'TENTACLE',
+    QuestionCategory.photos: 'PHOTO',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(initialPage: _activeCategoryIndex);
+    _searchController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _selectCategory(int index) {
+    setState(() {
+      _activeCategoryIndex = index;
+    });
+    if (_pageController.hasClients) {
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  void _handleTileTap(QuestionDef question, GameScale scale, UnitSystem units) {
+    if (_selectedQuestion?.id == question.id) {
+      _showQuestionDetailModal(context, question, scale, units);
+      return;
+    }
+    setState(() {
+      _selectedQuestion = question;
+      _activeCategoryIndex = QuestionCategory.values.indexOf(question.category);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -220,287 +281,897 @@ class _QuestionsReferenceViewState
       error: (err, _) => Center(child: Text('Failed to load questions: $err')),
       data: (catalog) {
         final qLower = _query.trim().toLowerCase();
-        List<QuestionDef> filterList(List<QuestionDef> items) {
-          return items.where((q) {
-            if (_selectedCategory != null && q.category != _selectedCategory) {
-              return false;
-            }
-            if (qLower.isEmpty) return true;
-            return q.title.toLowerCase().contains(qLower) ||
-                q.resolvedTitle(units).toLowerCase().contains(qLower) ||
-                q.subcategory.toLowerCase().contains(qLower) ||
-                q.clarifications.toLowerCase().contains(qLower);
-          }).toList();
-        }
+        final isSearching = qLower.isNotEmpty;
+        final filtered = catalog.questions.where((q) {
+          if (!isSearching) return true;
+          return q.title.toLowerCase().contains(qLower) ||
+              q.resolvedTitle(units).toLowerCase().contains(qLower) ||
+              q.category.displayName.toLowerCase().contains(qLower) ||
+              q.subcategory.toLowerCase().contains(qLower) ||
+              q.clarifications.toLowerCase().contains(qLower);
+        }).toList();
 
-        final visibleQuestions = filterList(catalog.questions);
+        final activeCategory = QuestionCategory.values[_activeCategoryIndex];
+        final bannerCategory = _selectedQuestion?.category ?? activeCategory;
 
-        return Column(
-          children: [
-            JetLagBannerHeader(
-              title: 'QUESTION MENU',
-              subtitle:
-                  '${visibleQuestions.length} of ${catalog.questions.length} Questions • ${scale.displayName} (${units.displayName}) • Live Q&A in Step 14',
-              color: JetLagColors.menuBannerRed,
-            ),
-            _ReferenceControlsBar(
-              searchHint: 'Search Coastline, Zoo, 5 km...',
-              query: _query,
-              onQueryChanged: (v) => setState(() => _query = v),
-            ),
-            SizedBox(
-              height: 44,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text('ALL (${catalog.questions.length})'),
-                      selected: _selectedCategory == null,
-                      onSelected: (_) =>
-                          setState(() => _selectedCategory = null),
-                    ),
-                  ),
-                  for (final cat in QuestionCategory.values)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: ChoiceChip(
-                        label: Text(
-                          '${cat.displayName} (${catalog.questionsForCategory(cat).length})',
+        return Container(
+          color: JetLagColors.trayOffWhite,
+          child: Column(
+            children: [
+              // Compact 1-row utility bar (Search toggle + S/M/L + KM/MI)
+              Container(
+                color: JetLagColors.cardPureWhite,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        IconButton(
+                          tooltip: 'Search questions',
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 34,
+                            minHeight: 34,
+                          ),
+                          style: IconButton.styleFrom(
+                            backgroundColor: _searchOpen || isSearching
+                                ? JetLagColors.midnightNavy
+                                : JetLagColors.trayOffWhite,
+                            foregroundColor: _searchOpen || isSearching
+                                ? JetLagColors.cardPureWhite
+                                : JetLagColors.midnightNavy,
+                          ),
+                          icon: Icon(
+                            _searchOpen ? Icons.search_off : Icons.search,
+                            size: 18,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _searchOpen = !_searchOpen;
+                              if (!_searchOpen) {
+                                _query = '';
+                                _searchController.clear();
+                              }
+                            });
+                          },
                         ),
-                        selected: _selectedCategory == cat,
-                        onSelected: (_) => setState(() {
-                          _selectedCategory = _selectedCategory == cat
-                              ? null
-                              : cat;
-                        }),
-                      ),
+                        const Spacer(),
+                        SegmentedButton<GameScale>(
+                          showSelectedIcon: false,
+                          style: SegmentedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            selectedBackgroundColor: JetLagColors.midnightNavy,
+                            selectedForegroundColor: JetLagColors.cardPureWhite,
+                            textStyle: GoogleFonts.montserrat(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          segments: const [
+                            ButtonSegment(
+                              value: GameScale.small,
+                              label: Text('S'),
+                            ),
+                            ButtonSegment(
+                              value: GameScale.medium,
+                              label: Text('M'),
+                            ),
+                            ButtonSegment(
+                              value: GameScale.large,
+                              label: Text('L'),
+                            ),
+                          ],
+                          selected: {scale},
+                          onSelectionChanged: (sel) {
+                            ref.read(referenceScaleProvider.notifier).state =
+                                sel.first;
+                          },
+                        ),
+                        const SizedBox(width: 6),
+                        SegmentedButton<UnitSystem>(
+                          showSelectedIcon: false,
+                          style: SegmentedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            selectedBackgroundColor: JetLagColors.signalRed,
+                            selectedForegroundColor: JetLagColors.cardPureWhite,
+                            textStyle: GoogleFonts.montserrat(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          segments: const [
+                            ButtonSegment(
+                              value: UnitSystem.metric,
+                              label: Text('KM'),
+                            ),
+                            ButtonSegment(
+                              value: UnitSystem.imperial,
+                              label: Text('MI'),
+                            ),
+                          ],
+                          selected: {units},
+                          onSelectionChanged: (sel) {
+                            ref.read(referenceUnitsProvider.notifier).state =
+                                sel.first;
+                          },
+                        ),
+                      ],
                     ),
-                ],
+                    if (_searchOpen) ...[
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: _searchController,
+                        autofocus: true,
+                        onChanged: (v) => setState(() => _query = v),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText: 'Search Coastline, Zoo, 5 km...',
+                          prefixIcon: const Icon(Icons.search, size: 18),
+                          suffixIcon: _query.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: 'Clear search',
+                                  icon: const Icon(Icons.close, size: 16),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _query = '');
+                                  },
+                                ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              JetLagRadii.tileRadius,
+                            ),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: visibleQuestions.isEmpty
-                  ? const Center(
-                      child: Text('No questions match your current filter.'),
-                    )
-                  : LayoutBuilder(
-                      builder: (context, constraints) {
-                        final isWide =
-                            constraints.maxWidth >= 960 &&
-                            _selectedCategory == null;
-                        if (isWide) {
-                          return SingleChildScrollView(
-                            padding: const EdgeInsets.all(16),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                for (final cat in QuestionCategory.values)
-                                  Expanded(
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                      ),
-                                      child: _QuestionCategorySection(
-                                        category: cat,
-                                        questions: visibleQuestions
-                                            .where((q) => q.category == cat)
-                                            .toList(),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth >= 960;
+
+                    if (isSearching) {
+                      return Column(
+                        children: [
+                          JetLagBannerHeader(
+                            compact: true,
+                            title: 'QUESTION MENU',
+                            subtitle:
+                                '${filtered.length} matching questions • ${scale.displayName} (${units.jsonValue.toUpperCase()})',
+                            color: JetLagColors.menuBannerRed,
+                          ),
+                          Expanded(
+                            child: filtered.isEmpty
+                                ? const Center(
+                                    child: Text(
+                                      'No questions match your search.',
+                                    ),
+                                  )
+                                : GridView.builder(
+                                    padding: const EdgeInsets.all(14),
+                                    gridDelegate:
+                                        SliverGridDelegateWithFixedCrossAxisCount(
+                                          crossAxisCount: isWide ? 8 : 5,
+                                          crossAxisSpacing: 8,
+                                          mainAxisSpacing: 8,
+                                          childAspectRatio: 1,
+                                        ),
+                                    itemCount: filtered.length,
+                                    itemBuilder: (context, index) {
+                                      final q = filtered[index];
+                                      return _QuestionSquareTile(
+                                        question: q,
                                         scale: scale,
                                         units: units,
-                                        crossAxisCount: 3,
-                                        onTapQuestion: (q) =>
-                                            _showQuestionDetailModal(
-                                              context,
-                                              q,
-                                              scale,
-                                              units,
-                                            ),
+                                        isSelected:
+                                            _selectedQuestion?.id == q.id,
+                                        onTap: () =>
+                                            _handleTileTap(q, scale, units),
+                                      );
+                                    },
+                                  ),
+                          ),
+                        ],
+                      );
+                    }
+
+                    if (isWide) {
+                      return Column(
+                        children: [
+                          JetLagBannerHeader(
+                            compact: true,
+                            title: _selectedQuestion == null
+                                ? 'QUESTION MENU'
+                                : bannerCategory.displayName,
+                            subtitle: _selectedQuestion == null
+                                ? '80 Official Questions • ${scale.displayName} (${units.displayName})'
+                                : '${bannerCategory.drawCostLabel} • ${scale.displayName} (${units.displayName})',
+                            color: _selectedQuestion == null
+                                ? JetLagColors.menuBannerRed
+                                : bannerCategory.accentColor,
+                          ),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 14,
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 5,
+                                    child: _BroadcastCategoryBlock(
+                                      category: QuestionCategory.matching,
+                                      questions: catalog.questionsForCategory(
+                                        QuestionCategory.matching,
                                       ),
+                                      columns: 5,
+                                      scale: scale,
+                                      units: units,
+                                      selectedId: _selectedQuestion?.id,
+                                      onTapQuestion: (q) =>
+                                          _handleTileTap(q, scale, units),
                                     ),
                                   ),
-                              ],
-                            ),
-                          );
-                        }
-
-                        final catsToShow = _selectedCategory != null
-                            ? <QuestionCategory>[_selectedCategory!]
-                            : QuestionCategory.values;
-                        final gridColumns = constraints.maxWidth >= 600 ? 6 : 4;
-
-                        return ListView(
-                          padding: const EdgeInsets.all(14),
-                          children: [
-                            for (final cat in catsToShow)
-                              if (visibleQuestions.any(
-                                (q) => q.category == cat,
-                              ))
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 18),
-                                  child: _QuestionCategorySection(
-                                    category: cat,
-                                    questions: visibleQuestions
-                                        .where((q) => q.category == cat)
-                                        .toList(),
-                                    scale: scale,
-                                    units: units,
-                                    crossAxisCount: gridColumns,
-                                    onTapQuestion: (q) =>
-                                        _showQuestionDetailModal(
-                                          context,
-                                          q,
-                                          scale,
-                                          units,
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    flex: 5,
+                                    child: _BroadcastCategoryBlock(
+                                      category: QuestionCategory.measuring,
+                                      questions: catalog.questionsForCategory(
+                                        QuestionCategory.measuring,
+                                      ),
+                                      columns: 5,
+                                      scale: scale,
+                                      units: units,
+                                      selectedId: _selectedQuestion?.id,
+                                      onTapQuestion: (q) =>
+                                          _handleTileTap(q, scale, units),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    flex: 3,
+                                    child: _BroadcastCategoryBlock(
+                                      category: QuestionCategory.radar,
+                                      questions: catalog.questionsForCategory(
+                                        QuestionCategory.radar,
+                                      ),
+                                      columns: 3,
+                                      scale: scale,
+                                      units: units,
+                                      selectedId: _selectedQuestion?.id,
+                                      onTapQuestion: (q) =>
+                                          _handleTileTap(q, scale, units),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    flex: 4,
+                                    child: Column(
+                                      children: [
+                                        _BroadcastCategoryBlock(
+                                          category:
+                                              QuestionCategory.thermometer,
+                                          questions: catalog
+                                              .questionsForCategory(
+                                                QuestionCategory.thermometer,
+                                              ),
+                                          columns: 4,
+                                          scale: scale,
+                                          units: units,
+                                          selectedId: _selectedQuestion?.id,
+                                          onTapQuestion: (q) =>
+                                              _handleTileTap(q, scale, units),
                                         ),
+                                        const SizedBox(height: 12),
+                                        _BroadcastCategoryBlock(
+                                          category: QuestionCategory.tentacles,
+                                          questions: catalog
+                                              .questionsForCategory(
+                                                QuestionCategory.tentacles,
+                                              ),
+                                          columns: 4,
+                                          scale: scale,
+                                          units: units,
+                                          selectedId: _selectedQuestion?.id,
+                                          onTapQuestion: (q) =>
+                                              _handleTileTap(q, scale, units),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    flex: 5,
+                                    child: _BroadcastCategoryBlock(
+                                      category: QuestionCategory.photos,
+                                      questions: catalog.questionsForCategory(
+                                        QuestionCategory.photos,
+                                      ),
+                                      columns: 5,
+                                      scale: scale,
+                                      units: units,
+                                      selectedId: _selectedQuestion?.id,
+                                      onTapQuestion: (q) =>
+                                          _handleTileTap(q, scale, units),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+
+                    // Mobile Option A: 1-row 6-category dock + Dynamic Banner + Zero-scroll PageView grid
+                    return Column(
+                      children: [
+                        Container(
+                          color: JetLagColors.cardPureWhite,
+                          padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
+                          child: Row(
+                            children: [
+                              for (
+                                int i = 0;
+                                i < QuestionCategory.values.length;
+                                i++
+                              )
+                                Expanded(
+                                  child: _CategoryDockItem(
+                                    category: QuestionCategory.values[i],
+                                    shortLabel:
+                                        _dockShortLabels[QuestionCategory
+                                            .values[i]]!,
+                                    isActive: i == _activeCategoryIndex,
+                                    onTap: () => _selectCategory(i),
                                   ),
                                 ),
-                          ],
-                        );
-                      },
-                    ),
-            ),
-          ],
+                            ],
+                          ),
+                        ),
+                        JetLagBannerHeader(
+                          compact: true,
+                          title: activeCategory.displayName,
+                          subtitle:
+                              '${activeCategory.drawCostLabel} • ${scale.displayName} (${units.jsonValue.toUpperCase()}) • ${activeCategory == QuestionCategory.photos ? (scale == GameScale.large ? "20 min limit" : "10 min limit") : "5 min limit"}',
+                          color: activeCategory.accentColor,
+                        ),
+                        Expanded(
+                          child: PageView.builder(
+                            controller: _pageController,
+                            itemCount: QuestionCategory.values.length,
+                            onPageChanged: (index) {
+                              setState(() {
+                                _activeCategoryIndex = index;
+                              });
+                            },
+                            itemBuilder: (context, index) {
+                              final cat = QuestionCategory.values[index];
+                              final catQuestions = catalog.questionsForCategory(
+                                cat,
+                              );
+                              final cols = switch (cat) {
+                                QuestionCategory.matching ||
+                                QuestionCategory.measuring ||
+                                QuestionCategory.photos => 5,
+                                QuestionCategory.radar ||
+                                QuestionCategory.thermometer ||
+                                QuestionCategory.tentacles => 4,
+                              };
+                              final disabledInSmall =
+                                  cat == QuestionCategory.tentacles &&
+                                  scale == GameScale.small;
+
+                              return SingleChildScrollView(
+                                padding: const EdgeInsets.fromLTRB(
+                                  14,
+                                  12,
+                                  14,
+                                  12,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (disabledInSmall)
+                                      Container(
+                                        margin: const EdgeInsets.only(
+                                          bottom: 10,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 6,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: JetLagColors.tentaclesPurple
+                                              .withValues(alpha: 0.14),
+                                          borderRadius: BorderRadius.circular(
+                                            JetLagRadii.tileRadius,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'Tentacles are disabled in Small games (switch to M or L to enable).',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: JetLagColors.midnightNavy,
+                                          ),
+                                        ),
+                                      ),
+                                    GridView.builder(
+                                      shrinkWrap: true,
+                                      physics:
+                                          const NeverScrollableScrollPhysics(),
+                                      gridDelegate:
+                                          SliverGridDelegateWithFixedCrossAxisCount(
+                                            crossAxisCount: cols,
+                                            crossAxisSpacing: 8,
+                                            mainAxisSpacing: 8,
+                                            childAspectRatio: 1,
+                                          ),
+                                      itemCount: catQuestions.length,
+                                      itemBuilder: (context, qIndex) {
+                                        final q = catQuestions[qIndex];
+                                        return _QuestionSquareTile(
+                                          question: q,
+                                          scale: scale,
+                                          units: units,
+                                          isSelected:
+                                              _selectedQuestion?.id == q.id,
+                                          onTap: () =>
+                                              _handleTileTap(q, scale, units),
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              _TapToPreviewBar(
+                question: _selectedQuestion,
+                scale: scale,
+                units: units,
+                onOpenDetails: _selectedQuestion == null
+                    ? null
+                    : () => _showQuestionDetailModal(
+                        context,
+                        _selectedQuestion!,
+                        scale,
+                        units,
+                      ),
+              ),
+            ],
+          ),
         );
       },
     );
   }
 }
 
-class _QuestionCategorySection extends StatelessWidget {
-  const _QuestionCategorySection({
+class _CategoryDockItem extends StatelessWidget {
+  const _CategoryDockItem({
     required this.category,
-    required this.questions,
-    required this.scale,
-    required this.units,
-    required this.crossAxisCount,
-    required this.onTapQuestion,
+    required this.shortLabel,
+    required this.isActive,
+    required this.onTap,
   });
 
   final QuestionCategory category;
-  final List<QuestionDef> questions;
-  final GameScale scale;
-  final UnitSystem units;
-  final int crossAxisCount;
-  final ValueChanged<QuestionDef> onTapQuestion;
+  final String shortLabel;
+  final bool isActive;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: JetLagColors.cardPureWhite,
-        borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
-        border: Border.all(
-          color: JetLagColors.midnightNavy.withValues(alpha: 0.1),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+      child: Opacity(
+        opacity: isActive ? 1.0 : 0.48,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 28,
-                height: 28,
+                width: 30,
+                height: 30,
                 padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
                   color: category.accentColor,
                   borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                  border: isActive
+                      ? Border.all(
+                          color: JetLagColors.midnightNavy,
+                          width: 2,
+                        )
+                      : null,
                 ),
                 child: SvgPicture.asset(
                   'assets/icons/questions/${category.jsonValue}.svg',
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      category.displayName,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.montserrat(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: JetLagColors.midnightNavy,
-                      ),
-                    ),
-                    Text(
-                      category.drawCostLabel,
-                      style: GoogleFonts.montserrat(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        color: JetLagColors.midnightNavy.withValues(alpha: 0.65),
-                      ),
-                    ),
-                  ],
+              const SizedBox(height: 3),
+              Text(
+                shortLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.montserrat(
+                  fontSize: 8,
+                  fontWeight: isActive ? FontWeight.w900 : FontWeight.w700,
+                  color: JetLagColors.midnightNavy,
                 ),
+              ),
+              const SizedBox(height: 2),
+              Container(
+                height: 2.5,
+                width: 22,
+                color: isActive ? category.accentColor : Colors.transparent,
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Container(height: 2.5, color: category.accentColor),
-          const SizedBox(height: 10),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: crossAxisCount,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-              childAspectRatio: 0.85,
-            ),
-            itemCount: questions.length,
-            itemBuilder: (context, index) {
-              final q = questions[index];
-              final available = q.isAvailableIn(scale);
-              return InkWell(
-                onTap: () => onTapQuestion(q),
+        ),
+      ),
+    );
+  }
+}
+
+class _BroadcastCategoryBlock extends StatelessWidget {
+  const _BroadcastCategoryBlock({
+    required this.category,
+    required this.questions,
+    required this.columns,
+    required this.scale,
+    required this.units,
+    required this.selectedId,
+    required this.onTapQuestion,
+  });
+
+  final QuestionCategory category;
+  final List<QuestionDef> questions;
+  final int columns;
+  final GameScale scale;
+  final UnitSystem units;
+  final String? selectedId;
+  final ValueChanged<QuestionDef> onTapQuestion;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: category.accentColor,
                 borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
-                child: Opacity(
-                  opacity: available ? 1.0 : 0.38,
+              ),
+              child: SvgPicture.asset(
+                'assets/icons/questions/${category.jsonValue}.svg',
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    category.displayName,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.montserrat(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                      color: JetLagColors.midnightNavy,
+                    ),
+                  ),
+                  Text(
+                    category.drawCostLabel,
+                    style: GoogleFonts.montserrat(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: JetLagColors.midnightNavy.withValues(alpha: 0.72),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Container(height: 2.5, color: category.accentColor),
+        const SizedBox(height: 10),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: 6,
+            mainAxisSpacing: 6,
+            childAspectRatio: 1,
+          ),
+          itemCount: questions.length,
+          itemBuilder: (context, index) {
+            final q = questions[index];
+            return _QuestionSquareTile(
+              question: q,
+              scale: scale,
+              units: units,
+              isSelected: selectedId == q.id,
+              onTap: () => onTapQuestion(q),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _QuestionSquareTile extends StatelessWidget {
+  const _QuestionSquareTile({
+    required this.question,
+    required this.scale,
+    required this.units,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final QuestionDef question;
+  final GameScale scale;
+  final UnitSystem units;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final available = question.isAvailableIn(scale);
+    final cat = question.category;
+    final dist = question.displayDistance(units);
+
+    Widget tileBody;
+    if (cat == QuestionCategory.radar) {
+      final label = (dist ?? '').toLowerCase().contains('choose')
+          ? '????'
+          : (dist ?? '');
+      tileBody = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: GoogleFonts.montserrat(
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+                color: JetLagColors.cardPureWhite,
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (cat == QuestionCategory.thermometer ||
+        cat == QuestionCategory.tentacles) {
+      tileBody = Padding(
+        padding: const EdgeInsets.fromLTRB(5, 6, 5, 4),
+        child: Column(
+          children: [
+            Expanded(child: SvgPicture.asset(question.iconAsset)),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                (dist ?? '').replaceAll('miles', 'mi').replaceAll('mile', 'mi'),
+                style: GoogleFonts.montserrat(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w800,
+                  color: JetLagColors.cardPureWhite,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    } else if (cat == QuestionCategory.measuring) {
+      tileBody = Stack(
+        fit: StackFit.expand,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(9),
+            child: SvgPicture.asset(question.iconAsset),
+          ),
+          const Positioned(
+            right: 3,
+            bottom: 3,
+            child: Icon(
+              Icons.location_on,
+              size: 11,
+              color: JetLagColors.cardPureWhite,
+            ),
+          ),
+        ],
+      );
+    } else {
+      tileBody = Padding(
+        padding: const EdgeInsets.all(9),
+        child: SvgPicture.asset(question.iconAsset),
+      );
+    }
+
+    return Tooltip(
+      message: question.resolvedTitle(units),
+      child: Opacity(
+        opacity: available ? 1.0 : 0.34,
+        child: Material(
+          color: cat.accentColor,
+          borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                border: isSelected
+                    ? Border.all(
+                        color: JetLagColors.midnightNavy,
+                        width: 2.5,
+                      )
+                    : null,
+              ),
+              child: tileBody,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TapToPreviewBar extends StatelessWidget {
+  const _TapToPreviewBar({
+    required this.question,
+    required this.scale,
+    required this.units,
+    required this.onOpenDetails,
+  });
+
+  final QuestionDef? question;
+  final GameScale scale;
+  final UnitSystem units;
+  final VoidCallback? onOpenDetails;
+
+  @override
+  Widget build(BuildContext context) {
+    final q = question;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: JetLagColors.cardPureWhite,
+        border: Border(
+          top: BorderSide(
+            color: JetLagColors.midnightNavy.withValues(alpha: 0.14),
+          ),
+        ),
+      ),
+      child: q == null
+          ? Row(
+              children: [
+                Icon(
+                  Icons.touch_app_outlined,
+                  size: 18,
+                  color: JetLagColors.midnightNavy.withValues(alpha: 0.65),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Tap any question tile to preview • Tap again or press Details for rules',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: JetLagColors.midnightNavy.withValues(alpha: 0.72),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: q.category.accentColor,
+                    borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                  ),
+                  child: SvgPicture.asset(q.iconAsset),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Expanded(
-                        child: AspectRatio(
-                          aspectRatio: 1,
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: category.accentColor,
-                              borderRadius: BorderRadius.circular(
-                                JetLagRadii.tileRadius,
-                              ),
-                            ),
-                            child: SvgPicture.asset(q.iconAsset),
-                          ),
+                      Text(
+                        '${q.category.displayName} — ${q.resolvedTitle(units)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: JetLagColors.midnightNavy,
                         ),
                       ),
-                      const SizedBox(height: 4),
                       Text(
-                        q.resolvedTitle(units),
-                        maxLines: 2,
+                        q.resolvedPrompt(scale, units),
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 10,
-                          height: 1.1,
-                          fontWeight: FontWeight.w700,
-                          color: JetLagColors.midnightNavy,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: JetLagColors.midnightNavy.withValues(
+                            alpha: 0.72,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-              );
-            },
-          ),
-        ],
-      ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: onOpenDetails,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: JetLagColors.midnightNavy,
+                    foregroundColor: JetLagColors.cardPureWhite,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        JetLagRadii.tileRadius,
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    'DETAILS',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }
