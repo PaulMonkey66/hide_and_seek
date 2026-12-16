@@ -83,8 +83,11 @@ class AnsweringPolicy {
   final Map<String, AnsweringMode> categoryOverrides;
 
   AnsweringMode modeForCategory(String categoryId) {
-    if (categoryId == 'photo') return AnsweringMode.manual;
-    return categoryOverrides[categoryId] ?? defaultMode;
+    final normalized = categoryId.trim().toLowerCase();
+    if (normalized == 'photo' || normalized == 'photos') {
+      return AnsweringMode.manual;
+    }
+    return categoryOverrides[normalized] ?? defaultMode;
   }
 
   AnsweringPolicy copyWith({
@@ -119,7 +122,7 @@ class AnsweringPolicy {
     if (rawOverrides is Map) {
       for (final entry in rawOverrides.entries) {
         final key = entry.key.toString();
-        if (key == 'photo') continue;
+        if (key == 'photo' || key == 'photos') continue;
         parsedOverrides[key] = AnsweringMode.fromWire(entry.value?.toString());
       }
     }

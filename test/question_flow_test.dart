@@ -57,6 +57,13 @@ class _InMemoryQuestionRepo implements QuestionRepository {
   }
 
   @override
+  Stream<HiderQuestionEval?> watchHiderQuestionEval(
+    String gameId,
+    String roundId,
+    String questionId,
+  ) => Stream<HiderQuestionEval?>.value(null);
+
+  @override
   Future<({String downloadUrl, String storagePath})> uploadQuestionPhoto({
     required String gameId,
     required String roundId,
@@ -114,6 +121,38 @@ class _InMemoryQuestionRepo implements QuestionRepository {
   Future<void> deleteVaultPhoto({
     required String gameId,
     required String vaultId,
+  }) async {}
+
+  @override
+  Future<void> evaluateQuestionNow({
+    required String gameId,
+    required String questionId,
+  }) async {}
+
+  @override
+  Future<void> holdAutoSend({
+    required String gameId,
+    required String questionId,
+  }) async {}
+
+  @override
+  Future<bool> commitAutoSend({
+    required String gameId,
+    required String questionId,
+  }) async => true;
+
+  @override
+  Future<void> lieTricksterAnswer({
+    required String gameId,
+    required String questionId,
+    required String answerValue,
+    String? answerNote,
+  }) async {}
+
+  @override
+  Future<void> devSetTricksterCharges({
+    required String gameId,
+    required int charges,
   }) async {}
 
   Future<void> dispose() async {

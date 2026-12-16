@@ -10,6 +10,7 @@ import '../../../core/models/game_session.dart' as session_models;
 import '../../../core/models/question_def.dart';
 import '../../../core/models/round_question.dart';
 import '../location/location_service.dart';
+import 'answer_mode_selector.dart';
 import 'photo_picker_service.dart';
 import 'question_repository.dart';
 
@@ -74,6 +75,7 @@ class _AskQuestionSheetBodyState extends ConsumerState<AskQuestionSheetBody> {
   final TextEditingController _noteCtrl = TextEditingController();
 
   String _customUnit = 'km';
+  late session_models.AnsweringMode _selectedMode;
   bool _useQuickDevTimer = false;
   bool _busy = false;
   String? _error;
@@ -88,6 +90,9 @@ class _AskQuestionSheetBodyState extends ConsumerState<AskQuestionSheetBody> {
   void initState() {
     super.initState();
     _customUnit = widget.session.unitSystem == 'imperial' ? 'mi' : 'km';
+    _selectedMode = widget.session.answeringPolicy.modeForCategory(
+      widget.def.category.jsonValue,
+    );
   }
 
   @override
@@ -170,7 +175,7 @@ class _AskQuestionSheetBodyState extends ConsumerState<AskQuestionSheetBody> {
         gameId: widget.session.gameId,
         def: widget.def,
         promptText: promptText,
-        answerModeRequested: widget.session.answeringPolicy.defaultMode.wireValue,
+        answerModeRequested: _selectedMode.wireValue,
         seekerInput: QuestionSeekerInput(
           seekerLat: currentPin?.latitude,
           seekerLng: currentPin?.longitude,
@@ -487,6 +492,13 @@ class _AskQuestionSheetBodyState extends ConsumerState<AskQuestionSheetBody> {
                 ),
             ],
             const SizedBox(height: 10),
+            AnswerModeSelector(
+              category: widget.def.category,
+              policy: widget.session.answeringPolicy,
+              selectedMode: _selectedMode,
+              onChanged: (mode) => setState(() => _selectedMode = mode),
+            ),
+            const SizedBox(height: 10),
             TextField(
               controller: _noteCtrl,
               decoration: InputDecoration(
@@ -527,10 +539,16 @@ class _AskQuestionSheetBodyState extends ConsumerState<AskQuestionSheetBody> {
                   ),
                   icon: const Icon(Icons.send, size: 17),
                   label: Text(
-                    widget.session.answeringPolicy.defaultMode ==
-                            session_models.AnsweringMode.manual
-                        ? 'Ask Question (Manual Reply)'
-                        : 'Ask Question (Manual Fallback — Auto in Step 15)',
+                    switch (_selectedMode) {
+                      session_models.AnsweringMode.manual =>
+                        'Ask Question (Manual Reply)',
+                      session_models.AnsweringMode.autoSuggest =>
+                        'Ask Question (Auto-Suggest + Confirm)',
+                      session_models.AnsweringMode.autoSend =>
+                        'Ask Question (Auto-Send ${widget.session.answeringPolicy.autoSendGraceSec}s)',
+                      session_models.AnsweringMode.askEach =>
+                        'Ask Question (Ask Hider Mode)',
+                    },
                   ),
                 ),
               )

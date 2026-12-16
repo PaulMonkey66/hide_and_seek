@@ -15,6 +15,12 @@ abstract class QuestionRepository {
 
   Stream<List<VaultPhotoItem>> watchHiderVault(String gameId, String roundId);
 
+  Stream<HiderQuestionEval?> watchHiderQuestionEval(
+    String gameId,
+    String roundId,
+    String questionId,
+  );
+
   Future<({String downloadUrl, String storagePath})> uploadQuestionPhoto({
     required String gameId,
     required String roundId,
@@ -57,6 +63,33 @@ abstract class QuestionRepository {
   Future<void> deleteVaultPhoto({
     required String gameId,
     required String vaultId,
+  });
+
+  Future<void> evaluateQuestionNow({
+    required String gameId,
+    required String questionId,
+  });
+
+  Future<void> holdAutoSend({
+    required String gameId,
+    required String questionId,
+  });
+
+  Future<bool> commitAutoSend({
+    required String gameId,
+    required String questionId,
+  });
+
+  Future<void> lieTricksterAnswer({
+    required String gameId,
+    required String questionId,
+    required String answerValue,
+    String? answerNote,
+  });
+
+  Future<void> devSetTricksterCharges({
+    required String gameId,
+    required int charges,
   });
 }
 
@@ -133,6 +166,30 @@ class FirebaseQuestionRepository implements QuestionRepository {
                 (m) => VaultPhotoItem.fromJson(Map<String, dynamic>.from(m)),
               )
               .toList();
+        });
+  }
+
+  @override
+  Stream<HiderQuestionEval?> watchHiderQuestionEval(
+    String gameId,
+    String roundId,
+    String questionId,
+  ) {
+    if (gameId.isEmpty || roundId.isEmpty || questionId.isEmpty) {
+      return Stream<HiderQuestionEval?>.value(null);
+    }
+    return _db
+        .collection('games')
+        .doc(gameId)
+        .collection('rounds')
+        .doc(roundId)
+        .collection('hiderPrivate')
+        .doc('eval_$questionId')
+        .snapshots()
+        .map((doc) {
+          final data = doc.data();
+          if (!doc.exists || data == null) return null;
+          return HiderQuestionEval.fromJson(data);
         });
   }
 
@@ -241,6 +298,71 @@ class FirebaseQuestionRepository implements QuestionRepository {
       'vaultId': vaultId,
     });
   }
+
+  @override
+  Future<void> evaluateQuestionNow({
+    required String gameId,
+    required String questionId,
+  }) async {
+    await _callAction({
+      'gameId': gameId,
+      'action': 'evaluate_question_now',
+      'questionId': questionId,
+    });
+  }
+
+  @override
+  Future<void> holdAutoSend({
+    required String gameId,
+    required String questionId,
+  }) async {
+    await _callAction({
+      'gameId': gameId,
+      'action': 'hold_auto_send',
+      'questionId': questionId,
+    });
+  }
+
+  @override
+  Future<bool> commitAutoSend({
+    required String gameId,
+    required String questionId,
+  }) async {
+    final data = await _callAction({
+      'gameId': gameId,
+      'action': 'commit_auto_send',
+      'questionId': questionId,
+    });
+    return data['committed'] == true || data['alreadyCommitted'] == true;
+  }
+
+  @override
+  Future<void> lieTricksterAnswer({
+    required String gameId,
+    required String questionId,
+    required String answerValue,
+    String? answerNote,
+  }) async {
+    await _callAction({
+      'gameId': gameId,
+      'action': 'lie_trickster_answer',
+      'questionId': questionId,
+      'answerValue': answerValue,
+      'answerNote': ?answerNote,
+    });
+  }
+
+  @override
+  Future<void> devSetTricksterCharges({
+    required String gameId,
+    required int charges,
+  }) async {
+    await _callAction({
+      'gameId': gameId,
+      'action': 'dev_set_trickster',
+      'charges': charges,
+    });
+  }
 }
 
 final photoPickerServiceProvider = Provider<PhotoPickerService>(
@@ -270,4 +392,21 @@ final hiderVaultProvider =
       return ref
           .watch(questionRepositoryProvider)
           .watchHiderVault(key.gameId, key.roundId);
+    });
+
+typedef HiderEvalKey = ({
+  String gameId,
+  String roundId,
+  String questionId,
+  bool isHider,
+});
+
+final hiderQuestionEvalProvider =
+    StreamProvider.family<HiderQuestionEval?, HiderEvalKey>((ref, key) {
+      if (!key.isHider || key.questionId.isEmpty) {
+        return Stream<HiderQuestionEval?>.value(null);
+      }
+      return ref
+          .watch(questionRepositoryProvider)
+          .watchHiderQuestionEval(key.gameId, key.roundId, key.questionId);
     });

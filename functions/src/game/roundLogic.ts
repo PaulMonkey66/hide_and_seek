@@ -59,6 +59,7 @@ export interface HiderPrivateStateWire {
   endgameTriggerSource?: 'auto_gps' | 'manual';
   endgameTriggeredBySeekerUid?: string;
   seekerDwellByUid?: Record<string, SeekerZoneDwellWire>;
+  tricksterChargesRemaining?: number;
   updatedAtEpochMs: number;
 }
 

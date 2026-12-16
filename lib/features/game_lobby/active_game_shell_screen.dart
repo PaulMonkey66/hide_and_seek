@@ -67,6 +67,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
   bool _userStoppedGps = false;
   String? _autoStartedGameId;
   String? _checkedTimeoutQuestionId;
+  String? _autoCommittedQuestionId;
 
   @override
   void initState() {
@@ -311,6 +312,18 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                     hiderPrivateStateProvider((
                       gameId: session.gameId,
                       roundId: roundId,
+                      isHider: true,
+                    )),
+                  )
+                  .valueOrNull
+            : null;
+        final activeEval = (isActuallyHider && activeQuestion != null)
+            ? ref
+                  .watch(
+                    hiderQuestionEvalProvider((
+                      gameId: session.gameId,
+                      roundId: roundId,
+                      questionId: activeQuestion.questionId,
                       isHider: true,
                     )),
                   )
@@ -625,6 +638,23 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
           });
         }
 
+        if (activeQuestion != null &&
+            activeEval != null &&
+            activeEval.isAutoSendDue(serverNowMs) &&
+            _autoCommittedQuestionId != activeQuestion.questionId) {
+          _autoCommittedQuestionId = activeQuestion.questionId;
+          final autoId = activeQuestion.questionId;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            unawaited(
+              ref
+                  .read(questionRepositoryProvider)
+                  .commitAutoSend(gameId: session.gameId, questionId: autoId)
+                  .catchError((_) => false),
+            );
+          });
+        }
+
         final liveSeekerLatLng =
             seekerLocs[currentUid]?.latLng ??
             (seekerLocs.isNotEmpty ? seekerLocs.values.first.latLng : null) ??
@@ -848,6 +878,21 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                                 ),
                               );
                             }),
+                            tricksterCharges:
+                                hiderPrivate?.tricksterChargesRemaining ?? 0,
+                            onToggleTrickster: () => _runRoundAction(() async {
+                              final next =
+                                  (hiderPrivate?.tricksterChargesRemaining ?? 0) >
+                                          0
+                                      ? 0
+                                      : 1;
+                              await ref
+                                  .read(questionRepositoryProvider)
+                                  .devSetTricksterCharges(
+                                    gameId: session.gameId,
+                                    charges: next,
+                                  );
+                            }),
                           ),
                   icon: const Icon(Icons.build_circle_outlined),
                 ),
@@ -1039,6 +1084,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                     if (activeQuestion != null) ...[
                       _ActiveQuestionBannerCard(
                         question: activeQuestion,
+                        eval: isHider ? activeEval : null,
                         nowEpochMs: serverNowMs,
                         canAnswer: isActuallyHider || isDevHost,
                         onTapAnswer: () => showHiderAnswerSheet(
@@ -1046,6 +1092,26 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                           gameId: session.gameId,
                           question: activeQuestion!,
                         ),
+                        onSendNow: (isActuallyHider || isDevHost)
+                            ? () => _runRoundAction(
+                                () => ref
+                                    .read(questionRepositoryProvider)
+                                    .commitAutoSend(
+                                      gameId: session.gameId,
+                                      questionId: activeQuestion!.questionId,
+                                    ),
+                              )
+                            : null,
+                        onHoldAutoSend: (isActuallyHider || isDevHost)
+                            ? () => _runRoundAction(
+                                () => ref
+                                    .read(questionRepositoryProvider)
+                                    .holdAutoSend(
+                                      gameId: session.gameId,
+                                      questionId: activeQuestion!.questionId,
+                                    ),
+                              )
+                            : null,
                       ),
                       const SizedBox(height: 8),
                     ],
@@ -1253,12 +1319,12 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                     ),
                     const SizedBox(height: 8),
                     const StepPlaceholderCard(
-                      title: 'Auto-Evaluation, Fog of War & Hider Deck',
+                      title: 'Fog of War & Hider Deck',
                       description:
-                          'Auto-Evaluation Engine arrives in Step 15, Interactive Map Cutdown in Step 16, Hunch Pins in Step 16B, and Digital Deck in Step 17.',
-                      stepBadge: 'Next: Step 15',
+                          'Interactive Map Cutdown ("Fog of War") arrives in Step 16, Hunch Pins in Step 16B, and Digital Hider Deck in Step 17.',
+                      stepBadge: 'Next: Step 16',
                       accentColor: JetLagColors.midnightNavy,
-                      icon: Icons.auto_awesome_outlined,
+                      icon: Icons.layers_outlined,
                     ),
                   ],
                 ),
@@ -1274,15 +1340,21 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
 class _ActiveQuestionBannerCard extends StatelessWidget {
   const _ActiveQuestionBannerCard({
     required this.question,
+    this.eval,
     required this.nowEpochMs,
     required this.canAnswer,
     required this.onTapAnswer,
+    this.onSendNow,
+    this.onHoldAutoSend,
   });
 
   final RoundQuestion question;
+  final HiderQuestionEval? eval;
   final int nowEpochMs;
   final bool canAnswer;
   final VoidCallback onTapAnswer;
+  final VoidCallback? onSendNow;
+  final VoidCallback? onHoldAutoSend;
 
   @override
   Widget build(BuildContext context) {
@@ -1290,6 +1362,19 @@ class _ActiveQuestionBannerCard extends StatelessWidget {
     final accent = isOverdue
         ? JetLagColors.signalRed
         : question.category.accentColor;
+
+    final isReaction =
+        canAnswer &&
+        eval != null &&
+        eval!.status == HiderEvalStatus.pendingReaction;
+    final isTrickster =
+        canAnswer &&
+        eval != null &&
+        eval!.status == HiderEvalStatus.tricksterPaused;
+    final isConfirm =
+        canAnswer &&
+        eval != null &&
+        eval!.status == HiderEvalStatus.pendingConfirm;
 
     return Container(
       padding: const EdgeInsets.all(11),
@@ -1300,75 +1385,139 @@ class _ActiveQuestionBannerCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
         border: Border.all(color: accent, width: 1.5),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-            decoration: BoxDecoration(
-              color: accent,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Text(
-              isOverdue
-                  ? 'OVERDUE'
-                  : question.formattedRemaining(nowEpochMs),
-              style: GoogleFonts.montserrat(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w800,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                color: !isOverdue &&
-                        question.category.accentColor ==
-                            JetLagColors.thermometerYellow
-                    ? JetLagColors.midnightNavy
-                    : JetLagColors.cardPureWhite,
-              ),
-            ),
-          ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'ACTIVE ${question.category.displayName} (${question.askCountForDef}×)',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                    color: JetLagColors.midnightNavy.withValues(alpha: 0.7),
-                  ),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: BorderRadius.circular(4),
                 ),
-                Text(
+                child: Text(
                   isOverdue
-                      ? '${question.title} — Clock Paused (0 Cards)'
-                      : question.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12.5,
+                      ? 'OVERDUE'
+                      : question.formattedRemaining(nowEpochMs),
+                  style: GoogleFonts.montserrat(
+                    fontSize: 10.5,
                     fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: !isOverdue &&
+                            question.category.accentColor ==
+                                JetLagColors.thermometerYellow
+                        ? JetLagColors.midnightNavy
+                        : JetLagColors.cardPureWhite,
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (canAnswer)
-            FilledButton(
-              onPressed: onTapAnswer,
-              style: FilledButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                backgroundColor: isOverdue
-                    ? JetLagColors.signalRed
-                    : JetLagColors.midnightNavy,
-                foregroundColor: JetLagColors.cardPureWhite,
               ),
-              child: const Text('Answer'),
-            )
-          else
-            const Text(
-              'Waiting...',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ACTIVE ${question.category.displayName} (${question.askCountForDef}×)',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        color: JetLagColors.midnightNavy.withValues(alpha: 0.7),
+                      ),
+                    ),
+                    Text(
+                      isOverdue
+                          ? '${question.title} — Clock Paused (0 Cards)'
+                          : question.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (canAnswer)
+                FilledButton(
+                  onPressed: onTapAnswer,
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    backgroundColor: isOverdue
+                        ? JetLagColors.signalRed
+                        : JetLagColors.midnightNavy,
+                    foregroundColor: JetLagColors.cardPureWhite,
+                  ),
+                  child: Text(
+                    isTrickster
+                        ? 'Confirm/Lie'
+                        : (isReaction || isConfirm ? 'Review' : 'Answer'),
+                  ),
+                )
+              else
+                const Text(
+                  'Waiting...',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                ),
+            ],
+          ),
+          if (!isOverdue && (isReaction || isTrickster || isConfirm)) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+              decoration: BoxDecoration(
+                color: (isTrickster
+                        ? JetLagColors.expansionPurple
+                        : JetLagColors.measuringGreen)
+                    .withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isTrickster
+                        ? 'TRICKSTER PAUSED • Calc: ${eval!.calculatedAnswer ?? "..."}'
+                        : isReaction
+                        ? 'Calculated: ${eval!.calculatedAnswer ?? "..."} — ${eval!.isHeldByHider ? "Held" : "Auto-sending"} in ${eval!.formattedAutoSendRemaining(nowEpochMs)}'
+                        : 'Suggested: ${eval!.calculatedAnswer ?? "..."}',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: isTrickster
+                          ? JetLagColors.expansionPurple
+                          : JetLagColors.midnightNavy,
+                    ),
+                  ),
+                  if (isReaction) ...[
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        if (onSendNow != null)
+                          ActionChip(
+                            avatar: const Icon(Icons.send, size: 14),
+                            label: const Text('Send Now'),
+                            onPressed: onSendNow,
+                          ),
+                        if (!eval!.isHeldByHider && onHoldAutoSend != null)
+                          ActionChip(
+                            avatar: const Icon(Icons.pause_circle_outline, size: 14),
+                            label: const Text('Hold (4:55)'),
+                            onPressed: onHoldAutoSend,
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
             ),
+          ],
         ],
       ),
     );

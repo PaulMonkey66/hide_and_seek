@@ -2,18 +2,23 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { stripUndefined, type RoundDocWire } from '../game/roundLogic';
 import { sendPushToUsers } from '../notifications/sendPush';
+import type { HiderQuestionEvalWire } from './evaluateQuestion';
+import { executeCommitAutoSend } from './questionActions';
 import { applyQuestionTimeout, type QuestionDocWire } from './questionLogic';
 
 /**
- * Scheduled timeout sweeper (`every 1 minutes`): ensures overdue pending
- * questions pause the Hider's hiding clock (`status = 'paused'`) and send an
- * urgent alert even if all phones are locked or offline.
+ * Scheduled sweeper (`every 1 minutes`):
+ * 1) Commits any pending Option A Auto-Send reaction window whose
+ *    `autoSendAtEpochMs` has elapsed (unless held by Trickster Guard),
+ *    re-evaluating Radar/Thermometer/Held GPS against latest RTDB fix.
+ * 2) Flags overdue unanswered questions (`status = 'paused'`) and sends an
+ *    urgent alert even if all phones are locked or offline.
  */
 export const onQuestionTimeout = onSchedule(
   {
     schedule: 'every 1 minutes',
     region: 'us-central1',
-    memory: '256MiB',
+    memory: '512MiB',
     timeoutSeconds: 30,
   },
   async () => {
@@ -39,6 +44,36 @@ export const onQuestionTimeout = onSchedule(
       const activeQuestionId = preRoundData.activeQuestionId;
       if (!activeQuestionId) continue;
 
+      // 1. Check expired Option A Auto-Send grace window first.
+      const evalSnap = await roundRef
+        .collection('hiderPrivate')
+        .doc(`eval_${activeQuestionId}`)
+        .get();
+      if (evalSnap.exists) {
+        const evalDoc = evalSnap.data() as HiderQuestionEvalWire;
+        if (
+          evalDoc.status === 'pending_reaction' &&
+          !evalDoc.tricksterGuarded &&
+          evalDoc.autoSendAtEpochMs != null &&
+          nowMs >= evalDoc.autoSendAtEpochMs
+        ) {
+          try {
+            const committed = await executeCommitAutoSend({
+              db,
+              gameId: gameSnap.id,
+              roundId,
+              questionId: activeQuestionId,
+              actorUid: 'system_auto_send',
+              requireReactionDeadline: true,
+            });
+            if (committed.committed) continue;
+          } catch {
+            // Fall through to overdue timeout check if auto-commit fails.
+          }
+        }
+      }
+
+      // 2. Otherwise enforce hard 5/10/20m deadline -> clock pause.
       const outcome = await db.runTransaction(async (tx) => {
         const freshRoundSnap = await tx.get(roundRef);
         const qRef = roundRef.collection('questions').doc(activeQuestionId);

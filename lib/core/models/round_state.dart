@@ -235,6 +235,7 @@ class HiderPrivateState {
     this.endgameTriggeredAtEpochMs,
     this.endgameTriggerSource,
     this.endgameTriggeredBySeekerUid,
+    this.tricksterChargesRemaining = 0,
   });
 
   final String hiderUid;
@@ -248,6 +249,7 @@ class HiderPrivateState {
   final int? endgameTriggeredAtEpochMs;
   final String? endgameTriggerSource;
   final String? endgameTriggeredBySeekerUid;
+  final int tricksterChargesRemaining;
 
   bool get isEndgameActive => endgameTriggeredAtEpochMs != null;
 
@@ -277,6 +279,8 @@ class HiderPrivateState {
       endgameTriggerSource: json['endgameTriggerSource']?.toString(),
       endgameTriggeredBySeekerUid:
           json['endgameTriggeredBySeekerUid']?.toString(),
+      tricksterChargesRemaining:
+          (json['tricksterChargesRemaining'] as num?)?.toInt() ?? 0,
     );
   }
 }

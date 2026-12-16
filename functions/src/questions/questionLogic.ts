@@ -46,6 +46,9 @@ export interface QuestionDocWire {
   askCountForDef: number;
   status: QuestionStatusWire;
   answerModeRequested: string;
+  effectiveAnswerMode?: string;
+  answeredByMode?: string;
+  targetGeometry?: Record<string, unknown>;
   askedByUid: string;
   askedByName: string;
   askedAtEpochMs: number;
@@ -359,6 +362,8 @@ export function applyAnswerQuestion(
     photoUrl?: string;
     fromVaultId?: string;
     cannotAnswer?: boolean;
+    answeredByMode?: string;
+    targetGeometry?: Record<string, unknown>;
     nowMs: number;
   },
 ): { round: RoundDocWire; question: QuestionDocWire } {
@@ -389,6 +394,12 @@ export function applyAnswerQuestion(
     status: cannotAnswer ? 'cannot_answer' : 'answered',
     answeredAtEpochMs: params.nowMs,
     answerValue: cleanAnswer,
+    ...(params.answeredByMode?.trim()
+      ? { answeredByMode: params.answeredByMode.trim() }
+      : {}),
+    ...(params.targetGeometry
+      ? { targetGeometry: params.targetGeometry }
+      : {}),
     ...(params.answerNote?.trim()
       ? { answerNote: params.answerNote.trim() }
       : {}),

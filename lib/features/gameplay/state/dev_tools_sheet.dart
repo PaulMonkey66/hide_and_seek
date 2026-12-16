@@ -25,6 +25,8 @@ Future<void> showDevToolsSheet(
   VoidCallback? onSimulateSeekerTransitInZone,
   VoidCallback? onSimulateSeekerWalkInZone,
   VoidCallback? onSendTestPush,
+  int tricksterCharges = 0,
+  VoidCallback? onToggleTrickster,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -93,6 +95,13 @@ Future<void> showDevToolsSheet(
               Navigator.of(sheetCtx).pop();
               onSendTestPush();
             },
+      tricksterCharges: tricksterCharges,
+      onToggleTrickster: onToggleTrickster == null
+          ? null
+          : () {
+              Navigator.of(sheetCtx).pop();
+              onToggleTrickster();
+            },
     ),
   );
 }
@@ -114,6 +123,8 @@ class _DevToolsSheetBody extends StatelessWidget {
     this.onSimulateSeekerTransitInZone,
     this.onSimulateSeekerWalkInZone,
     this.onSendTestPush,
+    this.tricksterCharges = 0,
+    this.onToggleTrickster,
   });
 
   final GameSession session;
@@ -132,6 +143,8 @@ class _DevToolsSheetBody extends StatelessWidget {
   final VoidCallback? onSimulateSeekerTransitInZone;
   final VoidCallback? onSimulateSeekerWalkInZone;
   final VoidCallback? onSendTestPush;
+  final int tricksterCharges;
+  final VoidCallback? onToggleTrickster;
 
   static const _orderedPhases = RoundPhase.values;
 
@@ -348,6 +361,16 @@ class _DevToolsSheetBody extends StatelessWidget {
                   avatar: const Icon(Icons.notifications_active, size: 15),
                   label: const Text('Test Push (5s Delay)'),
                   onPressed: onSendTestPush,
+                ),
+              if (onToggleTrickster != null)
+                ActionChip(
+                  avatar: const Icon(Icons.theater_comedy_outlined, size: 15),
+                  label: Text(
+                    tricksterCharges > 0
+                        ? 'Trickster Guard: ON ($tricksterCharges)'
+                        : 'Trickster Guard: OFF',
+                  ),
+                  onPressed: onToggleTrickster,
                 ),
             ],
           ),

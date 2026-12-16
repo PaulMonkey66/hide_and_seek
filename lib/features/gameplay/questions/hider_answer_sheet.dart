@@ -56,6 +56,8 @@ class _HiderAnswerSheetBodyState extends ConsumerState<HiderAnswerSheetBody> {
 
   bool _busy = false;
   bool _timeoutTriggered = false;
+  bool _autoCommitTriggered = false;
+  bool _preferManualMode = false;
   String? _error;
 
   PickedPhotoBytes? _pickedPhoto;
@@ -112,6 +114,103 @@ class _HiderAnswerSheetBodyState extends ConsumerState<HiderAnswerSheetBody> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _commitAutoSend(RoundQuestion q) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(questionRepositoryProvider).commitAutoSend(
+            gameId: widget.gameId,
+            questionId: q.questionId,
+          );
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _holdAutoSend(RoundQuestion q) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(questionRepositoryProvider).holdAutoSend(
+            gameId: widget.gameId,
+            questionId: q.questionId,
+          );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _evaluateNow(RoundQuestion q) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _preferManualMode = false;
+    });
+    try {
+      await ref.read(questionRepositoryProvider).evaluateQuestionNow(
+            gameId: widget.gameId,
+            questionId: q.questionId,
+          );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _lieTrickster(RoundQuestion q, String liedAnswer) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(questionRepositoryProvider).lieTricksterAnswer(
+            gameId: widget.gameId,
+            questionId: q.questionId,
+            answerValue: liedAnswer,
+            answerNote: _noteCtrl.text.trim().isNotEmpty
+                ? _noteCtrl.text.trim()
+                : null,
+          );
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _showCardStubMessage(String cardName) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '$cardName power-up activates in Steps 17–18 (Digital Deck & Card Effects).',
+        ),
+      ),
+    );
   }
 
   Future<void> _pickPhoto(PhotoPickSource source) async {
@@ -188,6 +287,28 @@ class _HiderAnswerSheetBodyState extends ConsumerState<HiderAnswerSheetBody> {
     }
 
     final catalog = ref.watch(gameCatalogProvider).valueOrNull;
+    final evalAsync = ref.watch(
+      hiderQuestionEvalProvider((
+        gameId: widget.gameId,
+        roundId: q.roundId,
+        questionId: q.questionId,
+        isHider: true,
+      )),
+    );
+    final eval = evalAsync.valueOrNull;
+
+    if (eval != null &&
+        q.isPending &&
+        eval.isAutoSendDue(serverNowMs) &&
+        !_autoCommitTriggered &&
+        !_busy) {
+      _autoCommitTriggered = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(_commitAutoSend(q));
+      });
+    }
+
     QuestionDef? def;
     if (catalog != null) {
       for (final d in catalog.questions) {
@@ -389,6 +510,23 @@ class _HiderAnswerSheetBodyState extends ConsumerState<HiderAnswerSheetBody> {
               ),
             ],
             const SizedBox(height: 12),
+            if (eval != null && q.isPending && !_preferManualMode) ...[
+              _AutoEvalReactionCard(
+                question: q,
+                eval: eval,
+                serverNowMs: serverNowMs,
+                validAnswers: validAnswers,
+                tentaclesController: _tentaclesPoiCtrl,
+                busy: _busy,
+                onSendNow: () => _commitAutoSend(q),
+                onHold: () => _holdAutoSend(q),
+                onEvaluateNow: () => _evaluateNow(q),
+                onPreferManual: () => setState(() => _preferManualMode = true),
+                onLieTrickster: (ans) => _lieTrickster(q, ans),
+                onCardStub: _showCardStubMessage,
+              ),
+              const SizedBox(height: 12),
+            ],
             if (q.category == QuestionCategory.photos) ...[
               Wrap(
                 spacing: 8,
@@ -467,6 +605,7 @@ class _HiderAnswerSheetBodyState extends ConsumerState<HiderAnswerSheetBody> {
             ] else if (q.category == QuestionCategory.tentacles) ...[
               TextField(
                 controller: _tentaclesPoiCtrl,
+                onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   labelText: 'Closest POI Name',
                   hintText: 'e.g., Polygon Gallery / Burnaby Hospital',
@@ -596,6 +735,290 @@ class _InfoChipBox extends StatelessWidget {
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AutoEvalReactionCard extends StatelessWidget {
+  const _AutoEvalReactionCard({
+    required this.question,
+    required this.eval,
+    required this.serverNowMs,
+    required this.validAnswers,
+    required this.tentaclesController,
+    required this.busy,
+    required this.onSendNow,
+    required this.onHold,
+    required this.onEvaluateNow,
+    required this.onPreferManual,
+    required this.onLieTrickster,
+    required this.onCardStub,
+  });
+
+  final RoundQuestion question;
+  final HiderQuestionEval eval;
+  final int serverNowMs;
+  final List<String> validAnswers;
+  final TextEditingController tentaclesController;
+  final bool busy;
+  final VoidCallback onSendNow;
+  final VoidCallback onHold;
+  final VoidCallback onEvaluateNow;
+  final VoidCallback onPreferManual;
+  final ValueChanged<String> onLieTrickster;
+  final ValueChanged<String> onCardStub;
+
+  @override
+  Widget build(BuildContext context) {
+    if (eval.status == HiderEvalStatus.awaitingModeChoice) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: JetLagColors.cardPureWhite,
+          borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+          border: Border.all(color: JetLagColors.midnightNavy, width: 1.5),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'ASK EACH QUESTION — CHOOSE REPLY MODE',
+              style: GoogleFonts.montserrat(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.6,
+                color: JetLagColors.midnightNavy,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Calculate the answer automatically using server GPS/boundaries, or answer manually below.',
+              style: TextStyle(fontSize: 12.5, height: 1.3),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: busy ? null : onEvaluateNow,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: JetLagColors.midnightNavy,
+                    foregroundColor: JetLagColors.cardPureWhite,
+                  ),
+                  icon: const Icon(Icons.auto_awesome, size: 16),
+                  label: const Text('Auto-Compute Clue'),
+                ),
+                OutlinedButton(
+                  onPressed: busy ? null : onPreferManual,
+                  child: const Text('Answer Manually'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (eval.status == HiderEvalStatus.fallbackManual) {
+      return _InfoChipBox(
+        icon: Icons.edit_location_alt_outlined,
+        text:
+            eval.summary ??
+            'Auto-evaluation inconclusive — please submit your answer manually below.',
+      );
+    }
+
+    final isTrickster = eval.status == HiderEvalStatus.tricksterPaused;
+    final isReaction = eval.status == HiderEvalStatus.pendingReaction;
+    final borderColor = isTrickster
+        ? JetLagColors.expansionPurple
+        : isReaction
+        ? JetLagColors.measuringGreen
+        : JetLagColors.midnightNavy;
+
+    final lieOptions = validAnswers
+        .where(
+          (a) =>
+              a.toLowerCase() != 'i cannot answer the question' &&
+              a.toLowerCase() != (eval.calculatedAnswer ?? '').toLowerCase(),
+        )
+        .toList();
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: borderColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+        border: Border.all(color: borderColor, width: 1.6),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isTrickster
+                    ? Icons.theater_comedy_outlined
+                    : isReaction
+                    ? Icons.bolt
+                    : Icons.auto_awesome,
+                size: 16,
+                color: borderColor,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  isTrickster
+                      ? 'TRICKSTER GUARD — AUTO-SEND PAUSED'
+                      : isReaction
+                      ? (eval.isHeldByHider
+                            ? 'HELD — AUTO-SENDING IN ${eval.formattedAutoSendRemaining(serverNowMs)}'
+                            : 'AUTO-SENDING IN ${eval.formattedAutoSendRemaining(serverNowMs)}')
+                      : 'AUTO-SUGGESTED ANSWER',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: borderColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Calculated: ${eval.calculatedAnswer ?? "..."}',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: JetLagColors.midnightNavy,
+                ),
+          ),
+          if (eval.summary != null && eval.summary!.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              eval.summary!,
+              style: const TextStyle(fontSize: 12, height: 1.35),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                onPressed: busy ? null : onSendNow,
+                style: FilledButton.styleFrom(
+                  backgroundColor: isTrickster
+                      ? JetLagColors.measuringGreen
+                      : JetLagColors.midnightNavy,
+                  foregroundColor: JetLagColors.cardPureWhite,
+                ),
+                icon: const Icon(Icons.send, size: 15),
+                label: Text(
+                  isTrickster
+                      ? 'Confirm Truth (${eval.calculatedAnswer ?? ""})'
+                      : isReaction
+                      ? 'Send Now'
+                      : 'Confirm & Send',
+                ),
+              ),
+              if (isReaction && !eval.isHeldByHider)
+                OutlinedButton.icon(
+                  onPressed: busy ? null : onHold,
+                  icon: const Icon(Icons.pause_circle_outline, size: 16),
+                  label: const Text('Hold (4:55)'),
+                ),
+              OutlinedButton(
+                onPressed: busy ? null : onPreferManual,
+                child: const Text('Override Manual'),
+              ),
+            ],
+          ),
+          if (isTrickster) ...[
+            const SizedBox(height: 10),
+            Text(
+              'CURSE OF THE TRICKSTER — SEND FALSE CLUE INSTEAD:',
+              style: GoogleFonts.montserrat(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.6,
+                color: JetLagColors.expansionPurple,
+              ),
+            ),
+            const SizedBox(height: 6),
+            if (question.category == QuestionCategory.tentacles)
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    onPressed: busy || tentaclesController.text.trim().isEmpty
+                        ? null
+                        : () => onLieTrickster(tentaclesController.text.trim()),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: JetLagColors.expansionPurple,
+                      foregroundColor: JetLagColors.cardPureWhite,
+                    ),
+                    icon: const Icon(Icons.masks, size: 15),
+                    label: const Text('Lie (Use Text Below)'),
+                  ),
+                  if ((eval.calculatedAnswer ?? '') != 'Not within reach')
+                    OutlinedButton(
+                      onPressed: busy
+                          ? null
+                          : () => onLieTrickster('Not within reach'),
+                      child: const Text('Lie: Not within reach'),
+                    ),
+                ],
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final alt in lieOptions)
+                    FilledButton.icon(
+                      onPressed: busy ? null : () => onLieTrickster(alt),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: JetLagColors.expansionPurple,
+                        foregroundColor: JetLagColors.cardPureWhite,
+                      ),
+                      icon: const Icon(Icons.masks, size: 15),
+                      label: Text('Lie: $alt'),
+                    ),
+                ],
+              ),
+          ],
+          if (isReaction) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.block_outlined, size: 14),
+                  label: const Text('Veto'),
+                  onPressed: () => onCardStub('Veto'),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.shuffle, size: 14),
+                  label: const Text('Randomize'),
+                  onPressed: () => onCardStub('Randomize'),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.psychology_alt_outlined, size: 14),
+                  label: const Text('Drained Brain'),
+                  onPressed: () => onCardStub('Drained Brain'),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

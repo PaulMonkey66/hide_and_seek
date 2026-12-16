@@ -120,6 +120,9 @@ class RoundQuestion {
     this.askCountForDef = 1,
     this.status = RoundQuestionStatus.pending,
     this.answerModeRequested = 'manual',
+    this.effectiveAnswerMode,
+    this.answeredByMode,
+    this.targetGeometry,
     required this.askedByUid,
     required this.askedByName,
     required this.askedAtEpochMs,
@@ -149,6 +152,9 @@ class RoundQuestion {
   final int askCountForDef;
   final RoundQuestionStatus status;
   final String answerModeRequested;
+  final String? effectiveAnswerMode;
+  final String? answeredByMode;
+  final Map<String, dynamic>? targetGeometry;
   final String askedByUid;
   final String askedByName;
   final int askedAtEpochMs;
@@ -194,6 +200,11 @@ class RoundQuestion {
       askCountForDef: (json['askCountForDef'] as num?)?.toInt() ?? 1,
       status: RoundQuestionStatus.fromWire(json['status']?.toString()),
       answerModeRequested: (json['answerModeRequested'] ?? 'manual').toString(),
+      effectiveAnswerMode: json['effectiveAnswerMode']?.toString(),
+      answeredByMode: json['answeredByMode']?.toString(),
+      targetGeometry: json['targetGeometry'] is Map
+          ? Map<String, dynamic>.from(json['targetGeometry'] as Map)
+          : null,
       askedByUid: (json['askedByUid'] ?? '').toString(),
       askedByName: (json['askedByName'] ?? 'Seeker').toString(),
       askedAtEpochMs: (json['askedAtEpochMs'] as num?)?.toInt() ?? 0,
@@ -247,6 +258,96 @@ class VaultPhotoItem {
       photoUrl: (json['photoUrl'] ?? '').toString(),
       storagePath: (json['storagePath'] ?? '').toString(),
       capturedAtEpochMs: (json['capturedAtEpochMs'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// Server-side Hider-private Step 15 evaluation status in `hiderPrivate/eval_{qId}`.
+enum HiderEvalStatus {
+  awaitingModeChoice('awaiting_mode_choice'),
+  pendingConfirm('pending_confirm'),
+  pendingReaction('pending_reaction'),
+  tricksterPaused('trickster_paused'),
+  committed('committed'),
+  fallbackManual('fallback_manual');
+
+  const HiderEvalStatus(this.wireValue);
+
+  final String wireValue;
+
+  static HiderEvalStatus fromWire(String? raw) {
+    for (final s in HiderEvalStatus.values) {
+      if (s.wireValue == raw) return s;
+    }
+    return HiderEvalStatus.pendingConfirm;
+  }
+}
+
+/// Strictly Hider-private Step 15 evaluation + Option A Auto-Send reaction state.
+class HiderQuestionEval {
+  const HiderQuestionEval({
+    required this.questionId,
+    required this.hiderUid,
+    required this.effectiveMode,
+    required this.status,
+    this.calculatedAnswer,
+    this.confidence,
+    this.summary,
+    this.autoSendAtEpochMs,
+    this.isHeldByHider = false,
+    this.tricksterGuarded = false,
+    this.liedViaTrickster = false,
+    this.computedAtEpochMs,
+    this.updatedAtEpochMs = 0,
+  });
+
+  final String questionId;
+  final String hiderUid;
+  final String effectiveMode;
+  final HiderEvalStatus status;
+  final String? calculatedAnswer;
+  final String? confidence;
+  final String? summary;
+  final int? autoSendAtEpochMs;
+  final bool isHeldByHider;
+  final bool tricksterGuarded;
+  final bool liedViaTrickster;
+  final int? computedAtEpochMs;
+  final int updatedAtEpochMs;
+
+  int remainingAutoSendMs(int nowEpochMs) {
+    if (autoSendAtEpochMs == null) return 0;
+    return math.max(0, autoSendAtEpochMs! - nowEpochMs);
+  }
+
+  String formattedAutoSendRemaining(int nowEpochMs) {
+    final remSec = (remainingAutoSendMs(nowEpochMs) / 1000).ceil();
+    final mins = (remSec ~/ 60).toString();
+    final secs = (remSec % 60).toString().padLeft(2, '0');
+    return '$mins:$secs';
+  }
+
+  bool isAutoSendDue(int nowEpochMs) =>
+      status == HiderEvalStatus.pendingReaction &&
+      !tricksterGuarded &&
+      autoSendAtEpochMs != null &&
+      nowEpochMs >= autoSendAtEpochMs!;
+
+  factory HiderQuestionEval.fromJson(Map<String, dynamic> json) {
+    return HiderQuestionEval(
+      questionId: (json['questionId'] ?? '').toString(),
+      hiderUid: (json['hiderUid'] ?? '').toString(),
+      effectiveMode: (json['effectiveMode'] ?? 'auto_send').toString(),
+      status: HiderEvalStatus.fromWire(json['status']?.toString()),
+      calculatedAnswer: json['calculatedAnswer']?.toString(),
+      confidence: json['confidence']?.toString(),
+      summary: json['summary']?.toString(),
+      autoSendAtEpochMs: (json['autoSendAtEpochMs'] as num?)?.toInt(),
+      isHeldByHider: json['isHeldByHider'] == true,
+      tricksterGuarded: json['tricksterGuarded'] == true,
+      liedViaTrickster: json['liedViaTrickster'] == true,
+      computedAtEpochMs: (json['computedAtEpochMs'] as num?)?.toInt(),
+      updatedAtEpochMs: (json['updatedAtEpochMs'] as num?)?.toInt() ?? 0,
     );
   }
 }

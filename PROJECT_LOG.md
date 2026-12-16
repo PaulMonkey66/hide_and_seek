@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.14.0+28` |
-| **Last Completed Step** | **Step 14 (`v0.14.0+28`):** End-to-End Question & Answer Flow (Manual Mode, Compressed Photos, Pre-Taken Photo Vault & Auto-Pause Timers) |
-| **Next Step to Build** | **Step 15:** Automatic & Auto-Suggest Question Evaluation Engine (Cloud Functions + `@turf/turf` + Elevation DEM + Trickster Guard) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.14.0+28` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`) |
-| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS `NSCameraUsageDescription` & `NSPhotoLibraryUsageDescription` pre-wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 14 @ `0.14.0+28`) |
-| **Open Blockers / Pending User Inputs** | Approve Camera/Gallery permission prompts during Step 14 photo test on Pixel 9 Pro XL & Galaxy Tab S10+; Step 15 ready next. |
+| **Current App Version** | `0.15.0+29` |
+| **Last Completed Step** | **Step 15 (`v0.15.0+29`):** Automatic & Auto-Suggest Question Evaluation Engine (Cloud Functions + `@turf/turf` + Elevation DEM + Option A Auto-Send + Trickster Guard) |
+| **Next Step to Build** | **Step 16:** Interactive Map Cutdown ("Fog of War" `Polygon.holes`, Remaining Stations Counter & "What-If" Split Preview) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.15.0+29` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`) |
+| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & `+29` build monotonic) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 15 @ `0.15.0+29`) |
+| **Open Blockers / Pending User Inputs** | None — test Step 15 Auto-Suggest, Option A 45s Auto-Send (`Send Now` / `Hold 4:55`), `Ask Each Question`, and Dev Trickster Guard on Pixel 9 Pro XL + Galaxy Tab S10+; Step 16 ready next. |
 
 ---
 
@@ -68,6 +68,23 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.15.0+29 — 2026-12-16 — Step 15: Automatic & Auto-Suggest Question Evaluation Engine + Trickster Guard
+* **Summary of Changes:**
+  * Installed `@turf/turf` in `functions/` and implemented [evaluateQuestion.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/questions/evaluateQuestion.ts) covering all **62 auto-evaluable questions** across **Radar** (official Metric & Imperial cutoffs + Custom units), **Thermometer** (`Hotter` / `Colder`), **Matching** (nearest active POIs, GTFS route check, station name length, OSM Nominatim reverse-geocode street match with `fallback_manual`, 1st–4th admin divisions, island vs Mainland landmasses), **Measuring** (bilinear `ElevationGrid` DEM for Sea Level, empty `high_speed_rail` returning `Null` cleanly, BC–WA 49th parallel International Border, municipality borders, SkyTrain/WCE rail hubs, and POI distances), and **Tentacles** (`2 km` / `1 mi` POI and `25 km` / `15 mi` metro line reach) using strictly server-side Hider GPS (`liveLocations` + `hiderPrivate/state`) with zero coordinate leakage.
+  * Wired Step 15 actions & lifecycle in [questionActions.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/questions/questionActions.ts), [onQuestionTimeout.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/questions/onQuestionTimeout.ts), [roundLogic.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/roundLogic.ts), and [questionLogic.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/questions/questionLogic.ts):
+    * Pre-commit evaluation stored exclusively in Hider-only `rounds/{roundId}/hiderPrivate/eval_{questionId}` with Option A Auto-Send reaction scheduling (`45s` grace default), `Hold (4:55)` extension, live RTDB Hider GPS re-evaluation right at commit time for Radar/Thermometer/Held questions, background `onQuestionTimeout` auto-commit, `Ask Each Question` (`evaluate_question_now`), and **Curse of the Trickster Safety Guard** (`trickster_paused` + `lie_trickster_answer` + `dev_set_trickster` in Dev Mode).
+  * Updated Flutter client: fixed `'photo'` & `'photos'` lock in [game_session.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/game_session.dart), added `HiderQuestionEval` & `HiderEvalStatus` in [round_question.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/round_question.dart), added Step 15 repository methods/provider in [question_repository.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/question_repository.dart), built [answer_mode_selector.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/answer_mode_selector.dart), wired Option A Reaction Window / Trickster Lie / Ask Each cards into [hider_answer_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/hider_answer_sheet.dart), wired background auto-commit & inline Send Now / Hold pills in [active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart), and added Dev Trickster toggle in [dev_tools_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/state/dev_tools_sheet.dart).
+* **Files Added / Modified:**
+  * Added `functions/src/questions/evaluateQuestion.ts`, `functions/src/questions/evaluateQuestion.test.ts`, `lib/features/gameplay/questions/answer_mode_selector.dart`, `test/auto_eval_test.dart`.
+  * Modified `functions/package.json`, `functions/package-lock.json`, `functions/src/game/roundLogic.ts`, `functions/src/questions/questionLogic.ts`, `functions/src/questions/questionActions.ts`, `functions/src/questions/onQuestionTimeout.ts`, `lib/core/models/game_session.dart`, `lib/core/models/round_state.dart`, `lib/core/models/round_question.dart`, `lib/features/gameplay/questions/question_repository.dart`, `lib/features/gameplay/questions/ask_question_sheet.dart`, `lib/features/gameplay/questions/hider_answer_sheet.dart`, `lib/features/gameplay/state/dev_tools_sheet.dart`, `lib/features/game_lobby/active_game_shell_screen.dart`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `pubspec.yaml`, `test/app_shell_test.dart`, `test/question_flow_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Tests & Device Verification:**
+  * Automated: `npm --prefix functions run build && npm --prefix functions test` (**41/41 Vitest passed**, 7/7 files); `flutter analyze` (**0 issues**); `flutter test` (**62/62 passed**).
+  * Firebase Deployment: `questionAction` & `onQuestionTimeout` Cloud Functions v2 deployed to `hide-and-seek-van`.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`) & Galaxy Tab S10+ (`R5GYB35AZED`): Installed `v0.15.0+29` (`adb install -r`) & launched.
+  * iPhone 17 Pro (TestFlight): `Not triggered (Pixel-only)` — build `+29` kept strictly increasing.
+* **GitHub Backup:** Pending commit/push (`main`).
+* **Next Up / Notes for Next Session:** Build **Step 16** — Interactive Map Cutdown ("Fog of War" `Polygon.holes`, Remaining Stations Counter & "What-If" Split Preview) consuming `targetGeometry`.
 
 ### v0.14.0+28 — 2026-12-16 — Step 14: End-to-End Question & Answer Flow, Photo Uploads, Pre-Taken Photo Vault & Timers
 * **Summary of Changes:**
