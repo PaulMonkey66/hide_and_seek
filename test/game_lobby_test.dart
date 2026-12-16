@@ -594,7 +594,11 @@ void main() {
       await tester.tap(find.text('Start Round'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Round 1 • K7M9P2'), findsOneWidget);
+      expect(find.text('R1'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text('PREP')),
+        findsOneWidget,
+      );
       expect(find.text('HIDER'), findsOneWidget);
       expect(find.text('Mock Map'), findsOneWidget);
     },

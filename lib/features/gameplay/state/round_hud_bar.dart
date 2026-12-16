@@ -5,7 +5,8 @@ import '../../../app/design_tokens.dart';
 import '../../../core/models/game_session.dart';
 import '../../../core/models/round_state.dart';
 
-/// Live 5-Step Round Workflow, Pause / Rest & Hiding Zone Lock-In controls card.
+/// Compact Round Controls Card rendered inside the expandable bottom drawer.
+/// Holds phase actions, Pause/Rest, Endgame override, and Hiding Zone lock-in.
 class RoundHudBar extends StatelessWidget {
   const RoundHudBar({
     super.key,
@@ -25,7 +26,6 @@ class RoundHudBar extends StatelessWidget {
     this.onTogglePause,
     this.onTriggerEndgame,
     this.onMarkFound,
-    this.onDevJumpPhase,
   });
 
   final GameSession session;
@@ -45,25 +45,9 @@ class RoundHudBar extends StatelessWidget {
   final VoidCallback? onTogglePause;
   final VoidCallback? onTriggerEndgame;
   final VoidCallback? onMarkFound;
-  final void Function(RoundPhase targetPhase)? onDevJumpPhase;
 
   bool get _isHider => myRole == PlayerRole.hider;
   bool get _canControlStart => isHost || _isHider;
-
-  int get _stepIndex {
-    switch (round.phase) {
-      case RoundPhase.prep:
-        return 1;
-      case RoundPhase.hiding:
-        return 2;
-      case RoundPhase.seeking:
-        return 3;
-      case RoundPhase.endgame:
-        return 4;
-      case RoundPhase.found:
-        return 5;
-    }
-  }
 
   Color _phaseColor() {
     if (clockSnapshot.isPaused) return JetLagColors.warmMarigold;
@@ -90,34 +74,6 @@ class RoundHudBar extends StatelessWidget {
       case 'small':
       default:
         return '30m';
-    }
-  }
-
-  String _roleGuidanceText() {
-    switch (round.phase) {
-      case RoundPhase.prep:
-        return _isHider
-            ? 'Step 1 (Prep): Agree on your Starting Hub, then start the Hiding Period to head out.'
-            : 'Step 1 (Prep): Meet at the Starting Hub while Host/Hider starts the Hiding Period.';
-      case RoundPhase.hiding:
-        if (_isHider) {
-          return round.hidingZoneLocked
-              ? 'Step 2 (Hiding): Private ${round.formattedZoneRadius} zone locked. Head inside before Seeking starts.'
-              : 'Step 2 (Hiding): Travel on transit & tap Lock Hiding Zone before the countdown hits 00:00:00.';
-        }
-        return round.hidingZoneLocked
-            ? 'Step 2 (Hiding): Hider locked their private stop. Wait for the countdown to start Seeking.'
-            : 'Step 2 (Hiding): Stay put while the Hider rides transit to pick a station.';
-      case RoundPhase.seeking:
-        return _isHider
-            ? 'Step 3 (Seeking): Seekers are hunting. Stay inside your ${round.formattedZoneRadius} circle! (Q&A + Deck arrive in Steps 14–17.)'
-            : 'Step 3 (Seeking): Ride transit to narrow down the Hider\'s station. (Q&A + Cutdown arrive in Steps 14–16.)';
-      case RoundPhase.endgame:
-        return _isHider
-            ? 'Step 4 (ENDGAME ACTIVE): Seekers reached your zone. Stay put in your hiding spot until tagged!'
-            : 'Step 4 (ENDGAME ACTIVE): Search on foot inside the station zone until you spot the Hider.';
-      case RoundPhase.found:
-        return 'Step 5 (Found): Hiding clock locked at ${clockSnapshot.formattedClock}. Multi-round rotation arrives in Step 19.';
     }
   }
 
@@ -161,9 +117,7 @@ class RoundHudBar extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    clockSnapshot.isCountdown
-                        ? 'COUNTDOWN ON MAP'
-                        : 'HIDING CLOCK ON MAP',
+                    'ROUND ${round.roundNumber} CONTROLS',
                     style: GoogleFonts.montserrat(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
@@ -172,46 +126,16 @@ class RoundHudBar extends StatelessWidget {
                     ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: JetLagColors.trayOffWhite,
-                    borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
-                    border: Border.all(
-                      color: JetLagColors.midnightNavy.withValues(alpha: 0.16),
-                    ),
-                  ),
-                  child: Text(
-                    'STEP $_stepIndex/5',
-                    style: GoogleFonts.montserrat(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      color: JetLagColors.midnightNavy,
-                    ),
+                Text(
+                  clockSnapshot.formattedClock,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: JetLagColors.midnightNavy,
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 8),
-            _PhaseStepperStrip(
-              activeStep: _stepIndex,
-              onStepTap: isBusy ? null : onDevJumpPhase,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _roleGuidanceText(),
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.3,
-                fontWeight: FontWeight.w600,
-                color: round.phase == RoundPhase.endgame
-                    ? JetLagColors.signalRed
-                    : JetLagColors.midnightNavy,
-              ),
             ),
             if (isPaused || clockSnapshot.totalPausedSec > 0) ...[
               const SizedBox(height: 8),
@@ -504,71 +428,6 @@ class RoundHudBar extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _PhaseStepperStrip extends StatelessWidget {
-  const _PhaseStepperStrip({required this.activeStep, this.onStepTap});
-
-  final int activeStep;
-  final void Function(RoundPhase phase)? onStepTap;
-
-  static const _labels = <String>[
-    '1 Prep',
-    '2 Hide',
-    '3 Seek',
-    '4 Endgame',
-    '5 Found',
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (var i = 0; i < _labels.length; i++) ...[
-          Expanded(
-            child: InkWell(
-              onTap: onStepTap == null
-                  ? null
-                  : () => onStepTap!(RoundPhase.values[i]),
-              borderRadius: BorderRadius.circular(3),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                decoration: BoxDecoration(
-                  color: (i + 1) == activeStep
-                      ? JetLagColors.midnightNavy
-                      : (i + 1) < activeStep
-                      ? JetLagColors.measuringGreen.withValues(alpha: 0.16)
-                      : JetLagColors.trayOffWhite,
-                  borderRadius: BorderRadius.circular(3),
-                  border: Border.all(
-                    color: (i + 1) == activeStep
-                        ? JetLagColors.midnightNavy
-                        : JetLagColors.midnightNavy.withValues(alpha: 0.12),
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  _labels[i],
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.montserrat(
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w800,
-                    color: (i + 1) == activeStep
-                        ? JetLagColors.cardPureWhite
-                        : JetLagColors.midnightNavy.withValues(
-                            alpha: (i + 1) < activeStep ? 0.9 : 0.55,
-                          ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (i < _labels.length - 1) const SizedBox(width: 4),
-        ],
-      ],
     );
   }
 }

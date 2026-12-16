@@ -748,8 +748,10 @@ void main() {
         expect(find.textContaining('Lonsdale Quay'), findsWidgets);
         // Single active broadcast clock on screen (not duplicated inside RoundHudBar).
         expect(find.text('00:00:50'), findsOneWidget);
-        expect(find.text('STEP 2/5'), findsOneWidget);
+        expect(find.text('HIDING'), findsOneWidget);
 
+        await tester.tap(find.byKey(const Key('dock_expand_toggle')));
+        await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
           find.text('Pause / Rest'),
           150,
@@ -850,8 +852,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(capturedConfig!.circles.first.strokeWidth, 3);
-        expect(find.text('STEP 3/5'), findsOneWidget);
+        expect(find.text('SEEKING'), findsOneWidget);
 
+        await tester.tap(find.byKey(const Key('dock_expand_toggle')));
+        await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
           find.text('Seekers Entered Zone (Start Endgame)'),
           150,
@@ -866,7 +870,7 @@ void main() {
 
         expect(capturedConfig!.circles.first.strokeWidth, 5);
         expect(find.text('ENDGAME — STAY INSIDE ZONE'), findsOneWidget);
-        expect(find.text('STEP 4/5'), findsOneWidget);
+        expect(find.text('ENDGAME'), findsWidgets);
       },
     );
 
@@ -1163,10 +1167,18 @@ void main() {
         expect(find.textContaining('Lonsdale Quay'), findsNothing);
         expect(find.text('PREVIEWING AS SEEKER (Local Only)'), findsOneWidget);
 
-        // Tap 1 Prep pill directly to rewind back to Step 1.
+        // Reopen Host Dev Tools and tap 1 Prep pill to rewind back to Prep.
+        await tester.tap(find.byIcon(Icons.build_circle_outlined));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('1 Prep'));
         await tester.pumpAndSettle();
-        expect(find.text('STEP 1/5'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('PREP'),
+          ),
+          findsOneWidget,
+        );
       },
     );
   });

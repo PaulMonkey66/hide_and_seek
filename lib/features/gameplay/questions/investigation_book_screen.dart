@@ -27,6 +27,7 @@ Future<void> openInvestigationBookScreen(
   required bool isDevHost,
   LatLng? liveSeekerLatLng,
   List<TransitHub> remainingStations = const <TransitHub>[],
+  int initialTabIndex = 0,
 }) {
   return Navigator.of(context).push<void>(
     MaterialPageRoute<void>(
@@ -37,6 +38,7 @@ Future<void> openInvestigationBookScreen(
         isDevHost: isDevHost,
         liveSeekerLatLng: liveSeekerLatLng,
         remainingStations: remainingStations,
+        initialTabIndex: initialTabIndex,
       ),
     ),
   );
@@ -52,6 +54,7 @@ class InvestigationBookScreen extends ConsumerStatefulWidget {
     required this.isDevHost,
     this.liveSeekerLatLng,
     this.remainingStations = const <TransitHub>[],
+    this.initialTabIndex = 0,
   });
 
   final session_models.GameSession session;
@@ -60,6 +63,7 @@ class InvestigationBookScreen extends ConsumerStatefulWidget {
   final bool isDevHost;
   final LatLng? liveSeekerLatLng;
   final List<TransitHub> remainingStations;
+  final int initialTabIndex;
 
   @override
   ConsumerState<InvestigationBookScreen> createState() =>
@@ -85,7 +89,11 @@ class _InvestigationBookScreenState
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTabIndex.clamp(0, 1),
+    );
     _pageController = PageController(initialPage: 0);
   }
 

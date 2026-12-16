@@ -86,6 +86,7 @@ class GameMapWidget extends ConsumerStatefulWidget {
     this.focusTarget,
     this.focusZoom = 14.2,
     this.focusRequestNonce = 0,
+    this.bottomOverlayOffset = 0.0,
     this.onTap,
     this.onCameraViewportChanged,
   });
@@ -107,6 +108,7 @@ class GameMapWidget extends ConsumerStatefulWidget {
   final LatLng? focusTarget;
   final double focusZoom;
   final int focusRequestNonce;
+  final double bottomOverlayOffset;
   final void Function(LatLng)? onTap;
   final void Function(double zoom, LatLngBounds? visibleRegion)?
   onCameraViewportChanged;
@@ -504,7 +506,7 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
               Positioned(
                 left: 12,
                 right: 72,
-                bottom: 36,
+                bottom: 36 + widget.bottomOverlayOffset,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -628,7 +630,7 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
               ),
               Positioned(
                 right: 12,
-                bottom: 14,
+                bottom: 14 + widget.bottomOverlayOffset,
                 child: FloatingActionButton.small(
                   heroTag: null,
                   tooltip: 'Recenter on Metro Vancouver',

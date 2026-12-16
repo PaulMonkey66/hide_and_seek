@@ -488,7 +488,7 @@ void main() {
     );
 
     testWidgets(
-      'Private Endgame shows STEP 4/5 & freeze banner ONLY to Hider while Seeker remains cleanly on STEP 3/5 (Seeking)',
+      'Private Endgame shows ENDGAME pill & freeze banner ONLY to Hider while Seeker remains cleanly on SEEKING',
       (tester) async {
         await tester.binding.setSurfaceSize(const Size(412, 915));
         addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -553,7 +553,9 @@ void main() {
 
         expect(hiderRoundRepo.subscribedToHiderPrivate, isTrue);
         expect(find.text('ENDGAME — STAY INSIDE ZONE'), findsOneWidget);
-        expect(find.text('STEP 4/5'), findsOneWidget);
+        expect(find.text('ENDGAME'), findsWidgets);
+        await tester.tap(find.byKey(const Key('dock_expand_toggle')));
+        await tester.pumpAndSettle();
         expect(find.text('ENDGAME ACTIVE (Private to Hider)'), findsOneWidget);
 
         // Emit foreground Endgame push & confirm pinned banner renders immediately without scrolling.
@@ -635,7 +637,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(seekerRoundRepo.subscribedToHiderPrivate, isFalse);
-        expect(find.text('STEP 3/5'), findsOneWidget);
+        expect(find.text('SEEKING'), findsOneWidget);
         expect(find.text('ENDGAME — SEARCH ZONE ON FOOT'), findsNothing);
         expect(find.text('ENDGAME ACTIVE (Private to Hider)'), findsNothing);
         expect(find.textContaining('Lonsdale Quay'), findsNothing);

@@ -81,6 +81,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
   LatLng? _whatIfThermEnd;
   Set<String> _manualStruckStationIds = <String>{};
   String? _loadedStrikeKey;
+  bool _dockExpanded = false;
 
   Future<void> _loadManualStrikes(String gameId, String roundId) async {
     final key = 'manual_struck_${gameId}_$roundId';
@@ -768,20 +769,151 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
         }
 
         final repo = ref.read(roundRepositoryProvider);
+        final canAnswerQuestion = isActuallyHider || isDevHost;
+
+        void openActiveOrBook({String? preferredQuestionId, int bookTab = 0}) {
+          RoundQuestion? target = activeQuestion;
+          if (preferredQuestionId != null && preferredQuestionId.isNotEmpty) {
+            for (final q in questions) {
+              if (q.questionId == preferredQuestionId && q.isPending) {
+                target = q;
+                break;
+              }
+            }
+          }
+          if (target != null && canAnswerQuestion) {
+            showHiderAnswerSheet(
+              context,
+              gameId: session.gameId,
+              question: target,
+            );
+            return;
+          }
+          openInvestigationBookScreen(
+            context,
+            session: session,
+            round: viewerRound,
+            effectiveRole: effectiveRole,
+            isDevHost: isDevHost,
+            liveSeekerLatLng: liveSeekerLatLng,
+            remainingStations: remainingStations,
+            initialTabIndex: bookTab,
+          );
+        }
+
+        void handleAlertTap(String type, String? qId) {
+          if (type == 'question_asked' || type == 'question_timed_out') {
+            openActiveOrBook(preferredQuestionId: qId, bookTab: 1);
+          } else if (type == 'question_answered') {
+            openInvestigationBookScreen(
+              context,
+              session: session,
+              round: viewerRound,
+              effectiveRole: effectiveRole,
+              isDevHost: isDevHost,
+              liveSeekerLatLng: liveSeekerLatLng,
+              remainingStations: remainingStations,
+              initialTabIndex: 1,
+            );
+          } else if (type == 'endgame' &&
+              isHider &&
+              (hiderPrivate?.hasZone ?? false)) {
+            _panMapTo(hiderPrivate!.zoneCenter!, zoom: 14.4);
+          }
+        }
+
+        if (pushState.pendingOpenGameId == session.gameId) {
+          final openType = pushState.pendingOpenAlertType ?? '';
+          final openQId = pushState.pendingOpenQuestionId;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            pushCtrl.consumePendingOpenAction();
+            handleAlertTap(openType, openQId);
+          });
+        }
+
+        final hasGpsOrPushAttention =
+            !trackingState.isTracking ||
+            !trackingState.isOnline ||
+            trackingState.pendingBufferedCount > 0 ||
+            (trackingState.isTracking && trackingState.needsBackgroundUpgrade) ||
+            (!kIsWeb && pushState.permissionDenied) ||
+            trackingState.errorMessage != null;
+
+        final Color phasePillBg = clockSnapshot.isPaused
+            ? JetLagColors.warmMarigold
+            : switch (viewerRound.phase) {
+                RoundPhase.prep => JetLagColors.photosSkyBlue,
+                RoundPhase.hiding => JetLagColors.radarOrange,
+                RoundPhase.seeking => JetLagColors.measuringGreen,
+                RoundPhase.endgame => JetLagColors.signalRed,
+                RoundPhase.found => JetLagColors.midnightNavy,
+              };
+        final String phasePillLabel = clockSnapshot.isPaused
+            ? 'PAUSED'
+            : (viewerRound.phase == RoundPhase.hiding
+                  ? 'HIDING'
+                  : viewerRound.phase.label.toUpperCase());
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(
-              'Round ${session.roundNumber} • ${session.roomCode}',
+            titleSpacing: 8,
+            title: Row(
+              children: [
+                Text(
+                  'R${session.roundNumber}',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: phasePillBg,
+                    borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                  ),
+                  child: Text(
+                    phasePillLabel,
+                    style: GoogleFonts.montserrat(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                      color: clockSnapshot.isPaused
+                          ? JetLagColors.midnightNavy
+                          : JetLagColors.cardPureWhite,
+                    ),
+                  ),
+                ),
+              ],
             ),
             actions: [
               Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: _GpsAppBarBadge(
+                  trackingState: trackingState,
+                  pushPermissionDenied: !kIsWeb && pushState.permissionDenied,
+                  onTap: () => setState(() => _dockExpanded = true),
+                ),
+              ),
+              Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: Chip(
-                  backgroundColor: isHider
-                      ? JetLagColors.signalRed
-                      : JetLagColors.measuringGreen,
-                  label: Text(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isHider
+                        ? JetLagColors.signalRed
+                        : JetLagColors.measuringGreen,
+                    borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                  ),
+                  child: Text(
                     effectiveRole.label,
                     style: GoogleFonts.montserrat(
                       fontSize: 10,
@@ -1003,76 +1135,190 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                           ),
                   icon: const Icon(Icons.build_circle_outlined),
                 ),
-              if (isHost)
-                IconButton(
-                  tooltip: 'End / Abandon Game Early',
-                  onPressed: _actionBusy
-                      ? null
-                      : () => _confirmAbandonGame(session),
-                  icon: const Icon(Icons.flag_outlined),
-                ),
             ],
           ),
           body: Column(
             children: [
               if (pushState.activeAlert != null)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                  padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
                   child: _ForegroundPushBanner(
                     alert: pushState.activeAlert!,
+                    onTap: () {
+                      final alert = pushState.activeAlert!;
+                      pushCtrl.dismissActiveAlert();
+                      handleAlertTap(alert.type, alert.questionId);
+                    },
                     onDismiss: pushCtrl.dismissActiveAlert,
                   ),
                 ),
-              Expanded(
-                flex: 3,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: GameMapWidget(
-                        showHeader: false,
-                        showEtaPlaceholder: true,
-                        showTransitDebugToggle: false,
-                        initialBounds: initialBounds,
-                        extraPolygons: mapPolygons,
-                        extraPolylines: mapPolylines,
-                        extraMarkers: extraMarkers,
-                        extraCircles: extraCircles,
-                        extraTileOverlays: mapTileOverlays,
-                        focusTarget: _focusTarget,
-                        focusZoom: _focusZoom,
-                        focusRequestNonce: _focusNonce,
-                        zoomHintText: overlays.zoomHintText,
-                        statusBadgeText:
-                            '${session.areaPackSummary.name.toUpperCase()} • ${session.scale.label.toUpperCase()}',
-                        onCameraViewportChanged: (zoom, bounds) {
-                          setState(() {
-                            _cameraZoom = zoom;
-                            _visibleRegion = bounds;
-                          });
-                        },
-                      ),
+              if (activeQuestion != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+                  child: _ActiveQuestionBannerCard(
+                    question: activeQuestion,
+                    eval: isHider ? activeEval : null,
+                    nowEpochMs: serverNowMs,
+                    canAnswer: canAnswerQuestion,
+                    onTapAnswer: () => openActiveOrBook(
+                      preferredQuestionId: activeQuestion!.questionId,
+                      bookTab: 1,
                     ),
-                    Positioned(
-                      top: viewerRound.phase == RoundPhase.endgame ? 48 : 12,
-                      left: 12,
-                      child: Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          Material(
-                            color: JetLagColors.midnightNavy.withValues(alpha: 0.90),
-                            borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                    onSendNow: canAnswerQuestion
+                        ? () => _runRoundAction(
+                            () => ref
+                                .read(questionRepositoryProvider)
+                                .commitAutoSend(
+                                  gameId: session.gameId,
+                                  questionId: activeQuestion!.questionId,
+                                ),
+                          )
+                        : null,
+                    onHoldAutoSend: canAnswerQuestion
+                        ? () => _runRoundAction(
+                            () => ref
+                                .read(questionRepositoryProvider)
+                                .holdAutoSend(
+                                  gameId: session.gameId,
+                                  questionId: activeQuestion!.questionId,
+                                ),
+                          )
+                        : null,
+                  ),
+                ),
+              if (previewAsSeeker)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 2),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: JetLagColors.warmMarigold.withValues(alpha: 0.28),
+                      borderRadius: BorderRadius.circular(
+                        JetLagRadii.tileRadius,
+                      ),
+                      border: Border.all(color: JetLagColors.warmMarigold),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.visibility_outlined,
+                          size: 15,
+                          color: JetLagColors.midnightNavy,
+                        ),
+                        const SizedBox(width: 6),
+                        const Expanded(
+                          child: Text(
+                            'PREVIEWING AS SEEKER (Local Only)',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: JetLagColors.midnightNavy,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () =>
+                              setState(() => _devPreviewAsSeeker = false),
+                          child: const Text('Exit Preview'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (hasGpsOrPushAttention)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+                  child: _AttentionBanner(
+                    trackingState: trackingState,
+                    pushPermissionDenied: !kIsWeb && pushState.permissionDenied,
+                    onStartGps: () {
+                      setState(() => _userStoppedGps = false);
+                      locationCtrl.startTracking(
+                        gameId: session.gameId,
+                        roundId: roundId,
+                        uid: currentUid,
+                        isHider: isActuallyHider,
+                        isEndgame: viewerRound.phase == RoundPhase.endgame,
+                      );
+                    },
+                    onUpgradeBackground: () =>
+                        locationCtrl.requestBackgroundUpgrade(),
+                    onEnablePushAlerts: () =>
+                        pushCtrl.requestPermissionAndSync(currentUid),
+                    onFlushOffline: () => locationCtrl.flushPending(),
+                  ),
+                ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    const collapsedDockHeight = 114.0;
+                    final expandedDockHeight = (constraints.maxHeight * 0.58)
+                        .clamp(280.0, 540.0);
+
+                    return Stack(
+                      children: [
+                        Positioned.fill(
+                          child: GameMapWidget(
+                            showHeader: false,
+                            showEtaPlaceholder: true,
+                            showTransitDebugToggle: false,
+                            initialBounds: initialBounds,
+                            extraPolygons: mapPolygons,
+                            extraPolylines: mapPolylines,
+                            extraMarkers: extraMarkers,
+                            extraCircles: extraCircles,
+                            extraTileOverlays: mapTileOverlays,
+                            focusTarget: _focusTarget,
+                            focusZoom: _focusZoom,
+                            focusRequestNonce: _focusNonce,
+                            zoomHintText: overlays.zoomHintText,
+                            statusBadgeText:
+                                '${session.areaPackSummary.name.toUpperCase()} • ${session.scale.label.toUpperCase()}',
+                            bottomOverlayOffset: collapsedDockHeight,
+                            onCameraViewportChanged: (zoom, bounds) {
+                              setState(() {
+                                _cameraZoom = zoom;
+                                _visibleRegion = bounds;
+                              });
+                            },
+                          ),
+                        ),
+                        Positioned(
+                          top: viewerRound.phase == RoundPhase.endgame
+                              ? 48
+                              : 12,
+                          left: 12,
+                          child: Material(
+                            color: JetLagColors.midnightNavy.withValues(
+                              alpha: 0.90,
+                            ),
+                            borderRadius: BorderRadius.circular(
+                              JetLagRadii.tileRadius,
+                            ),
                             elevation: 3,
                             child: InkWell(
-                              borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                              borderRadius: BorderRadius.circular(
+                                JetLagRadii.tileRadius,
+                              ),
                               onTap: () => showRemainingStationsDrawer(
                                 context,
                                 allStations: activeStations,
                                 cutdown: cutdown,
                                 manualStruckIds: _manualStruckStationIds,
                                 onToggleManualStrike: (hubId) =>
-                                    _toggleManualStrike(session.gameId, roundId, hubId),
-                                onZoomToStation: (hub) => _panMapTo(hub.latLng, zoom: 15.0),
+                                    _toggleManualStrike(
+                                      session.gameId,
+                                      roundId,
+                                      hubId,
+                                    ),
+                                onZoomToStation: (hub) =>
+                                    _panMapTo(hub.latLng, zoom: 15.0),
                               ),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
@@ -1091,475 +1337,1032 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                               ),
                             ),
                           ),
-                          if (hasActiveCutdown)
-                            Material(
-                              color: _showHatchOverlay
-                                  ? JetLagColors.fogOfWarSlate.withValues(alpha: 0.92)
-                                  : JetLagColors.midnightNavy.withValues(alpha: 0.78),
-                              borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
-                              elevation: 3,
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
-                                onTap: () => setState(
-                                  () => _showHatchOverlay = !_showHatchOverlay,
+                        ),
+                        if (viewerRound.phase == RoundPhase.endgame)
+                          Positioned(
+                            top: 12,
+                            left: 12,
+                            child: IgnorePointer(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
                                 ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                    vertical: 6,
+                                decoration: BoxDecoration(
+                                  color: JetLagColors.menuBannerRed,
+                                  borderRadius: BorderRadius.circular(
+                                    JetLagRadii.tileRadius,
                                   ),
-                                  child: Text(
-                                    _showHatchOverlay ? 'HATCH: ON' : 'HATCH: OFF',
-                                    style: GoogleFonts.montserrat(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.5,
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x38000000),
+                                      blurRadius: 6,
+                                      offset: Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.warning_amber_rounded,
+                                      size: 14,
                                       color: JetLagColors.cardPureWhite,
                                     ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (viewerRound.phase == RoundPhase.endgame)
-                      Positioned(
-                        top: 12,
-                        left: 12,
-                        child: IgnorePointer(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: JetLagColors.menuBannerRed,
-                              borderRadius: BorderRadius.circular(
-                                JetLagRadii.tileRadius,
-                              ),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x38000000),
-                                  blurRadius: 6,
-                                  offset: Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.warning_amber_rounded,
-                                  size: 14,
-                                  color: JetLagColors.cardPureWhite,
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  isHider
-                                      ? 'ENDGAME — STAY INSIDE ZONE'
-                                      : 'ENDGAME — SEARCH ZONE ON FOOT',
-                                  style: GoogleFonts.montserrat(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.6,
-                                    color: JetLagColors.cardPureWhite,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    Positioned(
-                      right: 12,
-                      bottom: 64,
-                      child: IgnorePointer(
-                        child: BroadcastTimerCard(
-                          clockSnapshot: clockSnapshot,
-                          standings: standings,
-                          activeHiderUid: session.currentHiderUid,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: ListView(
-                  padding: const EdgeInsets.all(12),
-                  children: [
-                    _LiveGpsStatusStrip(
-                      trackingState: trackingState,
-                      nowEpochMs: localNowMs,
-                      pushPermissionDenied:
-                          !kIsWeb && pushState.permissionDenied,
-                      onEnablePushAlerts: () =>
-                          pushCtrl.requestPermissionAndSync(currentUid),
-                      onStart: () {
-                        setState(() => _userStoppedGps = false);
-                        locationCtrl.startTracking(
-                          gameId: session.gameId,
-                          roundId: roundId,
-                          uid: currentUid,
-                          isHider: isActuallyHider,
-                          isEndgame: viewerRound.phase == RoundPhase.endgame,
-                        );
-                      },
-                      onStop: () {
-                        setState(() => _userStoppedGps = true);
-                        locationCtrl.stopTracking();
-                      },
-                      onUpgradeBackground: () =>
-                          locationCtrl.requestBackgroundUpgrade(),
-                      onFlushOffline: () => locationCtrl.flushPending(),
-                    ),
-                    const SizedBox(height: 8),
-                    if (previewAsSeeker)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: JetLagColors.warmMarigold.withValues(
-                            alpha: 0.25,
-                          ),
-                          borderRadius: BorderRadius.circular(
-                            JetLagRadii.tileRadius,
-                          ),
-                          border: Border.all(
-                            color: JetLagColors.warmMarigold,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.visibility_outlined,
-                              size: 16,
-                              color: JetLagColors.midnightNavy,
-                            ),
-                            const SizedBox(width: 8),
-                            const Expanded(
-                              child: Text(
-                                'PREVIEWING AS SEEKER (Local Only)',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: JetLagColors.midnightNavy,
-                                ),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () =>
-                                  setState(() => _devPreviewAsSeeker = false),
-                              child: const Text('Exit Preview'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    if (activeQuestion != null) ...[
-                      _ActiveQuestionBannerCard(
-                        question: activeQuestion,
-                        eval: isHider ? activeEval : null,
-                        nowEpochMs: serverNowMs,
-                        canAnswer: isActuallyHider || isDevHost,
-                        onTapAnswer: () => showHiderAnswerSheet(
-                          context,
-                          gameId: session.gameId,
-                          question: activeQuestion!,
-                        ),
-                        onSendNow: (isActuallyHider || isDevHost)
-                            ? () => _runRoundAction(
-                                () => ref
-                                    .read(questionRepositoryProvider)
-                                    .commitAutoSend(
-                                      gameId: session.gameId,
-                                      questionId: activeQuestion!.questionId,
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      isHider
+                                          ? 'ENDGAME — STAY INSIDE ZONE'
+                                          : 'ENDGAME — SEARCH ZONE ON FOOT',
+                                      style: GoogleFonts.montserrat(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.6,
+                                        color: JetLagColors.cardPureWhite,
+                                      ),
                                     ),
-                              )
-                            : null,
-                        onHoldAutoSend: (isActuallyHider || isDevHost)
-                            ? () => _runRoundAction(
-                                () => ref
-                                    .read(questionRepositoryProvider)
-                                    .holdAutoSend(
-                                      gameId: session.gameId,
-                                      questionId: activeQuestion!.questionId,
-                                    ),
-                              )
-                            : null,
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    if (_showWhatIfPreview)
-                      WhatIfPreviewCard(
-                        mode: _whatIfMode,
-                        unitSystem: session.unitSystem,
-                        selectedRadarMeters: _whatIfRadarMeters,
-                        remainingStations: remainingStations,
-                        seekerPin: liveSeekerLatLng ?? kMetroVancouverCenter,
-                        thermStart: _whatIfThermStart,
-                        thermEnd: _whatIfThermEnd,
-                        onModeChanged: (m) => setState(() => _whatIfMode = m),
-                        onRadarRadiusChanged: (r) =>
-                            setState(() => _whatIfRadarMeters = r),
-                        onSetThermStart: () => setState(() {
-                          _whatIfThermStart =
-                              liveSeekerLatLng ?? kMetroVancouverCenter;
-                          _whatIfThermEnd = null;
-                        }),
-                        onSetThermEnd: () => setState(() {
-                          _whatIfThermEnd =
-                              liveSeekerLatLng ?? kMetroVancouverCenter;
-                        }),
-                        onClose: () => setState(() => _showWhatIfPreview = false),
-                      ),
-                    RoundHudBar(
-                      session: session,
-                      round: viewerRound,
-                      hiderPrivate: hiderPrivate,
-                      clockSnapshot: clockSnapshot,
-                      myRole: effectiveRole,
-                      isHost: isHost,
-                      isBusy: _actionBusy,
-                      hasStationsLoaded: activeStations.isNotEmpty,
-                      onDevJumpPhase: isDevHost
-                          ? (phase) => _runRoundAction(
-                              () => repo.devSetPhase(
-                                gameId: session.gameId,
-                                targetPhase: phase,
+                                  ],
+                                ),
                               ),
-                            )
-                          : null,
-                      onPickStartStation: () async {
-                        final picked = await showStationPickerSheet(
-                          context,
-                          stations: activeStations,
-                          title: 'Pick Starting Hub',
-                          subtitle:
-                              'Shared starting transit stop for all Seekers & the Hider.',
-                          currentStationId: viewerRound.startStationId,
-                          confirmVerb: 'Set Start Hub',
-                        );
-                        if (picked == null) return;
-                        await _runRoundAction(() async {
-                          await repo.setStartStation(
-                            gameId: session.gameId,
-                            station: picked,
-                          );
-                          _panMapTo(picked.latLng, zoom: 13.6);
-                        });
-                      },
-                      onStartHiding: (devSec) => _runRoundAction(
-                        () => repo.startHiding(
-                          gameId: session.gameId,
-                          devDurationSec: devSec,
+                            ),
+                          ),
+                        Positioned(
+                          right: 12,
+                          bottom: collapsedDockHeight + 66,
+                          child: IgnorePointer(
+                            child: BroadcastTimerCard(
+                              clockSnapshot: clockSnapshot,
+                              standings: standings,
+                              activeHiderUid: session.currentHiderUid,
+                            ),
+                          ),
                         ),
-                      ),
-                      onPickHidingZone: () async {
-                        final picked = await showStationPickerSheet(
-                          context,
-                          stations: activeStations,
-                          title: 'Lock Private Hiding Zone',
-                          subtitle:
-                              'Center stop for your ${viewerRound.formattedZoneRadius} Hiding Zone. Hidden from Seekers.',
-                          currentStationId: hiderPrivate?.chosenStationId,
-                          confirmVerb: 'Lock Hiding Zone',
-                        );
-                        if (picked == null) return;
-                        await _runRoundAction(() async {
-                          await repo.lockHidingZone(
-                            gameId: session.gameId,
-                            station: picked,
-                          );
-                          ref.invalidate(
-                            hiderPrivateStateProvider((
-                              gameId: session.gameId,
-                              roundId: roundId,
-                              isHider: true,
-                            )),
-                          );
-                          _panMapTo(
-                            picked.latLng,
-                            zoom: viewerRound.zoneRadiusMeters >= 900
-                                ? 13.4
-                                : 14.4,
-                          );
-                        });
-                      },
-                      onZoomToHidingZone:
-                          (isHider && (hiderPrivate?.hasZone ?? false))
-                          ? () => _panMapTo(
-                              hiderPrivate!.zoneCenter!,
-                              zoom: hiderPrivate.zoneRadiusMeters >= 900
-                                  ? 13.4
-                                  : 14.4,
-                            )
-                          : null,
-                      onBeginSeeking: () => _runRoundAction(() async {
-                        TransitHub? fallback;
-                        if (!viewerRound.hidingZoneLocked) {
-                          fallback = await _resolveFallbackStation(
-                            activeStations,
-                            initialBounds,
-                          );
-                        }
-                        await repo.beginSeeking(
-                          gameId: session.gameId,
-                          fallbackStation: fallback,
-                        );
-                        if (isHider) {
-                          ref.invalidate(
-                            hiderPrivateStateProvider((
-                              gameId: session.gameId,
-                              roundId: roundId,
-                              isHider: true,
-                            )),
-                          );
-                        }
-                      }),
-                      onTogglePause: () => _runRoundAction(
-                        () => viewerRound.isPaused
-                            ? repo.resumeRound(gameId: session.gameId)
-                            : repo.pauseRound(gameId: session.gameId),
-                      ),
-                      onTriggerEndgame: () => _runRoundAction(
-                        () => repo.triggerEndgame(gameId: session.gameId),
-                      ),
-                      onMarkFound: () => _runRoundAction(
-                        () => repo.markFound(gameId: session.gameId),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: () => openInvestigationBookScreen(
-                            context,
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: _ExpandableGameDock(
+                            expanded: _dockExpanded,
+                            collapsedHeight: collapsedDockHeight,
+                            expandedHeight: expandedDockHeight,
+                            onToggleExpanded: () => setState(
+                              () => _dockExpanded = !_dockExpanded,
+                            ),
+                            onSetExpanded: (v) {
+                              if (_dockExpanded != v) {
+                                setState(() => _dockExpanded = v);
+                              }
+                            },
                             session: session,
                             round: viewerRound,
+                            hiderPrivate: hiderPrivate,
+                            clockSnapshot: clockSnapshot,
                             effectiveRole: effectiveRole,
+                            isHost: isHost,
+                            isActuallyHider: isActuallyHider,
                             isDevHost: isDevHost,
-                            liveSeekerLatLng: liveSeekerLatLng,
+                            isBusy: _actionBusy,
+                            activeQuestion: activeQuestion,
+                            activeStations: activeStations,
                             remainingStations: remainingStations,
-                          ),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: JetLagColors.signalRed,
-                            foregroundColor: JetLagColors.cardPureWhite,
-                          ),
-                          icon: const Icon(Icons.menu_book_outlined, size: 17),
-                          label: Text(
-                            questions.isEmpty
-                                ? 'Investigation Book (Q&A)'
-                                : 'Investigation Book (${questions.length})',
-                          ),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: () => showRemainingStationsDrawer(
-                            context,
-                            allStations: activeStations,
-                            cutdown: cutdown,
-                            manualStruckIds: _manualStruckStationIds,
-                            onToggleManualStrike: (hubId) =>
-                                _toggleManualStrike(session.gameId, roundId, hubId),
-                            onZoomToStation: (hub) => _panMapTo(hub.latLng, zoom: 15.0),
-                          ),
-                          icon: const Icon(Icons.format_list_bulleted, size: 17),
-                          label: Text(
-                            'Stations (${remainingStations.length}/${activeStations.length})',
-                          ),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: () => setState(
-                            () => _showWhatIfPreview = !_showWhatIfPreview,
-                          ),
-                          icon: const Icon(Icons.pie_chart_outline, size: 17),
-                          label: Text(
-                            _showWhatIfPreview ? 'Hide What-If' : 'What-If Split',
-                          ),
-                        ),
-                        if (isActuallyHider || isDevHost)
-                          OutlinedButton.icon(
-                            onPressed: () => showPhotoVaultSheet(
+                            vaultCount: vaultItems.length,
+                            hasActiveCutdown: hasActiveCutdown,
+                            showHatchOverlay: _showHatchOverlay,
+                            onToggleHatchOverlay: (v) =>
+                                setState(() => _showHatchOverlay = v),
+                            onRecomputeCutdown: () => _runRoundAction(
+                              () => ref
+                                  .read(questionRepositoryProvider)
+                                  .recomputeCutdown(gameId: session.gameId),
+                            ),
+                            onPickStartStation: () async {
+                              final picked = await showStationPickerSheet(
+                                context,
+                                stations: activeStations,
+                                title: 'Pick Starting Hub',
+                                subtitle:
+                                    'Shared starting transit stop for all Seekers & the Hider.',
+                                currentStationId: viewerRound.startStationId,
+                                confirmVerb: 'Set Start Hub',
+                              );
+                              if (picked == null) return;
+                              await _runRoundAction(() async {
+                                await repo.setStartStation(
+                                  gameId: session.gameId,
+                                  station: picked,
+                                );
+                                _panMapTo(picked.latLng, zoom: 13.6);
+                              });
+                            },
+                            onStartHiding: (devSec) => _runRoundAction(
+                              () => repo.startHiding(
+                                gameId: session.gameId,
+                                devDurationSec: devSec,
+                              ),
+                            ),
+                            onPickHidingZone: () async {
+                              final picked = await showStationPickerSheet(
+                                context,
+                                stations: activeStations,
+                                title: 'Lock Private Hiding Zone',
+                                subtitle:
+                                    'Center stop for your ${viewerRound.formattedZoneRadius} Hiding Zone. Hidden from Seekers.',
+                                currentStationId: hiderPrivate?.chosenStationId,
+                                confirmVerb: 'Lock Hiding Zone',
+                              );
+                              if (picked == null) return;
+                              await _runRoundAction(() async {
+                                await repo.lockHidingZone(
+                                  gameId: session.gameId,
+                                  station: picked,
+                                );
+                                ref.invalidate(
+                                  hiderPrivateStateProvider((
+                                    gameId: session.gameId,
+                                    roundId: roundId,
+                                    isHider: true,
+                                  )),
+                                );
+                                _panMapTo(
+                                  picked.latLng,
+                                  zoom: viewerRound.zoneRadiusMeters >= 900
+                                      ? 13.4
+                                      : 14.4,
+                                );
+                              });
+                            },
+                            onZoomToHidingZone:
+                                (isHider && (hiderPrivate?.hasZone ?? false))
+                                ? () => _panMapTo(
+                                    hiderPrivate!.zoneCenter!,
+                                    zoom: hiderPrivate.zoneRadiusMeters >= 900
+                                        ? 13.4
+                                        : 14.4,
+                                  )
+                                : null,
+                            onBeginSeeking: () => _runRoundAction(() async {
+                              TransitHub? fallback;
+                              if (!viewerRound.hidingZoneLocked) {
+                                fallback = await _resolveFallbackStation(
+                                  activeStations,
+                                  initialBounds,
+                                );
+                              }
+                              await repo.beginSeeking(
+                                gameId: session.gameId,
+                                fallbackStation: fallback,
+                              );
+                              if (isHider) {
+                                ref.invalidate(
+                                  hiderPrivateStateProvider((
+                                    gameId: session.gameId,
+                                    roundId: roundId,
+                                    isHider: true,
+                                  )),
+                                );
+                              }
+                            }),
+                            onOpenBook: () => openActiveOrBook(bookTab: 0),
+                            onOpenAnswerDirect: activeQuestion != null
+                                ? () => openActiveOrBook(
+                                    preferredQuestionId:
+                                        activeQuestion!.questionId,
+                                    bookTab: 1,
+                                  )
+                                : null,
+                            onOpenStations: () => showRemainingStationsDrawer(
+                              context,
+                              allStations: activeStations,
+                              cutdown: cutdown,
+                              manualStruckIds: _manualStruckStationIds,
+                              onToggleManualStrike: (hubId) =>
+                                  _toggleManualStrike(
+                                    session.gameId,
+                                    roundId,
+                                    hubId,
+                                  ),
+                              onZoomToStation: (hub) =>
+                                  _panMapTo(hub.latLng, zoom: 15.0),
+                            ),
+                            onOpenVault: () => showPhotoVaultSheet(
                               context,
                               gameId: session.gameId,
                               roundId: roundId,
                             ),
-                            icon: const Icon(
-                              Icons.collections_bookmark_outlined,
-                              size: 17,
+                            onToggleWhatIf: () => setState(() {
+                              _showWhatIfPreview = !_showWhatIfPreview;
+                              if (_showWhatIfPreview) _dockExpanded = true;
+                            }),
+                            showWhatIfPreview: _showWhatIfPreview,
+                            whatIfCard: _showWhatIfPreview
+                                ? WhatIfPreviewCard(
+                                    mode: _whatIfMode,
+                                    unitSystem: session.unitSystem,
+                                    selectedRadarMeters: _whatIfRadarMeters,
+                                    remainingStations: remainingStations,
+                                    seekerPin:
+                                        liveSeekerLatLng ??
+                                        kMetroVancouverCenter,
+                                    thermStart: _whatIfThermStart,
+                                    thermEnd: _whatIfThermEnd,
+                                    onModeChanged: (m) =>
+                                        setState(() => _whatIfMode = m),
+                                    onRadarRadiusChanged: (r) =>
+                                        setState(() => _whatIfRadarMeters = r),
+                                    onSetThermStart: () => setState(() {
+                                      _whatIfThermStart =
+                                          liveSeekerLatLng ??
+                                          kMetroVancouverCenter;
+                                      _whatIfThermEnd = null;
+                                    }),
+                                    onSetThermEnd: () => setState(() {
+                                      _whatIfThermEnd =
+                                          liveSeekerLatLng ??
+                                          kMetroVancouverCenter;
+                                    }),
+                                    onClose: () => setState(() {
+                                      _showWhatIfPreview = false;
+                                      _dockExpanded = false;
+                                    }),
+                                  )
+                                : null,
+                            onTogglePause: () => _runRoundAction(
+                              () => viewerRound.isPaused
+                                  ? repo.resumeRound(gameId: session.gameId)
+                                  : repo.pauseRound(gameId: session.gameId),
                             ),
-                            label: Text(
-                              vaultItems.isEmpty
-                                  ? 'Photo Vault'
-                                  : 'Photo Vault (${vaultItems.length})',
+                            onTriggerEndgame: () => _runRoundAction(
+                              () => repo.triggerEndgame(gameId: session.gameId),
+                            ),
+                            onMarkFound: () => _runRoundAction(
+                              () => repo.markFound(gameId: session.gameId),
+                            ),
+                            onAbandonGame: () => _confirmAbandonGame(session),
+                            gpsStrip: _LiveGpsStatusStrip(
+                              trackingState: trackingState,
+                              nowEpochMs: localNowMs,
+                              pushPermissionDenied:
+                                  !kIsWeb && pushState.permissionDenied,
+                              onEnablePushAlerts: () => pushCtrl
+                                  .requestPermissionAndSync(currentUid),
+                              onStart: () {
+                                setState(() => _userStoppedGps = false);
+                                locationCtrl.startTracking(
+                                  gameId: session.gameId,
+                                  roundId: roundId,
+                                  uid: currentUid,
+                                  isHider: isActuallyHider,
+                                  isEndgame:
+                                      viewerRound.phase == RoundPhase.endgame,
+                                );
+                              },
+                              onStop: () {
+                                setState(() => _userStoppedGps = true);
+                                locationCtrl.stopTracking();
+                              },
+                              onUpgradeBackground: () =>
+                                  locationCtrl.requestBackgroundUpgrade(),
+                              onFlushOffline: () =>
+                                  locationCtrl.flushPending(),
                             ),
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'ROUND ${session.roundNumber} ROSTER & POLICY',
-                              style: GoogleFonts.montserrat(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.7,
-                                color: JetLagColors.midnightNavy,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: session.players
-                                  .map(
-                                    (p) => Chip(
-                                      visualDensity: VisualDensity.compact,
-                                      label: Text(
-                                        '${p.displayName} (${p.role.label})',
-                                        style: const TextStyle(fontSize: 11),
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Deck: ${session.cardPackSummary.name} • '
-                              'Policy: ${session.answeringPolicy.defaultMode.label}',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const StepPlaceholderCard(
-                      title: 'Hunch Pins & Hider Deck',
-                      description:
-                          'Hunch Marking & Team Scratchpad arrive in Step 16B, Digital Hider Deck in Step 17, and 74 Curses in Step 18.',
-                      stepBadge: 'Next: Step 16B',
-                      accentColor: JetLagColors.midnightNavy,
-                      icon: Icons.style_outlined,
-                    ),
-                  ],
+                      ],
+                    );
+                  },
                 ),
               ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _GpsAppBarBadge extends StatelessWidget {
+  const _GpsAppBarBadge({
+    required this.trackingState,
+    required this.pushPermissionDenied,
+    required this.onTap,
+  });
+
+  final LocationTrackingState trackingState;
+  final bool pushPermissionDenied;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color dotColor;
+    final String label;
+    if (!trackingState.isTracking) {
+      dotColor = JetLagColors.warmMarigold;
+      label = 'GPS OFF';
+    } else if (!trackingState.isOnline ||
+        trackingState.pendingBufferedCount > 0 ||
+        trackingState.needsBackgroundUpgrade ||
+        pushPermissionDenied) {
+      dotColor = JetLagColors.warmMarigold;
+      label = 'GPS !';
+    } else {
+      dotColor = JetLagColors.measuringGreen;
+      label = 'GPS';
+    }
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+        decoration: BoxDecoration(
+          color: JetLagColors.cardPureWhite.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: GoogleFonts.montserrat(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w800,
+                color: JetLagColors.cardPureWhite,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AttentionBanner extends StatelessWidget {
+  const _AttentionBanner({
+    required this.trackingState,
+    required this.pushPermissionDenied,
+    required this.onStartGps,
+    required this.onUpgradeBackground,
+    required this.onEnablePushAlerts,
+    required this.onFlushOffline,
+  });
+
+  final LocationTrackingState trackingState;
+  final bool pushPermissionDenied;
+  final VoidCallback onStartGps;
+  final VoidCallback onUpgradeBackground;
+  final VoidCallback onEnablePushAlerts;
+  final VoidCallback onFlushOffline;
+
+  @override
+  Widget build(BuildContext context) {
+    String message;
+    String actionLabel;
+    VoidCallback action;
+
+    if (!trackingState.isTracking) {
+      message = 'Live GPS is paused — enable to share position.';
+      actionLabel = 'Start GPS';
+      action = onStartGps;
+    } else if (trackingState.needsBackgroundUpgrade) {
+      message = 'Set location to "Allow all the time" for locked-screen play.';
+      actionLabel = 'Allow All Time';
+      action = onUpgradeBackground;
+    } else if (pushPermissionDenied) {
+      message = 'Push notifications off — enable to get question alerts.';
+      actionLabel = 'Enable Alerts';
+      action = onEnablePushAlerts;
+    } else if (!trackingState.isOnline) {
+      message =
+          'Offline / Tunnel — ${trackingState.pendingBufferedCount} pings buffered.';
+      actionLabel = 'Offline';
+      action = () {};
+    } else if (trackingState.pendingBufferedCount > 0) {
+      message = 'Syncing ${trackingState.pendingBufferedCount} buffered GPS pings.';
+      actionLabel = 'Flush';
+      action = onFlushOffline;
+    } else {
+      message = trackingState.errorMessage ?? 'GPS status warning.';
+      actionLabel = 'Retry';
+      action = onStartGps;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: JetLagColors.warmMarigold.withValues(alpha: 0.24),
+        borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+        border: Border.all(color: JetLagColors.warmMarigold),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.info_outline,
+            size: 15,
+            color: JetLagColors.midnightNavy,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              message,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: JetLagColors.midnightNavy,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: trackingState.isOnline || !trackingState.isTracking
+                ? action
+                : null,
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            child: Text(actionLabel, style: const TextStyle(fontSize: 11)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ExpandableGameDock extends StatelessWidget {
+  const _ExpandableGameDock({
+    required this.expanded,
+    required this.collapsedHeight,
+    required this.expandedHeight,
+    required this.onToggleExpanded,
+    required this.onSetExpanded,
+    required this.session,
+    required this.round,
+    required this.hiderPrivate,
+    required this.clockSnapshot,
+    required this.effectiveRole,
+    required this.isHost,
+    required this.isActuallyHider,
+    required this.isDevHost,
+    required this.isBusy,
+    required this.activeQuestion,
+    required this.activeStations,
+    required this.remainingStations,
+    required this.vaultCount,
+    required this.hasActiveCutdown,
+    required this.showHatchOverlay,
+    required this.onToggleHatchOverlay,
+    required this.onRecomputeCutdown,
+    required this.onPickStartStation,
+    required this.onStartHiding,
+    required this.onPickHidingZone,
+    required this.onZoomToHidingZone,
+    required this.onBeginSeeking,
+    required this.onOpenBook,
+    required this.onOpenAnswerDirect,
+    required this.onOpenStations,
+    required this.onOpenVault,
+    required this.onToggleWhatIf,
+    required this.showWhatIfPreview,
+    required this.whatIfCard,
+    required this.onTogglePause,
+    required this.onTriggerEndgame,
+    required this.onMarkFound,
+    required this.onAbandonGame,
+    required this.gpsStrip,
+  });
+
+  final bool expanded;
+  final double collapsedHeight;
+  final double expandedHeight;
+  final VoidCallback onToggleExpanded;
+  final ValueChanged<bool> onSetExpanded;
+  final GameSession session;
+  final RoundState round;
+  final HiderPrivateState? hiderPrivate;
+  final RoundClockSnapshot clockSnapshot;
+  final PlayerRole effectiveRole;
+  final bool isHost;
+  final bool isActuallyHider;
+  final bool isDevHost;
+  final bool isBusy;
+  final RoundQuestion? activeQuestion;
+  final List<TransitHub> activeStations;
+  final List<TransitHub> remainingStations;
+  final int vaultCount;
+  final bool hasActiveCutdown;
+  final bool showHatchOverlay;
+  final ValueChanged<bool> onToggleHatchOverlay;
+  final VoidCallback onRecomputeCutdown;
+  final VoidCallback onPickStartStation;
+  final void Function(int? devSec) onStartHiding;
+  final VoidCallback onPickHidingZone;
+  final VoidCallback? onZoomToHidingZone;
+  final VoidCallback onBeginSeeking;
+  final VoidCallback onOpenBook;
+  final VoidCallback? onOpenAnswerDirect;
+  final VoidCallback onOpenStations;
+  final VoidCallback onOpenVault;
+  final VoidCallback onToggleWhatIf;
+  final bool showWhatIfPreview;
+  final Widget? whatIfCard;
+  final VoidCallback onTogglePause;
+  final VoidCallback onTriggerEndgame;
+  final VoidCallback onMarkFound;
+  final VoidCallback onAbandonGame;
+  final Widget gpsStrip;
+
+  String _summaryLine() {
+    final isHider = effectiveRole == PlayerRole.hider;
+    if (round.phase == RoundPhase.prep) {
+      return round.startStationName != null
+          ? 'Start Hub: ${round.startStationName}'
+          : 'Pick a shared Start Hub & begin hiding';
+    }
+    if (round.phase == RoundPhase.hiding) {
+      if (isHider) {
+        return (hiderPrivate?.chosenStationName != null)
+            ? 'Private Zone: ${hiderPrivate!.chosenStationName} (${round.formattedZoneRadius})'
+            : 'Lock your private ${round.formattedZoneRadius} Hiding Zone before 00:00';
+      }
+      return round.hidingZoneLocked
+          ? 'Hiding Zone Locked (private to Hider).'
+          : 'Hider is travelling on transit...';
+    }
+    if (round.phase == RoundPhase.endgame && isHider) {
+      return 'ENDGAME ACTIVE — Stay put inside your zone!';
+    }
+    if (round.phase == RoundPhase.found) {
+      return 'Hider Found • Raw Time ${clockSnapshot.formattedClock}';
+    }
+    if (isHider && hiderPrivate?.chosenStationName != null) {
+      return 'Zone: ${hiderPrivate!.chosenStationName} • ${remainingStations.length}/${activeStations.length} left';
+    }
+    final lastCut = round.cutdownState?.lastCutSummary;
+    if (lastCut != null && lastCut.isNotEmpty) {
+      return '${remainingStations.length}/${activeStations.length} left • $lastCut';
+    }
+    return '${remainingStations.length} of ${activeStations.length} stations remaining';
+  }
+
+  List<Widget> _buildPrimaryButtons(BuildContext context) {
+    final isHider = effectiveRole == PlayerRole.hider;
+    final canControlStart = isHost || isHider;
+
+    if (round.phase == RoundPhase.prep) {
+      if (!canControlStart) {
+        return [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: onOpenStations,
+              icon: const Icon(Icons.format_list_bulleted, size: 17),
+              label: Text('Stations (${remainingStations.length})'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FilledButton.tonalIcon(
+              onPressed: onToggleExpanded,
+              icon: Icon(
+                expanded ? Icons.expand_more : Icons.tune,
+                size: 17,
+              ),
+              label: Text(expanded ? 'Collapse' : 'Round Info'),
+            ),
+          ),
+        ];
+      }
+      return [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: isBusy ? null : onPickStartStation,
+            icon: const Icon(Icons.place_outlined, size: 17),
+            label: Text(
+              round.startStationName == null ? 'Start Hub' : 'Change Hub',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: FilledButton.icon(
+            onPressed: isBusy ? null : () => onStartHiding(null),
+            style: FilledButton.styleFrom(
+              backgroundColor: JetLagColors.signalRed,
+              foregroundColor: JetLagColors.cardPureWhite,
+            ),
+            icon: const Icon(Icons.play_arrow, size: 18),
+            label: const Text('Start Hiding'),
+          ),
+        ),
+      ];
+    }
+
+    if (round.phase == RoundPhase.hiding) {
+      if (isHider) {
+        return [
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: isBusy ? null : onPickHidingZone,
+              style: FilledButton.styleFrom(
+                backgroundColor: JetLagColors.midnightNavy,
+                foregroundColor: JetLagColors.cardPureWhite,
+              ),
+              icon: const Icon(Icons.my_location, size: 16),
+              label: Text(
+                round.hidingZoneLocked ? 'Zone' : 'Lock Zone',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          if (round.hidingZoneLocked || clockSnapshot.isExpired) ...[
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: isBusy ? null : onBeginSeeking,
+                style: FilledButton.styleFrom(
+                  backgroundColor: JetLagColors.measuringGreen,
+                  foregroundColor: JetLagColors.cardPureWhite,
+                ),
+                icon: const Icon(Icons.directions_run, size: 16),
+                label: const Text('Seek Now', overflow: TextOverflow.ellipsis),
+              ),
+            ),
+          ],
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
+            onPressed: onOpenVault,
+            icon: const Icon(Icons.photo_library_outlined, size: 16),
+            label: Text(vaultCount > 0 ? 'Vault ($vaultCount)' : 'Vault'),
+          ),
+        ];
+      }
+      return [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: onOpenStations,
+            icon: const Icon(Icons.format_list_bulleted, size: 17),
+            label: Text('Stations (${remainingStations.length})'),
+          ),
+        ),
+        if (clockSnapshot.isExpired) ...[
+          const SizedBox(width: 8),
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: isBusy ? null : onBeginSeeking,
+              style: FilledButton.styleFrom(
+                backgroundColor: JetLagColors.measuringGreen,
+                foregroundColor: JetLagColors.cardPureWhite,
+              ),
+              icon: const Icon(Icons.search, size: 17),
+              label: const Text('Begin Seeking'),
+            ),
+          ),
+        ],
+      ];
+    }
+
+    if (round.phase == RoundPhase.found) {
+      return [
+        Expanded(
+          child: FilledButton.icon(
+            onPressed: onOpenBook,
+            style: FilledButton.styleFrom(
+              backgroundColor: JetLagColors.midnightNavy,
+              foregroundColor: JetLagColors.cardPureWhite,
+            ),
+            icon: const Icon(Icons.menu_book_outlined, size: 17),
+            label: const Text('Q&A Log'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: onToggleExpanded,
+            icon: Icon(expanded ? Icons.expand_more : Icons.tune, size: 17),
+            label: Text(expanded ? 'Collapse' : 'Round Details'),
+          ),
+        ),
+      ];
+    }
+
+    // Seeking & Endgame primary 3-button dock
+    if (isHider) {
+      return [
+        Expanded(
+          child: FilledButton.icon(
+            onPressed:
+                (activeQuestion != null && onOpenAnswerDirect != null)
+                ? onOpenAnswerDirect
+                : onOpenBook,
+            style: FilledButton.styleFrom(
+              backgroundColor: activeQuestion != null
+                  ? JetLagColors.signalRed
+                  : JetLagColors.midnightNavy,
+              foregroundColor: JetLagColors.cardPureWhite,
+            ),
+            icon: Icon(
+              activeQuestion != null
+                  ? Icons.mark_chat_unread_outlined
+                  : Icons.menu_book_outlined,
+              size: 16,
+            ),
+            label: Text(
+              activeQuestion != null ? 'Answer' : 'Questions',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        OutlinedButton.icon(
+          onPressed: onOpenVault,
+          icon: const Icon(Icons.collections_bookmark_outlined, size: 16),
+          label: Text(vaultCount > 0 ? 'Vault ($vaultCount)' : 'Vault'),
+        ),
+        if (onZoomToHidingZone != null) ...[
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
+            onPressed: onZoomToHidingZone,
+            icon: const Icon(Icons.my_location, size: 16),
+            label: const Text('Zone'),
+          ),
+        ],
+      ];
+    }
+
+    return [
+      Expanded(
+        child: FilledButton.icon(
+          onPressed: onOpenBook,
+          style: FilledButton.styleFrom(
+            backgroundColor: JetLagColors.signalRed,
+            foregroundColor: JetLagColors.cardPureWhite,
+          ),
+          icon: const Icon(Icons.menu_book_outlined, size: 16),
+          label: const Text('Questions', overflow: TextOverflow.ellipsis),
+        ),
+      ),
+      const SizedBox(width: 8),
+      OutlinedButton.icon(
+        onPressed: onToggleWhatIf,
+        icon: Icon(
+          showWhatIfPreview ? Icons.close : Icons.pie_chart_outline,
+          size: 16,
+        ),
+        label: Text(showWhatIfPreview ? 'Hide Split' : 'What-If'),
+      ),
+      const SizedBox(width: 8),
+      OutlinedButton.icon(
+        onPressed: onOpenStations,
+        icon: const Icon(Icons.format_list_bulleted, size: 16),
+        label: Text('${remainingStations.length}'),
+      ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final targetHeight = expanded ? expandedHeight : collapsedHeight;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      height: targetHeight,
+      decoration: const BoxDecoration(
+        color: JetLagColors.trayOffWhite,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x2E000000),
+            blurRadius: 12,
+            offset: Offset(0, -3),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          GestureDetector(
+            key: const Key('dock_expand_toggle'),
+            behavior: HitTestBehavior.opaque,
+            onTap: onToggleExpanded,
+            onVerticalDragEnd: (details) {
+              final v = details.primaryVelocity ?? 0;
+              if (v < -180) onSetExpanded(true);
+              if (v > 180) onSetExpanded(false);
+            },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 7, 14, 4),
+              child: Column(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: JetLagColors.midnightNavy.withValues(alpha: 0.24),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _summaryLine(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: JetLagColors.midnightNavy,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        expanded ? 'Hide' : 'More',
+                        style: GoogleFonts.montserrat(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: JetLagColors.midnightNavy.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      Icon(
+                        expanded
+                            ? Icons.keyboard_arrow_down
+                            : Icons.keyboard_arrow_up,
+                        size: 18,
+                        color: JetLagColors.midnightNavy,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
+            child: Row(children: _buildPrimaryButtons(context)),
+          ),
+          if (expanded)
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(12, 2, 12, 16),
+                children: [
+                  ?whatIfCard,
+                  RoundHudBar(
+                    session: session,
+                    round: round,
+                    hiderPrivate: hiderPrivate,
+                    clockSnapshot: clockSnapshot,
+                    myRole: effectiveRole,
+                    isHost: isHost,
+                    isBusy: isBusy,
+                    hasStationsLoaded: activeStations.isNotEmpty,
+                    onPickStartStation: onPickStartStation,
+                    onStartHiding: onStartHiding,
+                    onPickHidingZone: onPickHidingZone,
+                    onZoomToHidingZone: onZoomToHidingZone,
+                    onBeginSeeking: onBeginSeeking,
+                    onTogglePause: onTogglePause,
+                    onTriggerEndgame: onTriggerEndgame,
+                    onMarkFound: onMarkFound,
+                  ),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.layers_outlined,
+                                size: 17,
+                                color: JetLagColors.midnightNavy,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  hasActiveCutdown
+                                      ? 'Fog-of-War Diagonal Hatch'
+                                      : 'Fog-of-War Ready (updates on answer)',
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              if (hasActiveCutdown)
+                                Switch(
+                                  value: showHatchOverlay,
+                                  onChanged: onToggleHatchOverlay,
+                                ),
+                            ],
+                          ),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: onOpenStations,
+                                icon: const Icon(
+                                  Icons.format_list_bulleted,
+                                  size: 16,
+                                ),
+                                label: Text(
+                                  'Stations (${remainingStations.length}/${activeStations.length})',
+                                ),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: isBusy ? null : onRecomputeCutdown,
+                                icon: const Icon(Icons.refresh, size: 16),
+                                label: const Text('Refresh Fog'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  gpsStrip,
+                  const SizedBox(height: 8),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'ROUND ${session.roundNumber} ROSTER & POLICY',
+                            style: GoogleFonts.montserrat(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.7,
+                              color: JetLagColors.midnightNavy,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: session.players
+                                .map(
+                                  (p) => Chip(
+                                    visualDensity: VisualDensity.compact,
+                                    label: Text(
+                                      '${p.displayName} (${p.role.label})',
+                                      style: const TextStyle(fontSize: 11),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Deck: ${session.cardPackSummary.name} • '
+                            'Policy: ${session.answeringPolicy.defaultMode.label}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          if (isHost) ...[
+                            const SizedBox(height: 8),
+                            OutlinedButton.icon(
+                              onPressed: isBusy ? null : onAbandonGame,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: JetLagColors.signalRed,
+                              ),
+                              icon: const Icon(Icons.flag_outlined, size: 16),
+                              label: const Text('End / Abandon Game Early'),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const StepPlaceholderCard(
+                    title: 'Hunch Pins & Hider Deck',
+                    description:
+                        'Hunch Marking & Team Scratchpad arrive in Step 16B, Digital Hider Deck in Step 17, and 74 Curses in Step 18.',
+                    stepBadge: 'Next: Step 16B',
+                    accentColor: JetLagColors.midnightNavy,
+                    icon: Icons.style_outlined,
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -1603,158 +2406,186 @@ class _ActiveQuestionBannerCard extends StatelessWidget {
         eval != null &&
         eval!.status == HiderEvalStatus.pendingConfirm;
 
-    return Container(
-      padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(
-        color: isOverdue
-            ? JetLagColors.signalRed.withValues(alpha: 0.12)
-            : JetLagColors.cardPureWhite,
+    return Material(
+      color: isOverdue
+          ? JetLagColors.signalRed.withValues(alpha: 0.14)
+          : JetLagColors.cardPureWhite,
+      borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+      elevation: 2,
+      child: InkWell(
+        key: const Key('pinned_active_question_banner'),
+        onTap: onTapAnswer,
         borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
-        border: Border.all(color: accent, width: 1.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-                decoration: BoxDecoration(
-                  color: accent,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  isOverdue
-                      ? 'OVERDUE'
-                      : question.formattedRemaining(nowEpochMs),
-                  style: GoogleFonts.montserrat(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: !isOverdue &&
-                            question.category.accentColor ==
-                                JetLagColors.thermometerYellow
-                        ? JetLagColors.midnightNavy
-                        : JetLagColors.cardPureWhite,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'ACTIVE ${question.category.displayName} (${question.askCountForDef}×)',
-                      style: GoogleFonts.montserrat(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        color: JetLagColors.midnightNavy.withValues(alpha: 0.7),
-                      ),
-                    ),
-                    Text(
-                      isOverdue
-                          ? '${question.title} — Clock Paused (0 Cards)'
-                          : question.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (canAnswer)
-                FilledButton(
-                  onPressed: onTapAnswer,
-                  style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    backgroundColor: isOverdue
-                        ? JetLagColors.signalRed
-                        : JetLagColors.midnightNavy,
-                    foregroundColor: JetLagColors.cardPureWhite,
-                  ),
-                  child: Text(
-                    isTrickster
-                        ? 'Confirm/Lie'
-                        : (isReaction || isConfirm ? 'Review' : 'Answer'),
-                  ),
-                )
-              else
-                const Text(
-                  'Waiting...',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-                ),
-            ],
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+            border: Border.all(color: accent, width: 1.5),
           ),
-          if (!isOverdue && (isReaction || isTrickster || isConfirm)) ...[
-            const SizedBox(height: 8),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-              decoration: BoxDecoration(
-                color: (isTrickster
-                        ? JetLagColors.expansionPurple
-                        : JetLagColors.measuringGreen)
-                    .withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Text(
-                    isTrickster
-                        ? 'TRICKSTER PAUSED • Calc: ${eval!.calculatedAnswer ?? "..."}'
-                        : isReaction
-                        ? 'Calculated: ${eval!.calculatedAnswer ?? "..."} — ${eval!.isHeldByHider ? "Held" : "Auto-sending"} in ${eval!.formattedAutoSendRemaining(nowEpochMs)}'
-                        : 'Suggested: ${eval!.calculatedAnswer ?? "..."}',
-                    style: GoogleFonts.montserrat(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      color: isTrickster
-                          ? JetLagColors.expansionPurple
-                          : JetLagColors.midnightNavy,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: accent,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      isOverdue
+                          ? 'OVERDUE'
+                          : question.formattedRemaining(nowEpochMs),
+                      style: GoogleFonts.montserrat(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: !isOverdue &&
+                                question.category.accentColor ==
+                                    JetLagColors.thermometerYellow
+                            ? JetLagColors.midnightNavy
+                            : JetLagColors.cardPureWhite,
+                      ),
                     ),
                   ),
-                  if (isReaction) ...[
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (onSendNow != null)
-                          ActionChip(
-                            avatar: const Icon(Icons.send, size: 14),
-                            label: const Text('Send Now'),
-                            onPressed: onSendNow,
+                        Text(
+                          '${question.category.displayName} (${question.askCountForDef}×)',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            color: JetLagColors.midnightNavy.withValues(
+                              alpha: 0.7,
+                            ),
                           ),
-                        if (!eval!.isHeldByHider && onHoldAutoSend != null)
-                          ActionChip(
-                            avatar: const Icon(Icons.pause_circle_outline, size: 14),
-                            label: const Text('Hold (4:55)'),
-                            onPressed: onHoldAutoSend,
+                        ),
+                        Text(
+                          isOverdue
+                              ? '${question.title} — Tap to answer'
+                              : question.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
                           ),
+                        ),
                       ],
                     ),
-                  ],
+                  ),
+                  const SizedBox(width: 8),
+                  if (canAnswer)
+                    FilledButton(
+                      onPressed: onTapAnswer,
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        backgroundColor: isOverdue
+                            ? JetLagColors.signalRed
+                            : JetLagColors.midnightNavy,
+                        foregroundColor: JetLagColors.cardPureWhite,
+                      ),
+                      child: Text(
+                        isTrickster
+                            ? 'Confirm/Lie'
+                            : (isReaction || isConfirm ? 'Review' : 'Answer'),
+                      ),
+                    )
+                  else
+                    const Text(
+                      'Waiting...',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                 ],
               ),
-            ),
-          ],
-        ],
+              if (!isOverdue && (isReaction || isTrickster || isConfirm)) ...[
+                const SizedBox(height: 6),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: (isTrickster
+                            ? JetLagColors.expansionPurple
+                            : JetLagColors.measuringGreen)
+                        .withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isTrickster
+                            ? 'TRICKSTER PAUSED • Calc: ${eval!.calculatedAnswer ?? "..."}'
+                            : isReaction
+                            ? 'Calculated: ${eval!.calculatedAnswer ?? "..."} — ${eval!.isHeldByHider ? "Held" : "Auto-sending"} in ${eval!.formattedAutoSendRemaining(nowEpochMs)}'
+                            : 'Suggested: ${eval!.calculatedAnswer ?? "..."}',
+                        style: GoogleFonts.montserrat(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: isTrickster
+                              ? JetLagColors.expansionPurple
+                              : JetLagColors.midnightNavy,
+                        ),
+                      ),
+                      if (isReaction) ...[
+                        const SizedBox(height: 5),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            if (onSendNow != null)
+                              ActionChip(
+                                avatar: const Icon(Icons.send, size: 14),
+                                label: const Text('Send Now'),
+                                onPressed: onSendNow,
+                              ),
+                            if (!eval!.isHeldByHider && onHoldAutoSend != null)
+                              ActionChip(
+                                avatar: const Icon(
+                                  Icons.pause_circle_outline,
+                                  size: 14,
+                                ),
+                                label: const Text('Hold (4:55)'),
+                                onPressed: onHoldAutoSend,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
 class _ForegroundPushBanner extends StatelessWidget {
-  const _ForegroundPushBanner({required this.alert, required this.onDismiss});
+  const _ForegroundPushBanner({
+    required this.alert,
+    required this.onTap,
+    required this.onDismiss,
+  });
 
   final IncomingPushAlert alert;
+  final VoidCallback onTap;
   final VoidCallback onDismiss;
 
   @override
@@ -1763,66 +2594,73 @@ class _ForegroundPushBanner extends StatelessWidget {
     final bgColor = isEndgame
         ? JetLagColors.signalRed
         : JetLagColors.midnightNavy;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: bgColor,
+    return Material(
+      color: bgColor,
+      borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+      elevation: 3,
+      child: InkWell(
+        key: const Key('clickable_foreground_push_banner'),
+        onTap: onTap,
         borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x28000000),
-            blurRadius: 6,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Icon(
-            isEndgame
-                ? Icons.warning_amber_rounded
-                : Icons.notifications_active_outlined,
-            color: JetLagColors.cardPureWhite,
-            size: 20,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  alert.title,
-                  style: GoogleFonts.montserrat(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.4,
-                    color: JetLagColors.cardPureWhite,
-                  ),
-                ),
-                if (alert.body.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    alert.body,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
-                      color: JetLagColors.cardPureWhite,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          child: Row(
+            children: [
+              Icon(
+                isEndgame
+                    ? Icons.warning_amber_rounded
+                    : Icons.notifications_active_outlined,
+                color: JetLagColors.cardPureWhite,
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      alert.title,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.4,
+                        color: JetLagColors.cardPureWhite,
+                      ),
                     ),
-                  ),
-                ],
-              ],
-            ),
+                    if (alert.body.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        alert.body,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: JetLagColors.cardPureWhite,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const Text(
+                'Open',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: JetLagColors.warmMarigold,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Dismiss Alert',
+                onPressed: onDismiss,
+                icon: const Icon(
+                  Icons.close,
+                  size: 18,
+                  color: JetLagColors.cardPureWhite,
+                ),
+              ),
+            ],
           ),
-          IconButton(
-            tooltip: 'Dismiss Alert',
-            onPressed: onDismiss,
-            icon: const Icon(
-              Icons.close,
-              size: 18,
-              color: JetLagColors.cardPureWhite,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

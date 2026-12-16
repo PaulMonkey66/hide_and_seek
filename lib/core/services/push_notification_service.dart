@@ -24,6 +24,7 @@ class IncomingPushAlert {
     required this.body,
     this.gameId,
     this.roundId,
+    this.questionId,
     required this.receivedAtEpochMs,
   });
 
@@ -33,6 +34,7 @@ class IncomingPushAlert {
   final String body;
   final String? gameId;
   final String? roundId;
+  final String? questionId;
   final int receivedAtEpochMs;
 
   bool get isEndgame => type == 'endgame';
@@ -47,6 +49,7 @@ class IncomingPushAlert {
         message.notification?.body ?? data['body']?.toString() ?? '';
     final gameIdRaw = data['gameId']?.toString().trim();
     final roundIdRaw = data['roundId']?.toString().trim();
+    final questionIdRaw = data['questionId']?.toString().trim();
     return IncomingPushAlert(
       id: message.messageId ?? '${DateTime.now().millisecondsSinceEpoch}',
       type: (data['type'] ?? 'phase').toString(),
@@ -55,6 +58,9 @@ class IncomingPushAlert {
       gameId: (gameIdRaw != null && gameIdRaw.isNotEmpty) ? gameIdRaw : null,
       roundId: (roundIdRaw != null && roundIdRaw.isNotEmpty)
           ? roundIdRaw
+          : null,
+      questionId: (questionIdRaw != null && questionIdRaw.isNotEmpty)
+          ? questionIdRaw
           : null,
       receivedAtEpochMs: DateTime.now().millisecondsSinceEpoch,
     );
@@ -69,6 +75,8 @@ class PushNotificationState {
     this.tokenRegistered = false,
     this.activeAlert,
     this.pendingOpenGameId,
+    this.pendingOpenAlertType,
+    this.pendingOpenQuestionId,
     this.errorMessage,
   });
 
@@ -77,6 +85,8 @@ class PushNotificationState {
   final bool tokenRegistered;
   final IncomingPushAlert? activeAlert;
   final String? pendingOpenGameId;
+  final String? pendingOpenAlertType;
+  final String? pendingOpenQuestionId;
   final String? errorMessage;
 
   PushNotificationState copyWith({
@@ -87,6 +97,9 @@ class PushNotificationState {
     bool clearActiveAlert = false,
     String? pendingOpenGameId,
     bool clearPendingOpenGameId = false,
+    String? pendingOpenAlertType,
+    String? pendingOpenQuestionId,
+    bool clearPendingOpenAction = false,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -95,9 +108,18 @@ class PushNotificationState {
       permissionDenied: permissionDenied ?? this.permissionDenied,
       tokenRegistered: tokenRegistered ?? this.tokenRegistered,
       activeAlert: clearActiveAlert ? null : (activeAlert ?? this.activeAlert),
-      pendingOpenGameId: clearPendingOpenGameId
-          ? null
-          : (pendingOpenGameId ?? this.pendingOpenGameId),
+      pendingOpenGameId:
+          (clearPendingOpenGameId || clearPendingOpenAction)
+              ? null
+              : (pendingOpenGameId ?? this.pendingOpenGameId),
+      pendingOpenAlertType:
+          (clearPendingOpenGameId || clearPendingOpenAction)
+              ? null
+              : (pendingOpenAlertType ?? this.pendingOpenAlertType),
+      pendingOpenQuestionId:
+          (clearPendingOpenGameId || clearPendingOpenAction)
+              ? null
+              : (pendingOpenQuestionId ?? this.pendingOpenQuestionId),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -244,7 +266,11 @@ class PushNotificationController extends StateNotifier<PushNotificationState> {
     try {
       final initial = await _gateway.getInitialOpenedAlert();
       if (initial?.gameId != null) {
-        state = state.copyWith(pendingOpenGameId: initial!.gameId);
+        state = state.copyWith(
+          pendingOpenGameId: initial!.gameId,
+          pendingOpenAlertType: initial.type,
+          pendingOpenQuestionId: initial.questionId,
+        );
       }
     } catch (_) {
       // Ignore in headless environments.
@@ -279,7 +305,11 @@ class PushNotificationController extends StateNotifier<PushNotificationState> {
       await _openSub?.cancel();
       _openSub = _gateway.onMessageOpenedApp().listen((alert) {
         if (alert.gameId != null) {
-          state = state.copyWith(pendingOpenGameId: alert.gameId);
+          state = state.copyWith(
+            pendingOpenGameId: alert.gameId,
+            pendingOpenAlertType: alert.type,
+            pendingOpenQuestionId: alert.questionId,
+          );
         }
       }, onError: (_) {});
     } catch (_) {
@@ -324,6 +354,10 @@ class PushNotificationController extends StateNotifier<PushNotificationState> {
 
   void consumePendingOpenGameId() {
     state = state.copyWith(clearPendingOpenGameId: true);
+  }
+
+  void consumePendingOpenAction() {
+    state = state.copyWith(clearPendingOpenAction: true);
   }
 
   @override

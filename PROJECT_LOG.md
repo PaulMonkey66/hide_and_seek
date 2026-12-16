@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.16.0+30` |
-| **Last Completed Step** | **Step 16 (`v0.16.0+30`):** Interactive Map Cutdown ("Fog of War" `Polygon.holes`, Diagonal-Hatch `TileOverlay`, Remaining Stations Drawer & "What-If" Split Preview) |
+| **Current App Version** | `0.16.1+31` |
+| **Last Completed Step** | **Step 16.1 (`v0.16.1+31`):** Active Game UX Optimization — Full-Screen Map + Expandable Dock (1A), Pinned Clickable Question & Push Banners + Notification Deep-Linking (2A), Clean AppBar Phase Pill (3A), Compact AppBar `GPS ●` Badge & Attention-Only Banner (4A) |
 | **Next Step to Build** | **Step 16B:** Hunch Marking, Team Scratchpad, Station Triage & Endgame Search Coverage (Options A, B & D) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.16.0+30` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`) |
-| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & `+30` build monotonic) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 16 @ `0.16.0+30`) |
-| **Open Blockers / Pending User Inputs** | None — test Step 16 Fog-of-War `Polygon.holes` + Hatch toggle, `X / Y STATIONS` Remaining Drawer (with manual strikethrough), and `"What-If"` Split Preview on Pixel 9 Pro XL + Galaxy Tab S10+; Step 16B ready next. |
+| **Last Installed on Pixel 9 Pro XL** | `v0.16.1+31` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`) (`versionCode=31`) |
+| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & `+31` build monotonic) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (v0.16.1+31 Active UX Optimization) |
+| **Open Blockers / Pending User Inputs** | None — test the new full-screen map, expandable bottom dock, 1-tap clickable question/push banners, and clean AppBar `HIDING`/`SEEKING` & `GPS ●` pills on Pixel 9 Pro XL + Galaxy Tab S10+; Step 16B ready next. |
 
 ---
 
@@ -68,6 +68,22 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.16.1+31 — 2026-12-16 — Active Game UX Optimization (Expandable Dock, Clickable Question/Push Banners & Clean AppBar Pills)
+* **Summary of Changes:**
+  * **1A + Expandable Dock ([active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart), [game_map_widget.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/game_map_widget.dart)):** Converted `ActiveGameShellScreen` into a full-screen map (~78% visible) with `bottomOverlayOffset: 114.0` so the Recenter FAB and status overlays clear a compact `114px` bottom action dock (up to 3 role/phase primary buttons, zero scrolling). Dragging up or tapping `Key('dock_expand_toggle')` expands the dock up to 58% viewport height to reveal `WhatIfPreviewCard`, `RoundHudBar`, Fog/Hatch & GPS tracking controls, Roster, and Host Abandon.
+  * **2A Pinned Clickable Question & Push Banners + Deep-Linking ([push_notification_service.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/services/push_notification_service.dart), [investigation_book_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/investigation_book_screen.dart)):** Added a persistent pinned clickable `_ActiveQuestionBannerCard` (`Key('pinned_active_question_banner')`) and clickable `_ForegroundPushBanner` (`Key('clickable_foreground_push_banner')`) right beneath the AppBar so 1 tap opens the active `HiderAnswerSheetBody` directly (or `InvestigationBookScreen` `History` tab via `initialTabIndex: 1`), plus `pendingOpenAlertType` / `pendingOpenQuestionId` OS notification tap routing.
+  * **3A Clean AppBar Phase Pill ([round_hud_bar.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/state/round_hud_bar.dart)):** Removed the confusing 5-step progress strip (`STEP X/5`) and replaced it with a single compact AppBar Phase Pill (`PREP`, `HIDING`, `SEEKING`, `PAUSED`, `ENDGAME`, `FOUND`), moving `RoundHudBar` controls cleanly inside the expandable dock.
+  * **4A Quiet GPS AppBar Badge & Attention-Only Banner:** Replaced the static telemetry strip with a tiny AppBar `GPS ●` badge (`_GpsAppBarBadge`, tap expands dock) and an `_AttentionBanner` that appears only when GPS/Push permissions need action.
+* **Files Added / Modified:**
+  * Added `test/active_shell_ux_test.dart`.
+  * Modified `lib/features/game_lobby/active_game_shell_screen.dart`, `lib/features/gameplay/state/round_hud_bar.dart`, `lib/features/gameplay/map/game_map_widget.dart`, `lib/features/gameplay/questions/investigation_book_screen.dart`, `lib/core/services/push_notification_service.dart`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `pubspec.yaml`, `test/app_shell_test.dart`, `test/round_state_test.dart`, `test/endgame_push_test.dart`, `test/game_lobby_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Tests & Device Verification:**
+  * Automated: `flutter analyze` (**0 issues**); `flutter test` (**66/66 passed**, including new `test/active_shell_ux_test.dart`).
+  * Pixel 9 Pro XL (`4A181FDAS002ED`) & Galaxy Tab S10+ (`R5GYB35AZED`): Built `build\app\outputs\flutter-apk\app-debug.apk`, installed in-place (`adb install -r`), launched, and verified `versionCode=31` / `versionName=0.16.1`.
+  * iPhone 17 Pro (TestFlight): `Not triggered (Pixel-only)` — build `+31` kept strictly increasing.
+* **GitHub Backup:** Pending commit/push (`main`).
+* **Next Up / Notes for Next Session:** Build **Step 16B** — Hunch Marking, Team Scratchpad, Station Triage & Endgame Search Coverage (Options A, B & D).
 
 ### v0.16.0+30 — 2026-12-16 — Step 16: Interactive Map Cutdown ("Fog of War", Remaining Stations & "What-If" Split Preview)
 * **Summary of Changes:**
