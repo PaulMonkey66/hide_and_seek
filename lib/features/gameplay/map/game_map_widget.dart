@@ -40,6 +40,7 @@ class GameMapSurfaceConfig {
     this.polylines = const <Polyline>{},
     this.polygons = const <Polygon>{},
     this.circles = const <Circle>{},
+    this.tileOverlays = const <TileOverlay>{},
   });
 
   final LatLng initialCenter;
@@ -51,6 +52,7 @@ class GameMapSurfaceConfig {
   final Set<Polyline> polylines;
   final Set<Polygon> polygons;
   final Set<Circle> circles;
+  final Set<TileOverlay> tileOverlays;
 }
 
 typedef GameMapSurfaceBuilder =
@@ -80,6 +82,7 @@ class GameMapWidget extends ConsumerStatefulWidget {
     this.extraMarkers = const <Marker>{},
     this.extraPolylines = const <Polyline>{},
     this.extraCircles = const <Circle>{},
+    this.extraTileOverlays = const <TileOverlay>{},
     this.focusTarget,
     this.focusZoom = 14.2,
     this.focusRequestNonce = 0,
@@ -100,6 +103,7 @@ class GameMapWidget extends ConsumerStatefulWidget {
   final Set<Marker> extraMarkers;
   final Set<Polyline> extraPolylines;
   final Set<Circle> extraCircles;
+  final Set<TileOverlay> extraTileOverlays;
   final LatLng? focusTarget;
   final double focusZoom;
   final int focusRequestNonce;
@@ -281,6 +285,7 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
           polylines: mergedPolylines,
           polygons: mergedPolygons,
           circles: mergedCircles,
+          tileOverlays: widget.extraTileOverlays,
         ),
       );
     }
@@ -296,6 +301,7 @@ class _GameMapWidgetState extends ConsumerState<GameMapWidget> {
       polylines: mergedPolylines,
       polygons: mergedPolygons,
       circles: mergedCircles,
+      tileOverlays: widget.extraTileOverlays,
       onTap: widget.onTap,
       onCameraMove: (pos) {
         _currentZoom = pos.zoom;

@@ -4,7 +4,63 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../core/utils/geo_polygon_utils.dart';
 import 'game_session.dart';
+import 'region_data.dart';
 import 'transit_data.dart';
+
+/// Public Step 16 Fog-of-War & remaining-station state on `rounds/{roundId}`.
+class RoundCutdownState {
+  const RoundCutdownState({
+    this.version = 1,
+    this.appliedQuestionCount = 0,
+    this.remainingRings = const <GeoRing>[],
+    this.remainingExcludedRings = const <GeoRing>[],
+    this.remainingStationIds = const <String>[],
+    this.totalStationCount = 0,
+    this.remainingAreaSqKm = 0.0,
+    this.totalAreaSqKm = 0.0,
+    this.lastCutSummary,
+    this.updatedAtEpochMs = 0,
+  });
+
+  final int version;
+  final int appliedQuestionCount;
+  final List<GeoRing> remainingRings;
+  final List<GeoRing> remainingExcludedRings;
+  final List<String> remainingStationIds;
+  final int totalStationCount;
+  final double remainingAreaSqKm;
+  final double totalAreaSqKm;
+  final String? lastCutSummary;
+  final int updatedAtEpochMs;
+
+  Set<String> get remainingStationIdSet => remainingStationIds.toSet();
+
+  factory RoundCutdownState.fromJson(Map<String, dynamic> json) {
+    return RoundCutdownState(
+      version: (json['version'] as num?)?.toInt() ?? 1,
+      appliedQuestionCount: (json['appliedQuestionCount'] as num?)?.toInt() ?? 0,
+      remainingRings: (json['remainingRings'] as List<dynamic>? ?? const [])
+          .whereType<Map>()
+          .map((e) => GeoRing.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      remainingExcludedRings:
+          (json['remainingExcludedRings'] as List<dynamic>? ?? const [])
+              .whereType<Map>()
+              .map((e) => GeoRing.fromJson(Map<String, dynamic>.from(e)))
+              .toList(),
+      remainingStationIds:
+          (json['remainingStationIds'] as List<dynamic>? ?? const [])
+              .map((e) => e.toString())
+              .toList(),
+      totalStationCount: (json['totalStationCount'] as num?)?.toInt() ?? 0,
+      remainingAreaSqKm:
+          (json['remainingAreaSqKm'] as num?)?.toDouble() ?? 0.0,
+      totalAreaSqKm: (json['totalAreaSqKm'] as num?)?.toDouble() ?? 0.0,
+      lastCutSummary: json['lastCutSummary']?.toString(),
+      updatedAtEpochMs: (json['updatedAtEpochMs'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
 
 /// Phase inside a live round state machine.
 enum RoundPhase {
@@ -105,6 +161,7 @@ class RoundState {
     required this.timers,
     this.activeQuestionId,
     this.latePauseQuestionId,
+    this.cutdownState,
     this.finalRawHidingSec,
     this.updatedAtEpochMs = 0,
   });
@@ -124,6 +181,7 @@ class RoundState {
   final RoundTimers timers;
   final String? activeQuestionId;
   final String? latePauseQuestionId;
+  final RoundCutdownState? cutdownState;
   final int? finalRawHidingSec;
   final int updatedAtEpochMs;
 
@@ -182,6 +240,7 @@ class RoundState {
       ),
       activeQuestionId: activeQuestionId,
       latePauseQuestionId: latePauseQuestionId,
+      cutdownState: cutdownState,
       finalRawHidingSec: finalRawHidingSec,
       updatedAtEpochMs: updatedAtEpochMs,
     );
@@ -215,6 +274,11 @@ class RoundState {
       ),
       activeQuestionId: json['activeQuestionId']?.toString(),
       latePauseQuestionId: json['latePauseQuestionId']?.toString(),
+      cutdownState: json['cutdownState'] is Map
+          ? RoundCutdownState.fromJson(
+              Map<String, dynamic>.from(json['cutdownState'] as Map),
+            )
+          : null,
       finalRawHidingSec: (json['finalRawHidingSec'] as num?)?.toInt(),
       updatedAtEpochMs: (json['updatedAtEpochMs'] as num?)?.toInt() ?? 0,
     );

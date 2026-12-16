@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.15.0+29` |
-| **Last Completed Step** | **Step 15 (`v0.15.0+29`):** Automatic & Auto-Suggest Question Evaluation Engine (Cloud Functions + `@turf/turf` + Elevation DEM + Option A Auto-Send + Trickster Guard) |
-| **Next Step to Build** | **Step 16:** Interactive Map Cutdown ("Fog of War" `Polygon.holes`, Remaining Stations Counter & "What-If" Split Preview) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.15.0+29` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`) |
-| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & `+29` build monotonic) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 15 @ `0.15.0+29`) |
-| **Open Blockers / Pending User Inputs** | None — test Step 15 Auto-Suggest, Option A 45s Auto-Send (`Send Now` / `Hold 4:55`), `Ask Each Question`, and Dev Trickster Guard on Pixel 9 Pro XL + Galaxy Tab S10+; Step 16 ready next. |
+| **Current App Version** | `0.16.0+30` |
+| **Last Completed Step** | **Step 16 (`v0.16.0+30`):** Interactive Map Cutdown ("Fog of War" `Polygon.holes`, Diagonal-Hatch `TileOverlay`, Remaining Stations Drawer & "What-If" Split Preview) |
+| **Next Step to Build** | **Step 16B:** Hunch Marking, Team Scratchpad, Station Triage & Endgame Search Coverage (Options A, B & D) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.16.0+30` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`) |
+| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & `+30` build monotonic) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 16 @ `0.16.0+30`) |
+| **Open Blockers / Pending User Inputs** | None — test Step 16 Fog-of-War `Polygon.holes` + Hatch toggle, `X / Y STATIONS` Remaining Drawer (with manual strikethrough), and `"What-If"` Split Preview on Pixel 9 Pro XL + Galaxy Tab S10+; Step 16B ready next. |
 
 ---
 
@@ -68,6 +68,25 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.16.0+30 — 2026-12-16 — Step 16: Interactive Map Cutdown ("Fog of War", Remaining Stations & "What-If" Split Preview)
+* **Summary of Changes:**
+  * Implemented deterministic server-side cutdown engine ([recomputeMask.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/map_cutdown/recomputeMask.ts)) powered by `@turf/turf` v7 (`intersect`, `difference`, `union`, `circle`, `voronoi`, `buffer`, `simplify`, `area`), supporting **Radar** inclusion/exclusion circles (with interior hole preservation), **Thermometer** metric perpendicular bisector half-planes, **Matching** Voronoi cells + 3rd/4th admin polygons + landmass unions + station name length filtering, **Tentacles** reach circles + Voronoi match filtering, and **Measuring** POI/rail/border iso-distance buffers + Sea Level DEM station filtering.
+  * Added `RoundCutdownState` onto `RoundDocWire` ([roundLogic.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/roundLogic.ts)) & [round_state.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/round_state.dart) and wired automatic `recomputeAndPersistRoundCutdown` into `answer_question`, `executeCommitAutoSend` (including `onQuestionTimeout`), and `lie_trickster_answer`, plus an on-demand `recompute_cutdown` action in [questionActions.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/questions/questionActions.ts) & [question_repository.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/question_repository.dart).
+  * Built [fog_of_war_layer.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/fog_of_war_layer.dart) rendering translucent `#1E3A52` inverted `Polygon.holes`, Radar-No interior excluded holes, crisp Midnight Navy perimeters, and an optional 256×256 transparent PNG `DiagonalHatchTileProvider` overlay (`HATCH: ON/OFF` toggle).
+  * Updated [station_viewport_filter.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/station_viewport_filter.dart) & [game_map_widget.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/game_map_widget.dart) to dim eliminated/struck stations (`alpha: 0.25`) and render `TileOverlay` sets.
+  * Built [remaining_stations_drawer.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/remaining_stations_drawer.dart) (`X of Y Stations Remaining`, search, `Possible / Eliminated / Manual Strikethrough` tabs, tap-to-zoom, and persistent `SharedPreferences` reversible strikethroughs for Photo deductions).
+  * Built [what_if_preview_overlay.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/what_if_preview_overlay.dart) with live Radar & Thermometer bisector map previews and exact remaining-station split ratios, wired into [active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart), [investigation_book_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/investigation_book_screen.dart), and [ask_question_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/ask_question_sheet.dart).
+* **Files Added / Modified:**
+  * Added `functions/src/map_cutdown/recomputeMask.ts`, `functions/src/map_cutdown/recomputeMask.test.ts`, `lib/features/gameplay/map/fog_of_war_layer.dart`, `lib/features/gameplay/map/remaining_stations_drawer.dart`, `lib/features/gameplay/map/what_if_preview_overlay.dart`, `test/map_cutdown_test.dart`.
+  * Modified `functions/src/game/roundLogic.ts`, `functions/src/questions/evaluateQuestion.ts`, `functions/src/questions/questionActions.ts`, `lib/core/models/round_state.dart`, `lib/features/gameplay/map/game_map_widget.dart`, `lib/features/gameplay/map/station_viewport_filter.dart`, `lib/features/gameplay/questions/question_repository.dart`, `lib/features/gameplay/questions/ask_question_sheet.dart`, `lib/features/gameplay/questions/investigation_book_screen.dart`, `lib/features/game_lobby/active_game_shell_screen.dart`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `pubspec.yaml`, `test/app_shell_test.dart`, `test/question_flow_test.dart`, `test/auto_eval_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Tests & Device Verification:**
+  * Automated: `npm --prefix functions run build && npm --prefix functions test` (**45/45 Vitest passed**, 8/8 files); `flutter analyze` (**0 issues**); `flutter test` (**65/65 passed**).
+  * Firebase Deployment: `questionAction` & `onQuestionTimeout` Cloud Functions v2 deployed to `hide-and-seek-van`.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`) & Galaxy Tab S10+ (`R5GYB35AZED`): Installed `v0.16.0+30` (`adb install -r`) & launched.
+  * iPhone 17 Pro (TestFlight): `Not triggered (Pixel-only)` — Codemagic integration deferred until Milestone F while keeping `+30` build monotonic.
+* **GitHub Backup:** Pending commit/push (`main`).
+* **Next Up / Notes for Next Session:** Build **Step 16B** — Hunch Marking, Team Scratchpad, Station Triage & Endgame Search Coverage (Options A, B & D).
 
 ### v0.15.0+29 — 2026-12-16 — Step 15: Automatic & Auto-Suggest Question Evaluation Engine + Trickster Guard
 * **Summary of Changes:**

@@ -22,6 +22,7 @@ import {
   type AutoEvalResultWire,
   type HiderQuestionEvalWire,
 } from './evaluateQuestion';
+import { recomputeAndPersistRoundCutdown } from '../map_cutdown/recomputeMask';
 import {
   applyAnswerQuestion,
   applyQuestionTimeout,
@@ -375,16 +376,24 @@ export async function executeCommitAutoSend(params: {
   });
 
   if (commitOutcome.committed) {
-    await sendPushToUsers(commitOutcome.pushTargetUids, {
-      title: `Hider Answered: ${commitOutcome.questionTitle}`,
-      body: `Answer: ${commitOutcome.answerValue}`,
-      data: {
-        type: 'question_answered',
-        gameId,
-        roundId,
-        questionId,
-      },
-    });
+    await Promise.all([
+      sendPushToUsers(commitOutcome.pushTargetUids, {
+        title: `Hider Answered: ${commitOutcome.questionTitle}`,
+        body: `Answer: ${commitOutcome.answerValue}`,
+        data: {
+          type: 'question_answered',
+          gameId,
+          roundId,
+          questionId,
+        },
+      }),
+      recomputeAndPersistRoundCutdown({ db, gameId, roundId }).catch(
+        (err) => {
+          console.warn('recomputeAndPersistRoundCutdown failed:', err);
+          return null;
+        },
+      ),
+    ]);
   }
 
   return commitOutcome;
@@ -426,7 +435,11 @@ export const questionAction = onCall(
 
     // Pre-check permissions outside commit_auto_send / evaluate_question_now
     // when those actions need Storage/RTDB lookups outside Firestore transactions.
-    if (action === 'evaluate_question_now' || action === 'commit_auto_send') {
+    if (
+      action === 'evaluate_question_now' ||
+      action === 'commit_auto_send' ||
+      action === 'recompute_cutdown'
+    ) {
       const [preGameSnap] = await Promise.all([gameRef.get()]);
       if (!preGameSnap.exists) {
         throw new HttpsError('not-found', 'Game session not found.');
@@ -445,6 +458,17 @@ export const questionAction = onCall(
       const roundSnap = await gameRef.collection('rounds').doc(roundId).get();
       if (!roundSnap.exists) {
         throw new HttpsError('failed-precondition', 'Active round not initialized.');
+      }
+      if (action === 'recompute_cutdown') {
+        const cutdown = await recomputeAndPersistRoundCutdown({
+          db,
+          gameId,
+          roundId,
+        });
+        return {
+          ok: true,
+          appliedQuestionCount: cutdown?.appliedQuestionCount ?? 0,
+        };
       }
       const roundDoc = roundSnap.data() as RoundDocWire;
       const questionId = String(payload.questionId ?? roundDoc.activeQuestionId ?? '').trim();
@@ -852,6 +876,8 @@ export const questionAction = onCall(
             return {
               ok: true,
               questionId: answered.question.questionId,
+              roundId,
+              needsCutdownRecompute: true,
               pendingPush,
             };
           }
@@ -960,6 +986,8 @@ export const questionAction = onCall(
             return {
               ok: true,
               questionId: answered.question.questionId,
+              roundId,
+              needsCutdownRecompute: true,
               pendingPush,
             };
           }
@@ -1157,7 +1185,29 @@ export const questionAction = onCall(
       });
     }
 
-    if (outcome.pendingPush != null) {
+    if (
+      outcome.pendingPush != null &&
+      'needsCutdownRecompute' in outcome &&
+      outcome.needsCutdownRecompute === true &&
+      'roundId' in outcome &&
+      outcome.roundId
+    ) {
+      await Promise.all([
+        sendPushToUsers(outcome.pendingPush.uids, {
+          title: outcome.pendingPush.title,
+          body: outcome.pendingPush.body,
+          data: outcome.pendingPush.data,
+        }),
+        recomputeAndPersistRoundCutdown({
+          db,
+          gameId,
+          roundId: outcome.roundId,
+        }).catch((err) => {
+          console.warn('recomputeAndPersistRoundCutdown failed:', err);
+          return null;
+        }),
+      ]);
+    } else if (outcome.pendingPush != null) {
       await sendPushToUsers(outcome.pendingPush.uids, {
         title: outcome.pendingPush.title,
         body: outcome.pendingPush.body,

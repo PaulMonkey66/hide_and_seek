@@ -17,6 +17,19 @@ export interface RoundTimersWire {
   foundAtEpochMs?: number;
 }
 
+export interface RoundCutdownStateWire {
+  version: number;
+  appliedQuestionCount: number;
+  remainingRings: Array<{ pts: number[] }>;
+  remainingExcludedRings: Array<{ pts: number[] }>;
+  remainingStationIds: string[];
+  totalStationCount: number;
+  remainingAreaSqKm: number;
+  totalAreaSqKm: number;
+  lastCutSummary?: string;
+  updatedAtEpochMs: number;
+}
+
 export interface RoundDocWire {
   roundId: string;
   roundNumber: number;
@@ -33,6 +46,7 @@ export interface RoundDocWire {
   timers: RoundTimersWire;
   activeQuestionId?: string;
   latePauseQuestionId?: string;
+  cutdownState?: RoundCutdownStateWire;
   finalRawHidingSec?: number;
   updatedAtEpochMs: number;
 }

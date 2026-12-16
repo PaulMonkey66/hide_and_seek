@@ -155,6 +155,9 @@ class _InMemoryQuestionRepo implements QuestionRepository {
     required int charges,
   }) async {}
 
+  @override
+  Future<void> recomputeCutdown({required String gameId}) async {}
+
   Future<void> dispose() async {
     await _qCtrl.close();
     await _vCtrl.close();

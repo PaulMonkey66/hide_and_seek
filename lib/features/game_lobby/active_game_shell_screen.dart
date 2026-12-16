@@ -8,6 +8,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/design_tokens.dart';
 import '../../core/models/game_session.dart';
@@ -21,11 +22,14 @@ import '../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../area_packs/region_repository.dart';
 import '../auth/auth_provider.dart';
 import '../gameplay/location/location_service.dart';
+import '../gameplay/map/fog_of_war_layer.dart';
 import '../gameplay/map/game_map_widget.dart';
 import '../gameplay/map/gtfs_repository.dart';
 import '../gameplay/map/hiding_zone_picker_sheet.dart';
 import '../gameplay/map/map_dot_icons.dart';
+import '../gameplay/map/remaining_stations_drawer.dart';
 import '../gameplay/map/station_viewport_filter.dart';
+import '../gameplay/map/what_if_preview_overlay.dart';
 import '../gameplay/questions/hider_answer_sheet.dart';
 import '../gameplay/questions/investigation_book_screen.dart';
 import '../gameplay/questions/photo_vault_sheet.dart';
@@ -68,6 +72,39 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
   String? _autoStartedGameId;
   String? _checkedTimeoutQuestionId;
   String? _autoCommittedQuestionId;
+  String? _requestedInitialCutdownRoundId;
+  bool _showHatchOverlay = true;
+  bool _showWhatIfPreview = false;
+  WhatIfMode _whatIfMode = WhatIfMode.radar;
+  double _whatIfRadarMeters = 2000;
+  LatLng? _whatIfThermStart;
+  LatLng? _whatIfThermEnd;
+  Set<String> _manualStruckStationIds = <String>{};
+  String? _loadedStrikeKey;
+
+  Future<void> _loadManualStrikes(String gameId, String roundId) async {
+    final key = 'manual_struck_${gameId}_$roundId';
+    if (_loadedStrikeKey == key) return;
+    _loadedStrikeKey = key;
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getStringList(key) ?? const <String>[];
+    if (!mounted) return;
+    setState(() => _manualStruckStationIds = saved.toSet());
+  }
+
+  Future<void> _toggleManualStrike(
+    String gameId,
+    String roundId,
+    String hubId,
+  ) async {
+    final next = Set<String>.from(_manualStruckStationIds);
+    if (!next.add(hubId)) {
+      next.remove(hubId);
+    }
+    setState(() => _manualStruckStationIds = next);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('manual_struck_${gameId}_$roundId', next.toList());
+  }
 
   @override
   void initState() {
@@ -338,25 +375,6 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
             ? areaPack.resolveActiveStations(region, gtfs)
             : const <TransitHub>[];
 
-        var overlays = const AreaPackMapOverlays(
-          polygons: <Polygon>{},
-          polylines: <Polyline>{},
-          markers: <Marker>{},
-          renderedStationCount: 0,
-        );
-        if (areaPack != null && region != null) {
-          overlays = buildAreaPackMapOverlays(
-            pack: areaPack,
-            region: region,
-            gtfs: gtfs,
-            activeStations: activeStations,
-            zoom: _cameraZoom,
-            visibleRegion: _visibleRegion,
-            dotIcons: dotIcons,
-            onHubTap: (hub) => showStopDetailsSheet(context, hub),
-          );
-        }
-
         final effectiveRound =
             round ??
             RoundState(
@@ -382,6 +400,78 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
           isHider: isHider,
           hiderPrivate: hiderPrivate,
         );
+
+        unawaited(_loadManualStrikes(session.gameId, roundId));
+        if (round != null &&
+            round.cutdownState == null &&
+            questions.any((q) => q.status == RoundQuestionStatus.answered) &&
+            _requestedInitialCutdownRoundId != roundId) {
+          _requestedInitialCutdownRoundId = roundId;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            unawaited(
+              ref
+                  .read(questionRepositoryProvider)
+                  .recomputeCutdown(gameId: session.gameId)
+                  .catchError((_) {}),
+            );
+          });
+        }
+
+        final cutdown = viewerRound.cutdownState;
+        final hasActiveCutdown =
+            cutdown != null && cutdown.appliedQuestionCount > 0;
+        final remainingStationIdSet = hasActiveCutdown
+            ? cutdown.remainingStationIdSet
+            : null;
+        final remainingStations = activeStations
+            .where(
+              (s) =>
+                  (remainingStationIdSet == null ||
+                      remainingStationIdSet.contains(s.hubId)) &&
+                  !_manualStruckStationIds.contains(s.hubId),
+            )
+            .toList();
+
+        var overlays = const AreaPackMapOverlays(
+          polygons: <Polygon>{},
+          polylines: <Polyline>{},
+          markers: <Marker>{},
+          renderedStationCount: 0,
+        );
+        if (areaPack != null && region != null) {
+          overlays = buildAreaPackMapOverlays(
+            pack: areaPack,
+            region: region,
+            gtfs: gtfs,
+            activeStations: activeStations,
+            zoom: _cameraZoom,
+            visibleRegion: _visibleRegion,
+            dotIcons: dotIcons,
+            suppressPackFogMask: hasActiveCutdown,
+            remainingStationIds: remainingStationIdSet,
+            manualStruckStationIds: _manualStruckStationIds,
+            onHubTap: (hub) => showStopDetailsSheet(context, hub),
+          );
+        }
+
+        final fogLayer = hasActiveCutdown
+            ? buildFogOfWarLayer(
+                cutdown: cutdown,
+                showHatchOverlay: _showHatchOverlay,
+              )
+            : null;
+        final mapPolygons = <Polygon>{
+          ...overlays.polygons,
+          ...?fogLayer?.polygons,
+        };
+        final mapPolylines = <Polyline>{
+          ...overlays.polylines,
+          ...?fogLayer?.polylines,
+        };
+        final mapTileOverlays = <TileOverlay>{
+          ...?fogLayer?.tileOverlays,
+        };
 
         // Shared Starting Hub marker during Prep / Hiding when selected.
         final extraMarkers = <Marker>{...overlays.markers};
@@ -660,6 +750,23 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
             (seekerLocs.isNotEmpty ? seekerLocs.values.first.latLng : null) ??
             trackingState.lastPublished?.latLng;
 
+        final whatIfOverlays = _showWhatIfPreview
+            ? buildWhatIfMapOverlays(
+                seekerPin: liveSeekerLatLng ?? kMetroVancouverCenter,
+                radarRadiusMeters:
+                    _whatIfMode == WhatIfMode.radar ? _whatIfRadarMeters : null,
+                thermStart:
+                    _whatIfMode == WhatIfMode.thermometer ? _whatIfThermStart : null,
+                thermEnd:
+                    _whatIfMode == WhatIfMode.thermometer ? _whatIfThermEnd : null,
+              )
+            : null;
+        if (whatIfOverlays != null) {
+          extraCircles.addAll(whatIfOverlays.circles);
+          mapPolylines.addAll(whatIfOverlays.polylines);
+          extraMarkers.addAll(whatIfOverlays.markers);
+        }
+
         final repo = ref.read(roundRepositoryProvider);
 
         return Scaffold(
@@ -926,10 +1033,11 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                         showEtaPlaceholder: true,
                         showTransitDebugToggle: false,
                         initialBounds: initialBounds,
-                        extraPolygons: overlays.polygons,
-                        extraPolylines: overlays.polylines,
+                        extraPolygons: mapPolygons,
+                        extraPolylines: mapPolylines,
                         extraMarkers: extraMarkers,
                         extraCircles: extraCircles,
+                        extraTileOverlays: mapTileOverlays,
                         focusTarget: _focusTarget,
                         focusZoom: _focusZoom,
                         focusRequestNonce: _focusNonce,
@@ -942,6 +1050,77 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                             _visibleRegion = bounds;
                           });
                         },
+                      ),
+                    ),
+                    Positioned(
+                      top: viewerRound.phase == RoundPhase.endgame ? 48 : 12,
+                      left: 12,
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          Material(
+                            color: JetLagColors.midnightNavy.withValues(alpha: 0.90),
+                            borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                            elevation: 3,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                              onTap: () => showRemainingStationsDrawer(
+                                context,
+                                allStations: activeStations,
+                                cutdown: cutdown,
+                                manualStruckIds: _manualStruckStationIds,
+                                onToggleManualStrike: (hubId) =>
+                                    _toggleManualStrike(session.gameId, roundId, hubId),
+                                onZoomToStation: (hub) => _panMapTo(hub.latLng, zoom: 15.0),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                child: Text(
+                                  '${remainingStations.length} / ${activeStations.length} STATIONS',
+                                  style: GoogleFonts.montserrat(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.5,
+                                    color: JetLagColors.cardPureWhite,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (hasActiveCutdown)
+                            Material(
+                              color: _showHatchOverlay
+                                  ? JetLagColors.fogOfWarSlate.withValues(alpha: 0.92)
+                                  : JetLagColors.midnightNavy.withValues(alpha: 0.78),
+                              borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                              elevation: 3,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                                onTap: () => setState(
+                                  () => _showHatchOverlay = !_showHatchOverlay,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 6,
+                                  ),
+                                  child: Text(
+                                    _showHatchOverlay ? 'HATCH: ON' : 'HATCH: OFF',
+                                    style: GoogleFonts.montserrat(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.5,
+                                      color: JetLagColors.cardPureWhite,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                     if (viewerRound.phase == RoundPhase.endgame)
@@ -1115,6 +1294,29 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                       ),
                       const SizedBox(height: 8),
                     ],
+                    if (_showWhatIfPreview)
+                      WhatIfPreviewCard(
+                        mode: _whatIfMode,
+                        unitSystem: session.unitSystem,
+                        selectedRadarMeters: _whatIfRadarMeters,
+                        remainingStations: remainingStations,
+                        seekerPin: liveSeekerLatLng ?? kMetroVancouverCenter,
+                        thermStart: _whatIfThermStart,
+                        thermEnd: _whatIfThermEnd,
+                        onModeChanged: (m) => setState(() => _whatIfMode = m),
+                        onRadarRadiusChanged: (r) =>
+                            setState(() => _whatIfRadarMeters = r),
+                        onSetThermStart: () => setState(() {
+                          _whatIfThermStart =
+                              liveSeekerLatLng ?? kMetroVancouverCenter;
+                          _whatIfThermEnd = null;
+                        }),
+                        onSetThermEnd: () => setState(() {
+                          _whatIfThermEnd =
+                              liveSeekerLatLng ?? kMetroVancouverCenter;
+                        }),
+                        onClose: () => setState(() => _showWhatIfPreview = false),
+                      ),
                     RoundHudBar(
                       session: session,
                       round: viewerRound,
@@ -1244,6 +1446,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                             effectiveRole: effectiveRole,
                             isDevHost: isDevHost,
                             liveSeekerLatLng: liveSeekerLatLng,
+                            remainingStations: remainingStations,
                           ),
                           style: FilledButton.styleFrom(
                             backgroundColor: JetLagColors.signalRed,
@@ -1254,6 +1457,30 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                             questions.isEmpty
                                 ? 'Investigation Book (Q&A)'
                                 : 'Investigation Book (${questions.length})',
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => showRemainingStationsDrawer(
+                            context,
+                            allStations: activeStations,
+                            cutdown: cutdown,
+                            manualStruckIds: _manualStruckStationIds,
+                            onToggleManualStrike: (hubId) =>
+                                _toggleManualStrike(session.gameId, roundId, hubId),
+                            onZoomToStation: (hub) => _panMapTo(hub.latLng, zoom: 15.0),
+                          ),
+                          icon: const Icon(Icons.format_list_bulleted, size: 17),
+                          label: Text(
+                            'Stations (${remainingStations.length}/${activeStations.length})',
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => setState(
+                            () => _showWhatIfPreview = !_showWhatIfPreview,
+                          ),
+                          icon: const Icon(Icons.pie_chart_outline, size: 17),
+                          label: Text(
+                            _showWhatIfPreview ? 'Hide What-If' : 'What-If Split',
                           ),
                         ),
                         if (isActuallyHider || isDevHost)
@@ -1319,12 +1546,12 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                     ),
                     const SizedBox(height: 8),
                     const StepPlaceholderCard(
-                      title: 'Fog of War & Hider Deck',
+                      title: 'Hunch Pins & Hider Deck',
                       description:
-                          'Interactive Map Cutdown ("Fog of War") arrives in Step 16, Hunch Pins in Step 16B, and Digital Hider Deck in Step 17.',
-                      stepBadge: 'Next: Step 16',
+                          'Hunch Marking & Team Scratchpad arrive in Step 16B, Digital Hider Deck in Step 17, and 74 Curses in Step 18.',
+                      stepBadge: 'Next: Step 16B',
                       accentColor: JetLagColors.midnightNavy,
-                      icon: Icons.layers_outlined,
+                      icon: Icons.style_outlined,
                     ),
                   ],
                 ),

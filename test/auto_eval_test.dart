@@ -129,6 +129,9 @@ class _Step15MockQuestionRepo implements QuestionRepository {
     required String gameId,
     required int charges,
   }) async {}
+
+  @override
+  Future<void> recomputeCutdown({required String gameId}) async {}
 }
 
 void main() {

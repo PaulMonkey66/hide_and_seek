@@ -9,7 +9,9 @@ import '../../../app/design_tokens.dart';
 import '../../../core/models/game_session.dart' as session_models;
 import '../../../core/models/question_def.dart';
 import '../../../core/models/round_question.dart';
+import '../../../core/models/transit_data.dart';
 import '../location/location_service.dart';
+import '../map/what_if_preview_overlay.dart';
 import 'answer_mode_selector.dart';
 import 'photo_picker_service.dart';
 import 'question_repository.dart';
@@ -24,6 +26,7 @@ Future<bool?> showAskQuestionSheet(
   required bool canAsk,
   required bool isDevMode,
   LatLng? liveSeekerLatLng,
+  List<TransitHub> remainingStations = const <TransitHub>[],
 }) {
   return showModalBottomSheet<bool>(
     context: context,
@@ -41,6 +44,7 @@ Future<bool?> showAskQuestionSheet(
       canAsk: canAsk,
       isDevMode: isDevMode,
       liveSeekerLatLng: liveSeekerLatLng,
+      remainingStations: remainingStations,
     ),
   );
 }
@@ -55,6 +59,7 @@ class AskQuestionSheetBody extends ConsumerStatefulWidget {
     required this.canAsk,
     required this.isDevMode,
     this.liveSeekerLatLng,
+    this.remainingStations = const <TransitHub>[],
   });
 
   final session_models.GameSession session;
@@ -64,6 +69,7 @@ class AskQuestionSheetBody extends ConsumerStatefulWidget {
   final bool canAsk;
   final bool isDevMode;
   final LatLng? liveSeekerLatLng;
+  final List<TransitHub> remainingStations;
 
   @override
   ConsumerState<AskQuestionSheetBody> createState() =>
@@ -104,6 +110,40 @@ class _AskQuestionSheetBodyState extends ConsumerState<AskQuestionSheetBody> {
 
   LatLng _fallbackPin() {
     return widget.liveSeekerLatLng ?? const LatLng(49.2827, -123.1207);
+  }
+
+  double? _radarRadiusMetersForDef() {
+    final isImperial = widget.session.unitSystem == 'imperial';
+    switch (widget.def.id) {
+      case 'radar_01_500_m':
+        return isImperial ? 402 : 500;
+      case 'radar_02_1_km':
+        return isImperial ? 805 : 1000;
+      case 'radar_03_2_km':
+        return isImperial ? 1609 : 2000;
+      case 'radar_04_5_km':
+        return isImperial ? 4828 : 5000;
+      case 'radar_05_10_km':
+        return isImperial ? 8047 : 10000;
+      case 'radar_06_15_km':
+        return isImperial ? 16093 : 15000;
+      case 'radar_07_40_km':
+        return isImperial ? 40234 : 40000;
+      case 'radar_08_80_km':
+        return isImperial ? 80467 : 80000;
+      case 'radar_09_160_km':
+        return isImperial ? 160934 : 160000;
+      case 'radar_10_choose_custom':
+        final v = double.tryParse(_customDistCtrl.text.trim());
+        if (v == null || v <= 0) return null;
+        return switch (_customUnit) {
+          'm' => v,
+          'mi' => v * 1609.344,
+          _ => v * 1000,
+        };
+      default:
+        return null;
+    }
   }
 
   Future<void> _attachTransitScreenshot(PhotoPickSource source) async {
@@ -342,6 +382,7 @@ class _AskQuestionSheetBodyState extends ConsumerState<AskQuestionSheetBody> {
                   Expanded(
                     child: TextField(
                       controller: _customDistCtrl,
+                      onChanged: (_) => setState(() {}),
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
@@ -451,6 +492,35 @@ class _AskQuestionSheetBodyState extends ConsumerState<AskQuestionSheetBody> {
                       ],
                     ),
                   ],
+                ),
+              ),
+            ],
+            if (widget.def.category == QuestionCategory.radar &&
+                widget.remainingStations.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Builder(
+                builder: (context) {
+                  final rM = _radarRadiusMetersForDef();
+                  if (rM == null) return const SizedBox.shrink();
+                  final split = computeRadarWhatIfSplit(
+                    remainingStations: widget.remainingStations,
+                    center: _fallbackPin(),
+                    radiusMeters: rM,
+                  );
+                  return _WhatIfAskSplitChip(split: split);
+                },
+              ),
+            ],
+            if (widget.def.category == QuestionCategory.thermometer &&
+                _thermStart != null &&
+                _thermEnd != null &&
+                widget.remainingStations.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              _WhatIfAskSplitChip(
+                split: computeThermometerWhatIfSplit(
+                  remainingStations: widget.remainingStations,
+                  start: _thermStart!,
+                  end: _thermEnd!,
                 ),
               ),
             ],
@@ -584,6 +654,50 @@ class _AskQuestionSheetBodyState extends ConsumerState<AskQuestionSheetBody> {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _WhatIfAskSplitChip extends StatelessWidget {
+  const _WhatIfAskSplitChip({required this.split});
+
+  final WhatIfSplitResult split;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: JetLagColors.cardPureWhite,
+        borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+        border: Border.all(
+          color: split.isBalanced
+              ? JetLagColors.measuringGreen
+              : JetLagColors.radarOrange,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.pie_chart_outline,
+            size: 16,
+            color: split.isBalanced
+                ? JetLagColors.measuringGreen
+                : JetLagColors.radarOrange,
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              split.summaryText,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

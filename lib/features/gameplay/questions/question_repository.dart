@@ -91,6 +91,8 @@ abstract class QuestionRepository {
     required String gameId,
     required int charges,
   });
+
+  Future<void> recomputeCutdown({required String gameId});
 }
 
 /// Production Firestore + Cloud Storage + `questionAction` callable repository.
@@ -361,6 +363,14 @@ class FirebaseQuestionRepository implements QuestionRepository {
       'gameId': gameId,
       'action': 'dev_set_trickster',
       'charges': charges,
+    });
+  }
+
+  @override
+  Future<void> recomputeCutdown({required String gameId}) async {
+    await _callAction({
+      'gameId': gameId,
+      'action': 'recompute_cutdown',
     });
   }
 }

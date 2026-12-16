@@ -9,6 +9,7 @@ import '../../../core/models/game_session.dart' as session_models;
 import '../../../core/models/question_def.dart';
 import '../../../core/models/round_question.dart';
 import '../../../core/models/round_state.dart';
+import '../../../core/models/transit_data.dart';
 import '../../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../../reference/reference_repository.dart';
 import '../state/round_state_provider.dart';
@@ -25,6 +26,7 @@ Future<void> openInvestigationBookScreen(
   required session_models.PlayerRole effectiveRole,
   required bool isDevHost,
   LatLng? liveSeekerLatLng,
+  List<TransitHub> remainingStations = const <TransitHub>[],
 }) {
   return Navigator.of(context).push<void>(
     MaterialPageRoute<void>(
@@ -34,6 +36,7 @@ Future<void> openInvestigationBookScreen(
         effectiveRole: effectiveRole,
         isDevHost: isDevHost,
         liveSeekerLatLng: liveSeekerLatLng,
+        remainingStations: remainingStations,
       ),
     ),
   );
@@ -48,6 +51,7 @@ class InvestigationBookScreen extends ConsumerStatefulWidget {
     required this.effectiveRole,
     required this.isDevHost,
     this.liveSeekerLatLng,
+    this.remainingStations = const <TransitHub>[],
   });
 
   final session_models.GameSession session;
@@ -55,6 +59,7 @@ class InvestigationBookScreen extends ConsumerStatefulWidget {
   final session_models.PlayerRole effectiveRole;
   final bool isDevHost;
   final LatLng? liveSeekerLatLng;
+  final List<TransitHub> remainingStations;
 
   @override
   ConsumerState<InvestigationBookScreen> createState() =>
@@ -200,7 +205,7 @@ class _InvestigationBookScreenState
                     compact: true,
                     title: 'QUESTION MENU',
                     subtitle:
-                        '${catalogScale.displayName} • ${catalogUnits.displayName} • ${widget.session.answeringPolicy.defaultMode == session_models.AnsweringMode.manual ? "Manual Mode" : "Manual Fallback (Auto in Step 15)"}',
+                        '${catalogScale.displayName} • ${catalogUnits.displayName} • ${widget.session.answeringPolicy.defaultMode.label}',
                     color: JetLagColors.menuBannerRed,
                   ),
                   if (activePending != null)
@@ -412,6 +417,8 @@ class _InvestigationBookScreenState
                                                   isDevMode: widget.isDevHost,
                                                   liveSeekerLatLng:
                                                       widget.liveSeekerLatLng,
+                                                  remainingStations:
+                                                      widget.remainingStations,
                                                 );
                                             if (asked == true && mounted) {
                                               _tabController.animateTo(1);

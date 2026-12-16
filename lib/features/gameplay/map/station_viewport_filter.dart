@@ -124,6 +124,9 @@ AreaPackMapOverlays buildAreaPackMapOverlays({
   required LatLngBounds? visibleRegion,
   required MapDotIconSet dotIcons,
   Set<TransitTier>? overrideEnabledTiers,
+  bool suppressPackFogMask = false,
+  Set<String>? remainingStationIds,
+  Set<String> manualStruckStationIds = const <String>{},
   void Function(TransitHub hub)? onHubTap,
 }) {
   final polygons = <Polygon>{};
@@ -132,16 +135,18 @@ AreaPackMapOverlays buildAreaPackMapOverlays({
   if (playable.isNotEmpty) {
     final unionedHoles = unionPlayableRings(playable);
     if (unionedHoles.isNotEmpty) {
-      polygons.add(
-        Polygon(
-          polygonId: const PolygonId('pack_fog_mask'),
-          points: buildFogOfWarOuterRing(),
-          holes: unionedHoles,
-          strokeWidth: 0,
-          fillColor: JetLagColors.fogOfWarSlate.withValues(alpha: 0.30),
-          zIndex: 1,
-        ),
-      );
+      if (!suppressPackFogMask) {
+        polygons.add(
+          Polygon(
+            polygonId: const PolygonId('pack_fog_mask'),
+            points: buildFogOfWarOuterRing(),
+            holes: unionedHoles,
+            strokeWidth: 0,
+            fillColor: JetLagColors.fogOfWarSlate.withValues(alpha: 0.30),
+            zIndex: 1,
+          ),
+        );
+      }
       for (var i = 0; i < unionedHoles.length; i++) {
         final ring = unionedHoles[i];
         if (ring.length < 3) continue;
@@ -218,24 +223,35 @@ AreaPackMapOverlays buildAreaPackMapOverlays({
 
   final markers = <Marker>{};
   for (final hub in filtered.visibleStations) {
+    final isEliminated =
+        remainingStationIds != null && !remainingStationIds.contains(hub.hubId);
+    final isStruck = manualStruckStationIds.contains(hub.hubId);
+    final isDimmed = isEliminated || isStruck;
     final zIndex = switch (hub.primaryTier) {
       TransitTier.railFerry => 30,
       TransitTier.rapidBus || TransitTier.wce => 20,
       TransitTier.ftnBus => 10,
     };
+    final routeSummary = hub.routeShortNames.isEmpty
+        ? hub.primaryTier.label
+        : hub.routeShortNames.take(5).join(' • ');
+    final statusPrefix = isEliminated
+        ? '[Eliminated] '
+        : isStruck
+        ? '[Struck] '
+        : '';
     markers.add(
       Marker(
         markerId: MarkerId('hub_${hub.hubId}'),
         position: hub.latLng,
         anchor: const Offset(0.5, 0.5),
-        zIndexInt: zIndex,
+        alpha: isDimmed ? 0.25 : 1.0,
+        zIndexInt: isDimmed ? 1 : zIndex,
         icon: dotIcons.forTier(hub.primaryTier, zoom: zoom),
         onTap: onHubTap != null ? () => onHubTap(hub) : null,
         infoWindow: InfoWindow(
           title: hub.name,
-          snippet: hub.routeShortNames.isEmpty
-              ? hub.primaryTier.label
-              : hub.routeShortNames.take(5).join(' • '),
+          snippet: '$statusPrefix$routeSummary',
         ),
       ),
     );

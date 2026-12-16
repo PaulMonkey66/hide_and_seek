@@ -92,8 +92,17 @@ export interface EvalRegionDataWire {
 export interface EvalAreaPackWire {
   id?: string;
   regionId?: string;
+  selectedMunicipalityIds?: string[];
+  customBoundaryRings?: GeoRingWire[];
+  excludedZones?: Array<{
+    id: string;
+    name?: string;
+    ring: GeoRingWire;
+  }>;
+  enabledTransitTiers?: string[];
   pois?: PoiWire[];
   removedHubIds?: string[];
+  addedHubIds?: string[];
   customStations?: Array<{
     hubId: string;
     name: string;
@@ -212,7 +221,7 @@ const VALID_MODES = new Set<AnsweringModeWire>([
   'ask_each',
 ]);
 
-const RADAR_RADIUS_BY_DEF: Record<
+export const RADAR_RADIUS_BY_DEF: Record<
   string,
   { metricM: number; imperialM: number; labelMetric: string; labelImperial: string }
 > = {
@@ -227,7 +236,7 @@ const RADAR_RADIUS_BY_DEF: Record<
   radar_09_160_km: { metricM: 160000, imperialM: 160934, labelMetric: '160 km', labelImperial: '100 mi' },
 };
 
-const MATCHING_POI_CATEGORY_BY_DEF: Record<string, string> = {
+export const MATCHING_POI_CATEGORY_BY_DEF: Record<string, string> = {
   matching_01_commercial_airport: 'commercial_airport',
   matching_09_mountain: 'mountain',
   matching_11_park: 'park',
@@ -242,7 +251,7 @@ const MATCHING_POI_CATEGORY_BY_DEF: Record<string, string> = {
   matching_20_foreign_consulate: 'foreign_consulate',
 };
 
-const MEASURING_POI_CATEGORY_BY_DEF: Record<string, string> = {
+export const MEASURING_POI_CATEGORY_BY_DEF: Record<string, string> = {
   measuring_01_commercial_airport: 'commercial_airport',
   measuring_02_high_speed_train_line: 'high_speed_rail',
   measuring_08_body_of_water: 'body_of_water',
@@ -260,7 +269,7 @@ const MEASURING_POI_CATEGORY_BY_DEF: Record<string, string> = {
   measuring_20_foreign_consulate: 'foreign_consulate',
 };
 
-const TENTACLES_SPEC_BY_DEF: Record<
+export const TENTACLES_SPEC_BY_DEF: Record<
   string,
   { metricM: number; imperialM: number; poiCategory: string }
 > = {
@@ -275,13 +284,13 @@ const TENTACLES_SPEC_BY_DEF: Record<
 };
 
 // Metro Vancouver BC–Washington 49th parallel + Point Roberts peninsula border.
-const INTL_BORDER_LINE_MAIN = turf.lineString([
+export const INTL_BORDER_LINE_MAIN = turf.lineString([
   [-123.35, 49.0022],
   [-122.92, 49.0022],
   [-122.65, 49.0022],
   [-122.15, 49.0022],
 ]);
-const INTL_BORDER_POINT_ROBERTS = turf.lineString([
+export const INTL_BORDER_POINT_ROBERTS = turf.lineString([
   [-123.084, 49.0022],
   [-123.015, 49.0022],
 ]);
@@ -443,7 +452,7 @@ function metersBetweenPoints(a: LatLngPointWire, b: LatLngPointWire): number {
   return turf.distance(toTurfPoint(a), toTurfPoint(b), { units: 'meters' });
 }
 
-function ringToCoords(ring: GeoRingWire): number[][] {
+export function ringToCoords(ring: GeoRingWire): number[][] {
   const raw = ring?.pts ?? [];
   const coords: number[][] = [];
   for (let i = 0; i + 1 < raw.length; i += 2) {
@@ -547,7 +556,7 @@ function resolveSeekerPoint(params: EvaluateQuestionParams): LatLngPointWire {
   return { lat: 49.2858, lng: -123.1117 }; // Waterfront Station fallback
 }
 
-function activePoisForCategory(
+export function activePoisForCategory(
   category: string,
   regionData: EvalRegionDataWire,
   areaPack?: EvalAreaPackWire | null,
@@ -570,7 +579,7 @@ function activePoisForCategory(
   );
 }
 
-function findNearestPoi(
+export function findNearestPoi(
   point: LatLngPointWire,
   pois: PoiWire[],
 ): { poi: PoiWire; distanceMeters: number } | null {
@@ -587,7 +596,7 @@ function findNearestPoi(
   return { poi: best, distanceMeters: bestDist };
 }
 
-function activeHubs(
+export function activeHubs(
   gtfsHubs: GtfsHubWire[] | undefined,
   areaPack?: EvalAreaPackWire | null,
 ): GtfsHubWire[] {
@@ -607,7 +616,7 @@ function activeHubs(
   return [...base, ...custom];
 }
 
-function findNearestHub(
+export function findNearestHub(
   point: LatLngPointWire,
   hubs: GtfsHubWire[],
 ): { hub: GtfsHubWire; distanceMeters: number } | null {
@@ -624,7 +633,7 @@ function findNearestHub(
   return { hub: best, distanceMeters: bestDist };
 }
 
-function findContainingAdmin(
+export function findContainingAdmin(
   point: LatLngPointWire,
   boundaries: AdminBoundaryWire[],
   allowNearestCenterFallback: boolean,
@@ -657,7 +666,7 @@ function findContainingAdmin(
   return nearestDist <= 2500 ? nearest : null;
 }
 
-function findLandmassForPoint(
+export function findLandmassForPoint(
   point: LatLngPointWire,
   landmasses: LandmassPolygonWire[],
 ): LandmassPolygonWire | null {
@@ -677,7 +686,7 @@ function findLandmassForPoint(
   return null;
 }
 
-function parseCustomRadiusMeters(input: QuestionSeekerInputWire): number {
+export function parseCustomRadiusMeters(input: QuestionSeekerInputWire): number {
   const val = Number(input.customDistanceValue ?? 0);
   const unit = String(input.customDistanceUnit ?? 'km').trim().toLowerCase();
   if (!Number.isFinite(val) || val <= 0) return 1000;
