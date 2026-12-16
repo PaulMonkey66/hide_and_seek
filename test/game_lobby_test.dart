@@ -10,6 +10,7 @@ import 'package:hide_and_seek/core/models/area_pack.dart';
 import 'package:hide_and_seek/core/models/card_pack.dart';
 import 'package:hide_and_seek/core/models/game_session.dart';
 import 'package:hide_and_seek/core/models/region_data.dart';
+import 'package:hide_and_seek/core/models/round_question.dart';
 import 'package:hide_and_seek/core/models/round_state.dart';
 import 'package:hide_and_seek/core/models/transit_data.dart';
 import 'package:hide_and_seek/core/models/user_profile.dart';
@@ -23,6 +24,7 @@ import 'package:hide_and_seek/features/gameplay/location/location_service.dart';
 import 'package:hide_and_seek/features/gameplay/location/offline_breadcrumb_queue.dart';
 import 'package:hide_and_seek/features/gameplay/map/game_map_widget.dart';
 import 'package:hide_and_seek/features/gameplay/map/gtfs_repository.dart';
+import 'package:hide_and_seek/features/gameplay/questions/question_repository.dart';
 import 'package:hide_and_seek/features/gameplay/state/round_state_provider.dart';
 import 'package:hide_and_seek/features/reference/reference_repository.dart';
 
@@ -529,6 +531,12 @@ void main() {
             areaPackRepositoryProvider.overrideWithValue(_FakeAreaRepo()),
             cardPackRepositoryProvider.overrideWithValue(_FakeCardRepo()),
             roundRepositoryProvider.overrideWithValue(_FakeLobbyRoundRepo()),
+            roundQuestionsProvider.overrideWith(
+              (ref, k) => Stream.value(const <RoundQuestion>[]),
+            ),
+            hiderVaultProvider.overrideWith(
+              (ref, k) => Stream.value(const <VaultPhotoItem>[]),
+            ),
             liveLocationRepositoryProvider.overrideWithValue(
               _NullLobbyLiveLocationRepo(),
             ),

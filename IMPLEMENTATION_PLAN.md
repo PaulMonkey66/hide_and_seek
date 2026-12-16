@@ -63,7 +63,7 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 - [x] **Step 13:** Private Hider-Only Endgame Detection & Push Notifications (FCM)
 
 ### Milestone D — Question Workflow, Auto-Answering & Interactive Map Cutdown
-- [ ] **Step 14:** End-to-End Question & Answer Flow (Manual Mode, Photo Uploads, Pre-Taken Photo Vault & Timers)
+- [x] **Step 14:** End-to-End Question & Answer Flow (Manual Mode, Photo Uploads, Pre-Taken Photo Vault & Timers)
 - [ ] **Step 15:** Automatic & Auto-Suggest Question Evaluation Engine (Cloud Functions + `@turf/turf` + Elevation DEM + Trickster Guard)
 - [ ] **Step 16:** Interactive Map Cutdown ("Fog of War" `Polygon.holes`, Remaining Stations Counter & "What-If" Split Preview)
 - [ ] **Step 16B:** Hunch Marking, Team Scratchpad, Station Triage & Endgame Search Coverage (Options A, B & D)
@@ -89,8 +89,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | User-scoped via `areaPacks/{packId}` (`North Shore Only`, `Vancouver Only`, `Metro Vancouver` templates live) | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 13 (v0.13.1+27)` — Private Hider-Only Endgame Detection, High-Priority FCM & Android Foreground Heads-Up Alert | Step 13 |
-| **Known Device / Env Notes** | `v0.13.1+27` installed in-place (`adb install -r`) on Pixel 9 Pro XL; `firestore.rules` + 8 Cloud Functions (`checkEndgame` + 7 callables) deployed; `54/54` Flutter tests + `28/28` Vitest + `9/9` pytest clean | Step 13 |
+| **Last Completed Step & Commit** | `Step 14 (v0.14.0+28)` — End-to-End Q&A Flow, Compressed Photos, Pre-Taken Photo Vault & Auto-Pause Timers | Step 14 |
+| **Known Device / Env Notes** | `v0.14.0+28` installed & launched on Galaxy Tab S10+ (`R5GYB35AZED`; Pixel pending USB re-plug); `firestore.rules` + 10 Cloud Functions deployed; `57/57` Flutter tests + `33/33` Vitest + `9/9` pytest clean | Step 14 |
 
 ---
 

@@ -30,6 +30,10 @@
 	<string>Hide + Seek uses your location to show your position on the Metro Vancouver transit map and measure nearby stops.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Hide + Seek streams live background GPS during active multiplayer rounds (even when locked or in another map app) and detects Hiding Zone Endgame.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Hide + Seek uses your camera to answer Photo questions and save Pre-Taken Vault photos during a round.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Hide + Seek lets you attach compressed screenshots (e.g. Transit Line stops) or gallery photos to answer questions.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

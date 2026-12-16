@@ -12,3 +12,5 @@ export {
 } from './game/createGame';
 export { roundTransition } from './game/roundTransitions';
 export { checkEndgame } from './location/checkEndgame';
+export { questionAction } from './questions/questionActions';
+export { onQuestionTimeout } from './questions/onQuestionTimeout';

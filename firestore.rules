@@ -68,6 +68,17 @@ service cloud.firestore {
           );
           allow write: if false;
         }
+        match /questions/{questionId} {
+          allow read: if request.auth != null &&
+            request.auth.uid in get(/databases/$(database)/documents/games/$(gameId)).data.playerUids;
+          allow write: if false;
+        }
+
+        match /events/{eventId} {
+          allow read: if request.auth != null &&
+            request.auth.uid in get(/databases/$(database)/documents/games/$(gameId)).data.playerUids;
+          allow write: if false;
+        }
       }
     }
 

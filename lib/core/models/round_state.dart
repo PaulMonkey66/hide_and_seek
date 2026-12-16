@@ -103,6 +103,8 @@ class RoundState {
     this.hidingZoneLocked = false,
     this.hidingZoneLockedAtEpochMs,
     required this.timers,
+    this.activeQuestionId,
+    this.latePauseQuestionId,
     this.finalRawHidingSec,
     this.updatedAtEpochMs = 0,
   });
@@ -120,10 +122,14 @@ class RoundState {
   final bool hidingZoneLocked;
   final int? hidingZoneLockedAtEpochMs;
   final RoundTimers timers;
+  final String? activeQuestionId;
+  final String? latePauseQuestionId;
   final int? finalRawHidingSec;
   final int updatedAtEpochMs;
 
   bool get isPaused => timers.isPaused;
+  bool get isLateQuestionPaused =>
+      isPaused && latePauseQuestionId != null && latePauseQuestionId!.isNotEmpty;
 
   String get formattedZoneRadius {
     if (unitSystem == 'imperial') {
@@ -174,6 +180,8 @@ class RoundState {
         endgameStartedAtEpochMs: hiderPrivate.endgameTriggeredAtEpochMs,
         foundAtEpochMs: timers.foundAtEpochMs,
       ),
+      activeQuestionId: activeQuestionId,
+      latePauseQuestionId: latePauseQuestionId,
       finalRawHidingSec: finalRawHidingSec,
       updatedAtEpochMs: updatedAtEpochMs,
     );
@@ -205,6 +213,8 @@ class RoundState {
             ? Map<String, dynamic>.from(json['timers'] as Map)
             : null,
       ),
+      activeQuestionId: json['activeQuestionId']?.toString(),
+      latePauseQuestionId: json['latePauseQuestionId']?.toString(),
       finalRawHidingSec: (json['finalRawHidingSec'] as num?)?.toInt(),
       updatedAtEpochMs: (json['updatedAtEpochMs'] as num?)?.toInt() ?? 0,
     );

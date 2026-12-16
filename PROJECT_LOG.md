@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.13.1+27` |
-| **Last Completed Step** | **Step 13 (`v0.13.1+27`):** Android Foreground Heads-Up Bridge & Pinned Push Banner |
-| **Next Step to Build** | **Step 14:** End-to-End Question & Answer Flow (Manual Mode, Photos & Timers) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.13.1+27` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched (`ACCESS_BACKGROUND_LOCATION` & `POST_NOTIFICATIONS: granted=true` preserved) |
-| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS `UIBackgroundModes: remote-notification` & APNs priority headers pre-wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 13 patch @ `0.13.1+27`) |
-| **Open Blockers / Pending User Inputs** | Step 13 Endgame foreground heads-up & pinned banner ready on Pixel 9 Pro XL; Step 14 Camera/Photo Library permissions ready next. |
+| **Current App Version** | `0.14.0+28` |
+| **Last Completed Step** | **Step 14 (`v0.14.0+28`):** End-to-End Question & Answer Flow (Manual Mode, Compressed Photos, Pre-Taken Photo Vault & Auto-Pause Timers) |
+| **Next Step to Build** | **Step 15:** Automatic & Auto-Suggest Question Evaluation Engine (Cloud Functions + `@turf/turf` + Elevation DEM + Trickster Guard) |
+| **Last Installed on Pixel 9 Pro XL** | Pending USB re-plug (`v0.13.1+27` on Pixel `4A181FDAS002ED`; `v0.14.0+28` built & installed/launched on attached Galaxy Tab S10+ `R5GYB35AZED`) |
+| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS `NSCameraUsageDescription` & `NSPhotoLibraryUsageDescription` pre-wired) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 14 @ `0.14.0+28`) |
+| **Open Blockers / Pending User Inputs** | Plug in Pixel 9 Pro XL (`4A181FDAS002ED`) when ready to flash `v0.14.0+28` for 2-device Pixel vs. Tablet Q&A test; approve Camera/Gallery prompts on first photo test. |
 
 ---
 
@@ -68,6 +68,23 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.14.0+28 — 2026-12-16 — Step 14: End-to-End Question & Answer Flow, Photo Uploads, Pre-Taken Photo Vault & Timers
+* **Summary of Changes:**
+  * Added read-only `rounds/{roundId}/questions/{questionId}` & `events/{eventId}` rules to [firestore.rules](file:///c:/Project%20Files/hide_and_seek/firestore.rules) while keeping `hiderPrivate/vault` Hider-only.
+  * Built server-authoritative Q&A engine ([questionLogic.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/questions/questionLogic.ts), [questionActions.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/questions/questionActions.ts), [onQuestionTimeout.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/questions/onQuestionTimeout.ts)) enforcing 1 active pending question at a time, `1× / 2× / 3×` re-ask counts, scale availability (`Tentacles` locked in `Small`, etc.), server-anchored 5m/10m/20m timers (`Quick 15s Dev Timer` in Dev Mode), automatic overdue Hider clock pause (`isLate = true`, 0 card draws) + auto-resume on late answer, and FCM notifications.
+  * Added `image_picker: ^1.1.2` compressed capture (`maxWidth: 1440`, JPEG q=78), iOS privacy strings ([Info.plist](file:///c:/Project%20Files/hide_and_seek/ios/Runner/Info.plist)), [round_question.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/round_question.dart), [photo_picker_service.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/photo_picker_service.dart), and [question_repository.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/question_repository.dart).
+  * Built Jet Lag Broadcast Q&A UI: [investigation_book_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/investigation_book_screen.dart) (`QUESTION MENU` 6-category dock + Asked Log), [ask_question_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/ask_question_sheet.dart) (2-step Thermometer Start/End pins, Custom Radar numeric distance, Transit Line optional screenshot, clarification notes), [hider_answer_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/hider_answer_sheet.dart) (live countdown bar, Camera/Gallery/Vault reply, `"I Cannot Answer"`), and Hider-only [photo_vault_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/photo_vault_sheet.dart), wired into [active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart).
+* **Files Added / Modified:**
+  * Added `functions/src/questions/questionLogic.ts`, `functions/src/questions/questionActions.ts`, `functions/src/questions/onQuestionTimeout.ts`, `functions/src/questions/questionLogic.test.ts`, `lib/core/models/round_question.dart`, `lib/features/gameplay/questions/photo_picker_service.dart`, `lib/features/gameplay/questions/question_repository.dart`, `lib/features/gameplay/questions/photo_vault_sheet.dart`, `lib/features/gameplay/questions/hider_answer_sheet.dart`, `lib/features/gameplay/questions/ask_question_sheet.dart`, `lib/features/gameplay/questions/investigation_book_screen.dart`, `test/question_flow_test.dart`.
+  * Modified `firestore.rules`, `functions/src/index.ts`, `functions/src/game/roundLogic.ts`, `pubspec.yaml`, `ios/Runner/Info.plist`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `lib/core/models/round_state.dart`, `lib/features/game_lobby/active_game_shell_screen.dart`, `test/app_shell_test.dart`, `test/game_lobby_test.dart`, `test/location_tracking_test.dart`, `test/round_state_test.dart`, `test/endgame_push_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Tests & Verification:**
+  * Backend: `npm --prefix functions run build` clean; **33/33** Vitest tests passed (`questionLogic.test.ts` + all existing suites).
+  * Flutter: `flutter analyze` **0 issues**; **57/57** Flutter tests passed (`question_flow_test.dart` + all existing suites).
+  * Firebase: `firestore.rules` + all 10 Cloud Functions (`questionAction`, `onQuestionTimeout`, + 8 existing) deployed cleanly.
+  * Android (`R5GYB35AZED` Galaxy Tab S10+): `adb install -r` installed & launched `v0.14.0+28` (`versionCode=28`) cleanly; Pixel 9 Pro XL pending USB re-plug.
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`.
+* **Next Up / Notes for Next Session:** Flash `v0.14.0+28` onto Pixel 9 Pro XL when plugged in, then proceed to **Step 15** (Auto-Evaluation & Option A Auto-Send Reaction Window).
 
 ### v0.13.1+27 — 2026-12-15 — Step 13 Patch: Android Foreground Heads-Up Alert & Pinned Push Banner
 * **Summary of Changes:**

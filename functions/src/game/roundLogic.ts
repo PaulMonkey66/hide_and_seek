@@ -31,6 +31,8 @@ export interface RoundDocWire {
   hidingZoneLocked: boolean;
   hidingZoneLockedAtEpochMs?: number;
   timers: RoundTimersWire;
+  activeQuestionId?: string;
+  latePauseQuestionId?: string;
   finalRawHidingSec?: number;
   updatedAtEpochMs: number;
 }
@@ -415,7 +417,7 @@ export function applyMarkFound(
     params.nowMs - seekingStart - seekingPausedSec * 1000;
   const finalRawHidingSec = Math.max(0, Math.floor(rawElapsedMs / 1000));
 
-  return stripUndefined({
+  const nextRound: RoundDocWire = {
     ...unpaused,
     phase: 'found',
     finalRawHidingSec,
@@ -424,7 +426,10 @@ export function applyMarkFound(
       foundAtEpochMs: params.nowMs,
     },
     updatedAtEpochMs: params.nowMs,
-  });
+  };
+  delete nextRound.activeQuestionId;
+  delete nextRound.latePauseQuestionId;
+  return stripUndefined(nextRound);
 }
 
 /**
@@ -453,6 +458,10 @@ export function applyDevSetPhase(
     seekingPausedSec: round.timers.seekingPausedSec ?? 0,
   };
 
+  const baseRound: RoundDocWire = { ...round };
+  delete baseRound.activeQuestionId;
+  delete baseRound.latePauseQuestionId;
+
   switch (params.targetPhase) {
     case 'prep':
       timers.prepStartedAtEpochMs = params.nowMs;
@@ -460,7 +469,7 @@ export function applyDevSetPhase(
       timers.totalPausedSec = 0;
       timers.seekingPausedSec = 0;
       return stripUndefined({
-        ...round,
+        ...baseRound,
         phase: 'prep',
         timers,
         updatedAtEpochMs: params.nowMs,
@@ -472,7 +481,7 @@ export function applyDevSetPhase(
       timers.hidingDurationSec = hidingDurationSec;
       timers.seekingPausedSec = 0;
       return stripUndefined({
-        ...round,
+        ...baseRound,
         phase: 'hiding',
         timers,
         updatedAtEpochMs: params.nowMs,
@@ -527,7 +536,7 @@ export function applyDevSetPhase(
         round.timers.endgameStartedAtEpochMs ?? params.nowMs;
       timers.foundAtEpochMs = params.nowMs;
       return stripUndefined({
-        ...round,
+        ...baseRound,
         phase: 'found',
         finalRawHidingSec,
         timers,

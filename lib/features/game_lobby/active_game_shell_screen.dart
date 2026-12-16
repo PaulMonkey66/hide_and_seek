@@ -11,6 +11,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../app/design_tokens.dart';
 import '../../core/models/game_session.dart';
+import '../../core/models/round_question.dart';
 import '../../core/models/round_state.dart';
 import '../../core/models/transit_data.dart';
 import '../../core/services/push_notification_service.dart';
@@ -25,6 +26,10 @@ import '../gameplay/map/gtfs_repository.dart';
 import '../gameplay/map/hiding_zone_picker_sheet.dart';
 import '../gameplay/map/map_dot_icons.dart';
 import '../gameplay/map/station_viewport_filter.dart';
+import '../gameplay/questions/hider_answer_sheet.dart';
+import '../gameplay/questions/investigation_book_screen.dart';
+import '../gameplay/questions/photo_vault_sheet.dart';
+import '../gameplay/questions/question_repository.dart';
 import '../gameplay/state/dev_tools_sheet.dart';
 import '../gameplay/state/round_hud_bar.dart';
 import '../gameplay/state/round_state_provider.dart';
@@ -61,6 +66,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
   int _simPingCounter = 0;
   bool _userStoppedGps = false;
   String? _autoStartedGameId;
+  String? _checkedTimeoutQuestionId;
 
   @override
   void initState() {
@@ -270,6 +276,35 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
         final round = ref
             .watch(roundStateProvider((gameId: session.gameId, roundId: roundId)))
             .valueOrNull;
+        final questions =
+            ref
+                .watch(
+                  roundQuestionsProvider((
+                    gameId: session.gameId,
+                    roundId: roundId,
+                  )),
+                )
+                .valueOrNull ??
+            const <RoundQuestion>[];
+        RoundQuestion? activeQuestion;
+        for (final q in questions) {
+          if (q.isPending) {
+            activeQuestion = q;
+            break;
+          }
+        }
+        final vaultItems = isActuallyHider
+            ? (ref
+                      .watch(
+                        hiderVaultProvider((
+                          gameId: session.gameId,
+                          roundId: roundId,
+                          isHider: true,
+                        )),
+                      )
+                      .valueOrNull ??
+                  const <VaultPhotoItem>[])
+            : const <VaultPhotoItem>[];
         final hiderPrivate = isActuallyHider && round != null
             ? ref
                   .watch(
@@ -572,6 +607,28 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
             );
           });
         }
+
+        if (activeQuestion != null &&
+            serverNowMs >= activeQuestion.dueAtEpochMs &&
+            !activeQuestion.isLate &&
+            _checkedTimeoutQuestionId != activeQuestion.questionId) {
+          _checkedTimeoutQuestionId = activeQuestion.questionId;
+          final overdueId = activeQuestion.questionId;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            unawaited(
+              ref
+                  .read(questionRepositoryProvider)
+                  .checkTimeout(gameId: session.gameId, questionId: overdueId)
+                  .catchError((_) => false),
+            );
+          });
+        }
+
+        final liveSeekerLatLng =
+            seekerLocs[currentUid]?.latLng ??
+            (seekerLocs.isNotEmpty ? seekerLocs.values.first.latLng : null) ??
+            trackingState.lastPublished?.latLng;
 
         final repo = ref.read(roundRepositoryProvider);
 
@@ -979,6 +1036,19 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                           ],
                         ),
                       ),
+                    if (activeQuestion != null) ...[
+                      _ActiveQuestionBannerCard(
+                        question: activeQuestion,
+                        nowEpochMs: serverNowMs,
+                        canAnswer: isActuallyHider || isDevHost,
+                        onTapAnswer: () => showHiderAnswerSheet(
+                          context,
+                          gameId: session.gameId,
+                          question: activeQuestion!,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     RoundHudBar(
                       session: session,
                       round: viewerRound,
@@ -1096,6 +1166,50 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                       ),
                     ),
                     const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: () => openInvestigationBookScreen(
+                            context,
+                            session: session,
+                            round: viewerRound,
+                            effectiveRole: effectiveRole,
+                            isDevHost: isDevHost,
+                            liveSeekerLatLng: liveSeekerLatLng,
+                          ),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: JetLagColors.signalRed,
+                            foregroundColor: JetLagColors.cardPureWhite,
+                          ),
+                          icon: const Icon(Icons.menu_book_outlined, size: 17),
+                          label: Text(
+                            questions.isEmpty
+                                ? 'Investigation Book (Q&A)'
+                                : 'Investigation Book (${questions.length})',
+                          ),
+                        ),
+                        if (isActuallyHider || isDevHost)
+                          OutlinedButton.icon(
+                            onPressed: () => showPhotoVaultSheet(
+                              context,
+                              gameId: session.gameId,
+                              roundId: roundId,
+                            ),
+                            icon: const Icon(
+                              Icons.collections_bookmark_outlined,
+                              size: 17,
+                            ),
+                            label: Text(
+                              vaultItems.isEmpty
+                                  ? 'Photo Vault'
+                                  : 'Photo Vault (${vaultItems.length})',
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(12),
@@ -1139,12 +1253,12 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                     ),
                     const SizedBox(height: 8),
                     const StepPlaceholderCard(
-                      title: 'Question Workflow, Auto-Cutdown & Hider Deck',
+                      title: 'Auto-Evaluation, Fog of War & Hider Deck',
                       description:
-                          'Question Workflow & Pre-Taken Photo Vault arrive in Step 14, Auto-Evaluation in Step 15, Map Cutdown in Step 16, and Digital Deck in Step 17.',
-                      stepBadge: 'Next: Step 14',
+                          'Auto-Evaluation Engine arrives in Step 15, Interactive Map Cutdown in Step 16, Hunch Pins in Step 16B, and Digital Deck in Step 17.',
+                      stepBadge: 'Next: Step 15',
                       accentColor: JetLagColors.midnightNavy,
-                      icon: Icons.help_outline,
+                      icon: Icons.auto_awesome_outlined,
                     ),
                   ],
                 ),
@@ -1153,6 +1267,110 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
           ),
         );
       },
+    );
+  }
+}
+
+class _ActiveQuestionBannerCard extends StatelessWidget {
+  const _ActiveQuestionBannerCard({
+    required this.question,
+    required this.nowEpochMs,
+    required this.canAnswer,
+    required this.onTapAnswer,
+  });
+
+  final RoundQuestion question;
+  final int nowEpochMs;
+  final bool canAnswer;
+  final VoidCallback onTapAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    final isOverdue = question.isOverdue(nowEpochMs);
+    final accent = isOverdue
+        ? JetLagColors.signalRed
+        : question.category.accentColor;
+
+    return Container(
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: isOverdue
+            ? JetLagColors.signalRed.withValues(alpha: 0.12)
+            : JetLagColors.cardPureWhite,
+        borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+        border: Border.all(color: accent, width: 1.5),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+            decoration: BoxDecoration(
+              color: accent,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              isOverdue
+                  ? 'OVERDUE'
+                  : question.formattedRemaining(nowEpochMs),
+              style: GoogleFonts.montserrat(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: !isOverdue &&
+                        question.category.accentColor ==
+                            JetLagColors.thermometerYellow
+                    ? JetLagColors.midnightNavy
+                    : JetLagColors.cardPureWhite,
+              ),
+            ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'ACTIVE ${question.category.displayName} (${question.askCountForDef}×)',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    color: JetLagColors.midnightNavy.withValues(alpha: 0.7),
+                  ),
+                ),
+                Text(
+                  isOverdue
+                      ? '${question.title} — Clock Paused (0 Cards)'
+                      : question.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (canAnswer)
+            FilledButton(
+              onPressed: onTapAnswer,
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                backgroundColor: isOverdue
+                    ? JetLagColors.signalRed
+                    : JetLagColors.midnightNavy,
+                foregroundColor: JetLagColors.cardPureWhite,
+              ),
+              child: const Text('Answer'),
+            )
+          else
+            const Text(
+              'Waiting...',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+            ),
+        ],
+      ),
     );
   }
 }
