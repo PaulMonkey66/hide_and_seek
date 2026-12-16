@@ -513,5 +513,134 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'InvestigationBook scales question tiles dynamically on tablet viewports (>4 cols, compact width)',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1280, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        final qRepo = _InMemoryQuestionRepo();
+        addTearDown(qRepo.dispose);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              gameCatalogProvider.overrideWith((ref) => catalog),
+              roundRepositoryProvider.overrideWithValue(
+                _StaticTestRoundRepo(_seekingRound),
+              ),
+              questionRepositoryProvider.overrideWithValue(qRepo),
+              photoPickerServiceProvider.overrideWithValue(_FakePhotoPicker()),
+              serverClockOffsetProvider.overrideWith((ref) => Stream.value(0)),
+              clockTickEpochMsProvider.overrideWith(
+                (ref) => Stream.value(1_000_000),
+              ),
+            ],
+            child: MaterialApp(
+              home: InvestigationBookScreen(
+                session: _buildSession(scale: GameScale.small),
+                round: _seekingRound,
+                effectiveRole: PlayerRole.seeker,
+                isDevHost: false,
+                liveSeekerLatLng: const LatLng(49.2827, -123.1207),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final gridFinder = find.byType(GridView);
+        expect(gridFinder, findsOneWidget);
+        final tileFinder = find.descendant(
+          of: gridFinder,
+          matching: find.byType(InkWell),
+        );
+        final firstRect = tester.getRect(tileFinder.first);
+        expect(firstRect.width, lessThanOrEqualTo(116.0));
+
+        var firstRowCount = 0;
+        final totalTiles = tester.widgetList(tileFinder).length;
+        for (var i = 0; i < totalTiles; i++) {
+          final rect = tester.getRect(tileFinder.at(i));
+          if ((rect.top - firstRect.top).abs() < 1.0) {
+            firstRowCount++;
+          }
+        }
+        expect(firstRowCount, greaterThan(4));
+      },
+    );
+
+    testWidgets(
+      'Asking a question pops InvestigationBook back to main map screen instead of Asked Log',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(412, 915));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        final qRepo = _InMemoryQuestionRepo();
+        addTearDown(qRepo.dispose);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              gameCatalogProvider.overrideWith((ref) => catalog),
+              roundRepositoryProvider.overrideWithValue(
+                _StaticTestRoundRepo(_seekingRound),
+              ),
+              questionRepositoryProvider.overrideWithValue(qRepo),
+              photoPickerServiceProvider.overrideWithValue(_FakePhotoPicker()),
+              serverClockOffsetProvider.overrideWith((ref) => Stream.value(0)),
+              clockTickEpochMsProvider.overrideWith(
+                (ref) => Stream.value(1_000_000),
+              ),
+            ],
+            child: MaterialApp(
+              home: Builder(
+                builder: (context) => Scaffold(
+                  body: Center(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => InvestigationBookScreen(
+                              session: _buildSession(scale: GameScale.small),
+                              round: _seekingRound,
+                              effectiveRole: PlayerRole.seeker,
+                              isDevHost: false,
+                              liveSeekerLatLng: const LatLng(49.2827, -123.1207),
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Text('MAIN MAP SCREEN'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('MAIN MAP SCREEN'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('ASKED LOG'), findsOneWidget);
+
+        await tester.tap(find.text('Commercial Airport'));
+        await tester.pumpAndSettle();
+
+        await tester.scrollUntilVisible(
+          find.textContaining('Ask Question'),
+          150,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.tap(find.textContaining('Ask Question'));
+        await tester.pumpAndSettle();
+
+        expect(qRepo.lastAskedQuestionDefId, 'matching_01_commercial_airport');
+        expect(find.text('MAIN MAP SCREEN'), findsOneWidget);
+        expect(find.textContaining('ASKED LOG'), findsNothing);
+      },
+    );
   });
 }

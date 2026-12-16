@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.16.3+33` |
-| **Last Completed Step** | **Step 16.3 (`v0.16.3+33`):** Gameplay & Map Cutdown Improvements — Tap-a-Stop Hiding Zone Lock, 2-Point Thermometer What-If Map Tap, 4s Auto-Dismiss Info Push Banners, `loadGtfsHubs` Station Name Fix & Full 80-Question Cutdown Audit |
+| **Current App Version** | `0.16.4+34` |
+| **Last Completed Step** | **Step 16.4 (`v0.16.4+34`):** Responsive Tablet Icon Scaling & Return Seeker to Map After Asking Question |
 | **Next Step to Build** | **Step 16B:** Hunch Marking, Team Scratchpad, Station Triage & Endgame Search Coverage (Options A, B & D) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.16.3+33` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`) (`versionCode=33`) |
-| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & `+33` build monotonic) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (v0.16.3+33 Gameplay & Full Cutdown Fixes) |
-| **Open Blockers / Pending User Inputs** | None — test tapping a stop on the map during Hiding to lock/move Hiding Zone, 2-point map tap for Thermometer What-If, 4s auto-dismiss of informational phase banners, Station Name Length, and Street/Admin/Border cutdowns; Step 16B ready next. |
+| **Last Installed on Pixel 9 Pro XL** | `v0.16.4+34` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`) (`versionCode=34`) |
+| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & `+34` build monotonic) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (v0.16.4+34 Responsive Tablet Icons & Seeker Return to Map) |
+| **Open Blockers / Pending User Inputs** | None — verify compact tablet icon grid sizing across Question Menu, Reference Browser, and Photo Vault, plus automatic return to main map screen after Seeker asks a question; Step 16B ready next. |
 
 ---
 
@@ -68,6 +68,23 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.16.4+34 — 2026-12-16 — Responsive Tablet Question Icon Scaling & Return Seeker to Map
+* **Summary of Changes:**
+  * **Dynamic Responsive Grids on Phone & Tablet ([investigation_book_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/investigation_book_screen.dart), [reference_browser_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/reference/reference_browser_screen.dart), [photo_vault_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/photo_vault_sheet.dart)):**
+    * Replaced fixed `crossAxisCount: 4` in `InvestigationBookScreen` with `SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 108, crossAxisSpacing: 8, mainAxisSpacing: 8, childAspectRatio: 0.78)` so phones stay 4 columns while tablets dynamically render compact ~8-column portrait / ~12–13-column landscape tiles.
+    * Wrapped `_LiveQuestionTile` in a `LayoutBuilder` to dynamically scale SVG icon dimensions (`24.0–34.0dp`) and title font size (`8.5–10.5sp`) proportionally to tile width.
+    * Updated `ReferenceBrowserScreen` search & scrollable category grids and `PhotoVaultSheet` thumbnails (`maxCrossAxisExtent: 190`) to use responsive max-extent grids while keeping the compact Web 5-column tray intact.
+  * **Return Seeker to Main Map After Asking ([investigation_book_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/investigation_book_screen.dart)):** Changed post-ask handling from `_tabController.animateTo(1)` (`ASKED LOG`) to `Navigator.of(context).pop()` (guarded by `context.mounted`), returning the Seeker directly to `ActiveGameShellScreen` where the pinned active question banner displays live status and timer.
+* **Files Modified:**
+  * Flutter: `lib/features/gameplay/questions/investigation_book_screen.dart`, `lib/features/reference/reference_browser_screen.dart`, `lib/features/gameplay/questions/photo_vault_sheet.dart`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `pubspec.yaml`.
+  * Tests & Docs: `test/question_flow_test.dart`, `test/app_shell_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Tests & Device Verification:**
+  * Automated: `flutter analyze` (**0 issues**); `flutter test` (**73/73 passed**, including new tablet responsive scaling and return-to-map widget tests).
+  * Pixel 9 Pro XL (`4A181FDAS002ED`) & Galaxy Tab S10+ (`R5GYB35AZED`): Built `build\app\outputs\flutter-apk\app-debug.apk`, installed in-place (`adb install -r`), launched, and verified `versionCode=34` / `versionName=0.16.4`.
+  * iPhone 17 Pro (TestFlight): `Not triggered (Pixel-only)` — build `+34` kept strictly increasing.
+* **GitHub Backup:** `main` (`v0.16.4+34` committed & pushed)
+* **Next Up / Notes for Next Session:** Proceed to **Step 16B** (Hunch Marking, Team Scratchpad, Station Triage & Endgame Search Coverage).
 
 ### v0.16.3+33 — 2026-12-16 — Gameplay & Full 80-Question Map Cutdown Fixes
 * **Summary of Changes:**

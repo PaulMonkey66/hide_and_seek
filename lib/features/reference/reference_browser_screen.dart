@@ -515,8 +515,8 @@ class _QuestionsReferenceViewState
                                 : GridView.builder(
                                     padding: const EdgeInsets.all(14),
                                     gridDelegate:
-                                        SliverGridDelegateWithFixedCrossAxisCount(
-                                          crossAxisCount: isWide ? 8 : 5,
+                                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                                          maxCrossAxisExtent: 108,
                                           crossAxisSpacing: 8,
                                           mainAxisSpacing: 8,
                                           childAspectRatio: 0.72,
@@ -720,14 +720,6 @@ class _QuestionsReferenceViewState
                               final catQuestions = catalog.questionsForCategory(
                                 cat,
                               );
-                              final cols = switch (cat) {
-                                QuestionCategory.matching ||
-                                QuestionCategory.measuring ||
-                                QuestionCategory.photos => 5,
-                                QuestionCategory.radar ||
-                                QuestionCategory.thermometer ||
-                                QuestionCategory.tentacles => 4,
-                              };
                               final disabledInSmall =
                                   cat == QuestionCategory.tentacles &&
                                   scale == GameScale.small;
@@ -773,14 +765,17 @@ class _QuestionsReferenceViewState
                                       physics:
                                           const NeverScrollableScrollPhysics(),
                                       gridDelegate:
-                                          SliverGridDelegateWithFixedCrossAxisCount(
-                                            crossAxisCount: cols,
+                                          SliverGridDelegateWithMaxCrossAxisExtent(
+                                            maxCrossAxisExtent:
+                                                cat == QuestionCategory.radar
+                                                ? 86
+                                                : 108,
                                             crossAxisSpacing: 8,
                                             mainAxisSpacing: 8,
                                             childAspectRatio:
                                                 cat == QuestionCategory.radar
                                                 ? 1.0
-                                                : (cols == 5 ? 0.72 : 0.78),
+                                                : 0.76,
                                           ),
                                       itemCount: catQuestions.length,
                                       itemBuilder: (context, qIndex) {

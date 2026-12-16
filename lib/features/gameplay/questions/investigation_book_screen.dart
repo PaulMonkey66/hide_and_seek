@@ -401,8 +401,8 @@ class _InvestigationBookScreenState
                                   16,
                                 ),
                                 gridDelegate:
-                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 4,
+                                    const SliverGridDelegateWithMaxCrossAxisExtent(
+                                      maxCrossAxisExtent: 108,
                                       crossAxisSpacing: 8,
                                       mainAxisSpacing: 8,
                                       childAspectRatio: 0.78,
@@ -436,8 +436,9 @@ class _InvestigationBookScreenState
                                                   remainingStations:
                                                       widget.remainingStations,
                                                 );
-                                            if (asked == true && mounted) {
-                                              _tabController.animateTo(1);
+                                            if (asked == true &&
+                                                context.mounted) {
+                                              Navigator.of(context).pop();
                                             }
                                           },
                                   );
@@ -644,38 +645,53 @@ class _LiveQuestionTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
           child: Stack(
             children: [
-              Padding(
-                padding: const EdgeInsets.all(6),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Center(
-                        child: SvgPicture.asset(
-                          def.iconAsset,
-                          width: 28,
-                          height: 28,
-                          colorFilter: ColorFilter.mode(fg, BlendMode.srcIn),
-                          placeholderBuilder: (_) =>
-                              Icon(Icons.help_outline, color: fg, size: 26),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final iconSize = (constraints.maxWidth * 0.36).clamp(
+                    24.0,
+                    34.0,
+                  );
+                  final labelSize = (constraints.maxWidth * 0.095).clamp(
+                    8.5,
+                    10.5,
+                  );
+                  return Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Center(
+                            child: SvgPicture.asset(
+                              def.iconAsset,
+                              width: iconSize,
+                              height: iconSize,
+                              colorFilter: ColorFilter.mode(fg, BlendMode.srcIn),
+                              placeholderBuilder: (_) => Icon(
+                                Icons.help_outline,
+                                color: fg,
+                                size: (iconSize - 2).clamp(22.0, 32.0),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 3),
+                        Text(
+                          def.resolvedTitle(units),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.montserrat(
+                            fontSize: labelSize,
+                            height: 1.1,
+                            fontWeight: FontWeight.w800,
+                            color: fg,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      def.resolvedTitle(units),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.montserrat(
-                        fontSize: 8.5,
-                        height: 1.1,
-                        fontWeight: FontWeight.w800,
-                        color: fg,
-                      ),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
               if (askedCount > 0)
                 Positioned(
