@@ -34,6 +34,7 @@ class _FakePushGateway implements PushMessagingGateway {
   final String? token;
 
   final List<({String uid, String token})> savedTokens = [];
+  final List<IncomingPushAlert> headsUpShown = [];
   final StreamController<String> refreshCtrl =
       StreamController<String>.broadcast();
   final StreamController<IncomingPushAlert> fgCtrl =
@@ -65,6 +66,11 @@ class _FakePushGateway implements PushMessagingGateway {
     required String token,
   }) async {
     savedTokens.add((uid: uid, token: token));
+  }
+
+  @override
+  Future<void> displayForegroundHeadsUp(IncomingPushAlert alert) async {
+    headsUpShown.add(alert);
   }
 
   Future<void> dispose() async {
@@ -362,6 +368,8 @@ void main() {
 
       expect(ctrl.state.activeAlert?.isEndgame, isTrue);
       expect(ctrl.state.activeAlert?.title, 'ENDGAME STARTED — FREEZE!');
+      expect(gateway.headsUpShown.length, 1);
+      expect(gateway.headsUpShown.first.isEndgame, isTrue);
 
       ctrl.dismissActiveAlert();
       expect(ctrl.state.activeAlert, isNull);
@@ -539,6 +547,27 @@ void main() {
         expect(find.text('ENDGAME — STAY INSIDE ZONE'), findsOneWidget);
         expect(find.text('STEP 4/5'), findsOneWidget);
         expect(find.text('ENDGAME ACTIVE (Private to Hider)'), findsOneWidget);
+
+        // Emit foreground Endgame push & confirm pinned banner renders immediately without scrolling.
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(ActiveGameShellScreen)),
+        );
+        await container
+            .read(pushNotificationControllerProvider.notifier)
+            .initializeForUser('u_hider');
+        gateway.fgCtrl.add(
+          const IncomingPushAlert(
+            id: 'fg_endgame',
+            type: 'endgame',
+            title: 'ENDGAME STARTED — FREEZE!',
+            body: 'Seekers are in your zone off-transit.',
+            gameId: 'g_endgame',
+            receivedAtEpochMs: 1_000_500,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('ENDGAME STARTED — FREEZE!'), findsOneWidget);
+        expect(gateway.headsUpShown.length, 1);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();

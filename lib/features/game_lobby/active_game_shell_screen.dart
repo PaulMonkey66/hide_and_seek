@@ -806,6 +806,14 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
           ),
           body: Column(
             children: [
+              if (pushState.activeAlert != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                  child: _ForegroundPushBanner(
+                    alert: pushState.activeAlert!,
+                    onDismiss: pushCtrl.dismissActiveAlert,
+                  ),
+                ),
               Expanded(
                 flex: 3,
                 child: Stack(
@@ -901,13 +909,6 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                 child: ListView(
                   padding: const EdgeInsets.all(12),
                   children: [
-                    if (pushState.activeAlert != null) ...[
-                      _ForegroundPushBanner(
-                        alert: pushState.activeAlert!,
-                        onDismiss: pushCtrl.dismissActiveAlert,
-                      ),
-                      const SizedBox(height: 8),
-                    ],
                     _LiveGpsStatusStrip(
                       trackingState: trackingState,
                       nowEpochMs: localNowMs,

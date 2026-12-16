@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.13.0+26` |
-| **Last Completed Step** | **Step 13 (`v0.13.0+26`):** Private Hider-Only Endgame Detection (`checkEndgame` RTDB trigger) & Push Notifications (FCM) |
+| **Current App Version** | `0.13.1+27` |
+| **Last Completed Step** | **Step 13 (`v0.13.1+27`):** Android Foreground Heads-Up Bridge & Pinned Push Banner |
 | **Next Step to Build** | **Step 14:** End-to-End Question & Answer Flow (Manual Mode, Photos & Timers) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.13.0+26` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched via USB (`ACCESS_BACKGROUND_LOCATION: granted=true` preserved) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.13.1+27` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched (`ACCESS_BACKGROUND_LOCATION` & `POST_NOTIFICATIONS: granted=true` preserved) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS `UIBackgroundModes: remote-notification` & APNs priority headers pre-wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 13 @ `0.13.0+26`) |
-| **Open Blockers / Pending User Inputs** | Step 13 Android notification prompt: Tap **Allow** on Pixel 9 Pro XL; Step 14 Photo/Camera permissions ready next; iOS APNs `.p8` key deferred until Milestone F. |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 13 patch @ `0.13.1+27`) |
+| **Open Blockers / Pending User Inputs** | Step 13 Endgame foreground heads-up & pinned banner ready on Pixel 9 Pro XL; Step 14 Camera/Photo Library permissions ready next. |
 
 ---
 
@@ -68,6 +68,20 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.13.1+27 — 2026-12-15 — Step 13 Patch: Android Foreground Heads-Up Alert & Pinned Push Banner
+* **Summary of Changes:**
+  * Diagnosed via Cloud Functions logs & Pixel logcat (`FLTFireMsgReceiver: broadcast received for message`) that Android suppressed system heads-up notifications while the app was open in foreground, and `_ForegroundPushBanner` was hidden above the scrolled bottom fold.
+  * Added `com.paulmonkey.hideandseek/alerts` `MethodChannel` (`showForegroundAlert`) in [MainActivity.kt](file:///c:/Project%20Files/hide_and_seek/android/app/src/main/kotlin/com/paulmonkey/hide_and_seek/MainActivity.kt) posting a high-importance heads-up notification + sound/vibration on `hide_and_seek_alerts` even when the app is active in foreground.
+  * Wired `displayForegroundHeadsUp` into [PushMessagingGateway](file:///c:/Project%20Files/hide_and_seek/lib/core/services/push_notification_service.dart) + [PushNotificationController](file:///c:/Project%20Files/hide_and_seek/lib/core/services/push_notification_service.dart), and moved `_ForegroundPushBanner` above the map & scrollable bottom sheet in [active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart) so Endgame push banners stay pinned in view.
+  * Added heads-up & pinned banner assertions in [endgame_push_test.dart](file:///c:/Project%20Files/hide_and_seek/test/endgame_push_test.dart) and bumped version to `0.13.1+27` in [pubspec.yaml](file:///c:/Project%20Files/hide_and_seek/pubspec.yaml), [version_badge.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/widgets/jetlag_hud/version_badge.dart), and [app_shell_test.dart](file:///c:/Project%20Files/hide_and_seek/test/app_shell_test.dart).
+* **Files Modified:**
+  * `android/app/src/main/kotlin/com/paulmonkey/hide_and_seek/MainActivity.kt`, `lib/core/services/push_notification_service.dart`, `lib/features/game_lobby/active_game_shell_screen.dart`, `pubspec.yaml`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `test/app_shell_test.dart`, `test/endgame_push_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Verification / Tests Run:**
+  * `flutter analyze`: **0 issues**; `flutter test`: **54/54 passed**.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`): `adb install -r` installed `v0.13.1+27` (`versionCode=27`), `POST_NOTIFICATIONS: granted=true`, `ACCESS_BACKGROUND_LOCATION: granted=true`.
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`.
+* **Next Up / Notes for Next Session:** Ready for **Step 14** (End-to-End Question & Answer Flow, Photo Uploads & Pre-Taken Photo Vault).
 
 ### v0.13.0+26 — 2026-12-15 — Step 13: Private Hider-Only Endgame Detection & Push Notifications (FCM)
 * **Summary of Changes:**

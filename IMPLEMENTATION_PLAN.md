@@ -88,8 +88,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | User-scoped via `areaPacks/{packId}` (`North Shore Only`, `Vancouver Only`, `Metro Vancouver` templates live) | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 13 (v0.13.0+26)` — Private Hider-Only Endgame Detection (`checkEndgame` RTDB trigger) & High-Priority FCM Push Alerts | Step 13 |
-| **Known Device / Env Notes** | `v0.13.0+26` installed in-place (`adb install -r`) on Pixel 9 Pro XL; `firestore.rules` + 8 Cloud Functions (`checkEndgame` + 7 callables) deployed; `54/54` Flutter tests + `28/28` Vitest + `9/9` pytest clean | Step 13 |
+| **Last Completed Step & Commit** | `Step 13 (v0.13.1+27)` — Private Hider-Only Endgame Detection, High-Priority FCM & Android Foreground Heads-Up Alert | Step 13 |
+| **Known Device / Env Notes** | `v0.13.1+27` installed in-place (`adb install -r`) on Pixel 9 Pro XL; `firestore.rules` + 8 Cloud Functions (`checkEndgame` + 7 callables) deployed; `54/54` Flutter tests + `28/28` Vitest + `9/9` pytest clean | Step 13 |
 
 ---
 

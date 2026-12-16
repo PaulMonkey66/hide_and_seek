@@ -118,6 +118,8 @@ abstract class PushMessagingGateway {
   Stream<IncomingPushAlert> onMessageOpenedApp();
 
   Future<void> saveTokenForUser({required String uid, required String token});
+
+  Future<void> displayForegroundHeadsUp(IncomingPushAlert alert);
 }
 
 /// Production FCM + Firestore `users/{uid}/private/pushTokens` gateway.
@@ -130,6 +132,10 @@ class FirebasePushMessagingGateway implements PushMessagingGateway {
 
   final FirebaseMessaging? _messaging;
   final FirebaseFirestore? _firestore;
+
+  static const MethodChannel _alertsChannel = MethodChannel(
+    'com.paulmonkey.hideandseek/alerts',
+  );
 
   FirebaseMessaging get _fcm => _messaging ?? FirebaseMessaging.instance;
   FirebaseFirestore get _db => _firestore ?? FirebaseFirestore.instance;
@@ -188,6 +194,20 @@ class FirebasePushMessagingGateway implements PushMessagingGateway {
           'platform': platform,
           'updatedAtEpochMs': DateTime.now().millisecondsSinceEpoch,
         }, SetOptions(merge: true));
+  }
+
+  @override
+  Future<void> displayForegroundHeadsUp(IncomingPushAlert alert) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _alertsChannel.invokeMethod<bool>('showForegroundAlert', {
+        'title': alert.title,
+        'body': alert.body,
+        'isEndgame': alert.isEndgame,
+      });
+    } catch (_) {
+      // Ignore in headless tests without Android platform channel.
+    }
   }
 }
 
@@ -252,6 +272,7 @@ class PushNotificationController extends StateNotifier<PushNotificationState> {
         } else {
           unawaited(HapticFeedback.mediumImpact());
         }
+        unawaited(_gateway.displayForegroundHeadsUp(alert));
         state = state.copyWith(activeAlert: alert);
       }, onError: (_) {});
 
