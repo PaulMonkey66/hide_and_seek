@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.16.2+32` |
-| **Last Completed Step** | **Step 16.2 (`v0.16.2+32`):** Bugfix — Stop Post-Found Question Notifications (server/client cancellation + scheduler & function guards + native alert cleanup) & Fix Tablet Bottom System Bar Overlap (`MainActivity.kt` `tappableElement`/`navigationBars` insets + global `SafeArea` + sheet bottom padding) |
+| **Current App Version** | `0.16.3+33` |
+| **Last Completed Step** | **Step 16.3 (`v0.16.3+33`):** Gameplay & Map Cutdown Improvements — Tap-a-Stop Hiding Zone Lock, 2-Point Thermometer What-If Map Tap, 4s Auto-Dismiss Info Push Banners, `loadGtfsHubs` Station Name Fix & Full 80-Question Cutdown Audit |
 | **Next Step to Build** | **Step 16B:** Hunch Marking, Team Scratchpad, Station Triage & Endgame Search Coverage (Options A, B & D) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.16.2+32` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`) (`versionCode=32`) |
-| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & `+32` build monotonic) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (v0.16.2+32 Post-Found Alerts & Tablet Inset Fix) |
-| **Open Blockers / Pending User Inputs** | None — verify on Galaxy Tab S10+ & Pixel 9 Pro XL that bottom navigation/taskbar no longer overlaps the dock/sheets and zero question notifications arrive after a round is marked Found; Step 16B ready next. |
+| **Last Installed on Pixel 9 Pro XL** | `v0.16.3+33` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`) (`versionCode=33`) |
+| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & `+33` build monotonic) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (v0.16.3+33 Gameplay & Full Cutdown Fixes) |
+| **Open Blockers / Pending User Inputs** | None — test tapping a stop on the map during Hiding to lock/move Hiding Zone, 2-point map tap for Thermometer What-If, 4s auto-dismiss of informational phase banners, Station Name Length, and Street/Admin/Border cutdowns; Step 16B ready next. |
 
 ---
 
@@ -68,6 +68,28 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.16.3+33 — 2026-12-16 — Gameplay & Full 80-Question Map Cutdown Fixes
+* **Summary of Changes:**
+  * **Tap-a-Stop Hiding Zone Lock ([stop_details_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/transit/stop_details_sheet.dart), [active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart)):** Added `primaryActionLabel` / `onPrimaryAction` to `StopDetailsSheet` so tapping any transit stop on the map during `Hiding` offers a top-of-sheet `Lock as Hiding Zone` / `Move Hiding Zone Here` button (and `Set as Shared Start Hub` during `Prep`), alongside live departures & ETA.
+  * **2-Point Map Tap for Thermometer What-If ([what_if_preview_overlay.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/map/what_if_preview_overlay.dart), [active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart)):** Tapping `Therm` inside What-If collapses the dock and reveals a live top HUD (`_WhatIfThermMapBanner`); Seekers tap any two points on the map (or stations) to drop Start (`A`) and End (`B`), view exact `A↔B` travel distance, draw the dashed perpendicular bisector, and inspect the `Hotter / Colder` remaining-station split.
+  * **Auto-Dismiss Informational Banners ([push_notification_service.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/services/push_notification_service.dart)):** Added a `4s` (`infoAutoDismissDuration`) timer for `phase`, `test`, and `question_answered` foreground banners (such as `"Seeking Started!"` and `"Hiding Period Started"`) while keeping actionable `endgame`, `question_asked`, and `question_timed_out` banners sticky.
+  * **Station Name & GTFS Loading Fix ([evaluateQuestion.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/questions/evaluateQuestion.ts)):** Fixed `loadGtfsHubs()` reading `parsed.hubs ?? parsed.stations` (previously checking only `.stations`, which always returned `[]` for `gtfs_normalized.json`'s `"hubs"` key and broke Station Name Length, Transit Line, Measuring Rail Station, Tentacles Metro Lines, and Remaining Stations).
+  * **Complete 80-Question Cutdown Audit & Seeker Pin Fallback ([recomputeMask.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/map_cutdown/recomputeMask.ts), [questionActions.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/questions/questionActions.ts), [ask_question_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/ask_question_sheet.dart)):**
+    * Fixed `buildHalfPlanePolygon` `-px` → `-py` typo so all East–West / diagonal Thermometer bisector polygons form valid half-planes.
+    * Implemented cutdowns for `matching_02_transit_line`, `matching_04_street_or_path` (OSM Overpass street corridor lookup + `street_match` `targetGeometry` persistence), `matching_05_1st_admin_division`, `matching_06_2nd_admin_division`, `measuring_06_2nd_admin_border`, Tentacles `matchedPoiId` lookup, single-POI Matching summaries, and visual Hiding Zone circle fog carving when station filters narrow to `<= 120` surviving stops.
+    * Added `_fallbackPin()` fallback in `ask_question_sheet.dart` so `seekerLat`/`seekerLng` are always persisted on every question even if no live GPS fix was active yet.
+* **Files Modified:**
+  * Backend: `functions/src/questions/evaluateQuestion.ts`, `functions/src/questions/questionActions.ts`, `functions/src/map_cutdown/recomputeMask.ts`, `functions/src/map_cutdown/recomputeMask.test.ts`.
+  * Flutter: `lib/core/services/push_notification_service.dart`, `lib/features/gameplay/transit/stop_details_sheet.dart`, `lib/features/gameplay/map/what_if_preview_overlay.dart`, `lib/features/game_lobby/active_game_shell_screen.dart`, `lib/features/gameplay/questions/ask_question_sheet.dart`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `pubspec.yaml`.
+  * Tests & Docs: `test/app_shell_test.dart`, `test/map_cutdown_test.dart`, `test/transit_live_test.dart`, `test/active_shell_ux_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Tests & Device Verification:**
+  * Automated: `npm --prefix functions run build && npm --prefix functions test` (**47/47 Vitest passed**, 8/8 files); `flutter analyze` (**0 issues**); `flutter test` (**71/71 passed**).
+  * Firebase Deployment: `questionAction` & `onQuestionTimeout` Cloud Functions v2 deployed to `hide-and-seek-van`.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`) & Galaxy Tab S10+ (`R5GYB35AZED`): Built `build\app\outputs\flutter-apk\app-debug.apk`, installed in-place (`adb install -r`), launched, and verified `versionCode=33` / `versionName=0.16.3`.
+  * iPhone 17 Pro (TestFlight): `Not triggered (Pixel-only)` — build `+33` kept strictly increasing.
+* **GitHub Backup:** Pending commit/push (`main`).
+* **Next Up / Notes for Next Session:** Build **Step 16B** — Hunch Marking, Team Scratchpad, Station Triage & Endgame Search Coverage (Options A, B & D).
 
 ### v0.16.2+32 — 2026-12-16 — Bugfix: Stop Post-Found Question Notifications & Fix Tablet Bottom System Bar Overlap
 * **Summary of Changes:**

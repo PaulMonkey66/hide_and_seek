@@ -13,7 +13,13 @@ import 'transit_live_models.dart';
 import 'transit_live_service.dart';
 
 /// Opens the Jet Lag stop details modal sheet for upcoming departures & toggleable ETA.
-Future<void> showStopDetailsSheet(BuildContext context, TransitHub hub) {
+Future<void> showStopDetailsSheet(
+  BuildContext context,
+  TransitHub hub, {
+  String? primaryActionLabel,
+  IconData? primaryActionIcon,
+  VoidCallback? onPrimaryAction,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -29,8 +35,13 @@ Future<void> showStopDetailsSheet(BuildContext context, TransitHub hub) {
         minChildSize: 0.38,
         maxChildSize: 0.90,
         expand: false,
-        builder: (_, scrollController) =>
-            StopDetailsSheet(hub: hub, scrollController: scrollController),
+        builder: (_, scrollController) => StopDetailsSheet(
+          hub: hub,
+          scrollController: scrollController,
+          primaryActionLabel: primaryActionLabel,
+          primaryActionIcon: primaryActionIcon,
+          onPrimaryAction: onPrimaryAction,
+        ),
       ),
     ),
   );
@@ -42,10 +53,16 @@ class StopDetailsSheet extends ConsumerStatefulWidget {
     super.key,
     required this.hub,
     this.scrollController,
+    this.primaryActionLabel,
+    this.primaryActionIcon,
+    this.onPrimaryAction,
   });
 
   final TransitHub hub;
   final ScrollController? scrollController;
+  final String? primaryActionLabel;
+  final IconData? primaryActionIcon;
+  final VoidCallback? onPrimaryAction;
 
   @override
   ConsumerState<StopDetailsSheet> createState() => _StopDetailsSheetState();
@@ -325,6 +342,36 @@ class _StopDetailsSheetState extends ConsumerState<StopDetailsSheet> {
               controller: widget.scrollController,
               padding: const EdgeInsets.all(14),
               children: [
+                if (widget.primaryActionLabel != null &&
+                    widget.onPrimaryAction != null) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      key: const Key('stop_sheet_primary_action'),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        widget.onPrimaryAction!();
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: JetLagColors.signalRed,
+                        foregroundColor: JetLagColors.cardPureWhite,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
+                      icon: Icon(
+                        widget.primaryActionIcon ?? Icons.lock_outline,
+                        size: 18,
+                      ),
+                      label: Text(
+                        widget.primaryActionLabel!,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 _EtaControlCard(
                   etaEnabled: etaEnabled,
                   loadingEta: _loadingEta,

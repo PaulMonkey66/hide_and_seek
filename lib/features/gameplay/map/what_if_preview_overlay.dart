@@ -98,6 +98,27 @@ WhatIfSplitResult computeThermometerWhatIfSplit({
   );
 }
 
+/// Formats the straight-line Thermometer A↔B travel distance cleanly.
+String formatWhatIfThermDistance(
+  LatLng start,
+  LatLng end,
+  String unitSystem,
+) {
+  final distM = approxMetersBetween(
+    start.latitude,
+    start.longitude,
+    end.latitude,
+    end.longitude,
+  );
+  if (unitSystem == 'imperial') {
+    final mi = distM / 1609.344;
+    return mi >= 0.25 ? '${mi.toStringAsFixed(2)} mi' : '${(distM * 3.28084).round()} ft';
+  }
+  return distM >= 1000
+      ? '${(distM / 1000).toStringAsFixed(2)} km'
+      : '${distM.round()} m';
+}
+
 /// Builds preview Google Maps `Circle`, `Polyline`, and `Marker` overlays for
 /// a proposed Radar or Thermometer "What-If" split.
 ({Set<Circle> circles, Set<Polyline> polylines, Set<Marker> markers})
@@ -125,21 +146,24 @@ buildWhatIfMapOverlays({
     );
   }
 
-  if (thermStart != null && thermEnd != null) {
+  if (thermStart != null) {
     markers.add(
       Marker(
         markerId: const MarkerId('what_if_therm_start'),
         position: thermStart,
         icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueYellow),
-        infoWindow: const InfoWindow(title: 'Thermometer Start'),
+        infoWindow: const InfoWindow(title: 'Thermometer Start (A)'),
       ),
     );
+  }
+
+  if (thermStart != null && thermEnd != null) {
     markers.add(
       Marker(
         markerId: const MarkerId('what_if_therm_end'),
         position: thermEnd,
         icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
-        infoWindow: const InfoWindow(title: 'Thermometer End'),
+        infoWindow: const InfoWindow(title: 'Thermometer End (B)'),
       ),
     );
     polylines.add(
@@ -204,6 +228,8 @@ class WhatIfPreviewCard extends StatelessWidget {
     required this.onRadarRadiusChanged,
     required this.onSetThermStart,
     required this.onSetThermEnd,
+    this.onClearThermPins,
+    this.onPickThermOnMap,
     required this.onClose,
   });
 
@@ -218,6 +244,8 @@ class WhatIfPreviewCard extends StatelessWidget {
   final ValueChanged<double> onRadarRadiusChanged;
   final VoidCallback onSetThermStart;
   final VoidCallback onSetThermEnd;
+  final VoidCallback? onClearThermPins;
+  final VoidCallback? onPickThermOnMap;
   final VoidCallback onClose;
 
   static const _metricOptions = <(String, double)>[
@@ -331,24 +359,60 @@ class WhatIfPreviewCard extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 6,
                 children: [
+                  if (onPickThermOnMap != null)
+                    FilledButton.icon(
+                      onPressed: onPickThermOnMap,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: JetLagColors.midnightNavy,
+                        foregroundColor: JetLagColors.cardPureWhite,
+                      ),
+                      icon: const Icon(Icons.touch_app_outlined, size: 15),
+                      label: Text(
+                        thermStart == null
+                            ? 'Tap Map: Start (A)'
+                            : thermEnd == null
+                            ? 'Tap Map: End (B)'
+                            : 'Tap Map: Redrop A & B',
+                      ),
+                    ),
                   OutlinedButton.icon(
                     onPressed: onSetThermStart,
                     icon: const Icon(Icons.push_pin_outlined, size: 15),
                     label: Text(
-                      thermStart == null ? 'Set Start Pin' : 'Reset Start Pin',
+                      thermStart == null ? 'Use GPS as A' : 'Reset A to GPS',
                     ),
                   ),
-                  FilledButton.icon(
-                    onPressed: onSetThermEnd,
-                    icon: const Icon(Icons.flag, size: 15),
-                    label: Text(
-                      thermEnd == null ? 'Set End at Me' : 'Update End at Me',
+                  if (thermStart != null && thermEnd == null)
+                    OutlinedButton.icon(
+                      onPressed: onSetThermEnd,
+                      icon: const Icon(Icons.flag, size: 15),
+                      label: const Text('Use GPS as B'),
                     ),
-                  ),
+                  if (onClearThermPins != null &&
+                      (thermStart != null || thermEnd != null))
+                    TextButton.icon(
+                      onPressed: onClearThermPins,
+                      icon: const Icon(Icons.clear, size: 15),
+                      label: const Text('Clear'),
+                    ),
                 ],
               ),
             const SizedBox(height: 8),
             if (split != null) ...[
+              if (mode == WhatIfMode.thermometer &&
+                  thermStart != null &&
+                  thermEnd != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    'A ↔ B Travel: ${formatWhatIfThermDistance(thermStart!, thermEnd!, unitSystem)}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: JetLagColors.radarOrange,
+                    ),
+                  ),
+                ),
               Row(
                 children: [
                   Expanded(
@@ -398,9 +462,11 @@ class WhatIfPreviewCard extends StatelessWidget {
                 ),
               ),
             ] else
-              const Text(
-                'Set both Start and End pins to preview the Thermometer bisector split.',
-                style: TextStyle(fontSize: 12),
+              Text(
+                thermStart == null
+                    ? 'Tap any two points on the map (Start A, then End B) to draw the perpendicular bisector and preview the station split.'
+                    : 'Start pin (A) dropped — tap the map for End pin (B) to draw the bisector.',
+                style: const TextStyle(fontSize: 12),
               ),
           ],
         ),

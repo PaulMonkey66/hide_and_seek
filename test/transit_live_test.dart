@@ -184,4 +184,36 @@ void main() {
       expect(find.text('SeaBus 12m'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'StopDetailsSheet renders primary lock action when provided and triggers callback on tap',
+    (tester) async {
+      final fakeService = _FakeTransitLiveService();
+      var lockedPressed = false;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            transitLiveServiceProvider.overrideWithValue(fakeService),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: StopDetailsSheet(
+                hub: sampleHub,
+                primaryActionLabel: 'Lock as Hiding Zone (500 m)',
+                onPrimaryAction: () => lockedPressed = true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('stop_sheet_primary_action')), findsOneWidget);
+      expect(find.text('Lock as Hiding Zone (500 m)'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('stop_sheet_primary_action')));
+      await tester.pumpAndSettle();
+      expect(lockedPressed, isTrue);
+    },
+  );
 }

@@ -901,6 +901,9 @@ export const questionAction = onCall(
                   : undefined,
               cannotAnswer: payload.cannotAnswer === true,
               answeredByMode: 'manual',
+              targetGeometry: evalDoc?.targetGeometry as
+                | Record<string, unknown>
+                | undefined,
               nowMs,
             });
 

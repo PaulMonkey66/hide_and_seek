@@ -12,11 +12,14 @@ import {
   RADAR_RADIUS_BY_DEF,
   TENTACLES_SPEC_BY_DEF,
   activePoisForCategory,
+  defaultReverseGeocodeStreet,
+  fetchStreetCorridorLines,
   findContainingAdmin,
   findLandmassForPoint,
   findNearestHub,
   findNearestPoi,
   loadEvaluationContext,
+  minDistanceToBoundaryRingsMeters,
   parseCustomRadiusMeters,
   ringToCoords,
   sampleElevationMeters,
@@ -139,7 +142,7 @@ function buildHalfPlanePolygon(params: {
   ];
   const p4: [number, number] = [
     midLng + kmToLng(-px * extentKm),
-    midLat + kmToLat(-px * extentKm),
+    midLat + kmToLat(-py * extentKm),
   ];
 
   return turf.polygon([[p1, p2, p3, p4, p1]]);
@@ -334,6 +337,11 @@ function resolvePackStations(
   return result;
 }
 
+export interface StreetCorridorCutInput {
+  streetName: string;
+  lines: Array<Array<[number, number]>>;
+}
+
 /**
  * Pure, deterministic Step 16 Fog-of-War & Remaining-Station cutdown engine.
  * Replays all answered non-photo questions strictly from public facts so
@@ -346,8 +354,19 @@ export function recomputeCutdownFromQuestions(params: {
   areaPack?: EvalAreaPackWire | null;
   gtfsHubs: GtfsHubWire[];
   nowMs: number;
+  zoneRadiusMeters?: number;
+  streetCorridorsByQuestionId?: Record<string, StreetCorridorCutInput>;
 }): RoundCutdownStateWire {
-  const { questions, unitSystem, regionData, areaPack, gtfsHubs, nowMs } = params;
+  const {
+    questions,
+    unitSystem,
+    regionData,
+    areaPack,
+    gtfsHubs,
+    nowMs,
+    zoneRadiusMeters,
+    streetCorridorsByQuestionId,
+  } = params;
   const initialGeom = buildInitialPlayableGeometry(regionData, areaPack);
   const initialStations = resolvePackStations(initialGeom, gtfsHubs, areaPack);
   const totalAreaSqKm = initialGeom
@@ -466,11 +485,21 @@ export function recomputeCutdownFromQuestions(params: {
                   lng: h.lng,
                 }))
             : activePoisForCategory(spec.poiCategory, regionData, areaPack);
-        const matched = pois.find(
-          (p) =>
-            ansLower === p.name.toLowerCase() ||
-            ansLower.includes(p.name.toLowerCase()),
-        );
+        const tgMatchedId =
+          q.targetGeometry?.type === 'tentacles_reach' &&
+          typeof q.targetGeometry.matchedPoiId === 'string'
+            ? q.targetGeometry.matchedPoiId
+            : undefined;
+        const matched =
+          (tgMatchedId
+            ? pois.find((p) => p.id === tgMatchedId)
+            : undefined) ??
+          pois.find(
+            (p) =>
+              ansLower === p.name.toLowerCase() ||
+              ansLower.includes(p.name.toLowerCase()) ||
+              p.name.toLowerCase().includes(ansLower),
+          );
         if (matched && pois.length > 1) {
           const cell = voronoiCellForPoint(
             { lat: matched.lat, lng: matched.lng },
@@ -492,33 +521,168 @@ export function recomputeCutdownFromQuestions(params: {
       if (poiCat) {
         const pois = activePoisForCategory(poiCat, regionData, areaPack);
         const seekerNearest = findNearestPoi(seekerPt, pois);
-        if (seekerNearest && pois.length > 1) {
-          const cell = voronoiCellForPoint(
-            { lat: seekerNearest.poi.lat, lng: seekerNearest.poi.lng },
-            pois,
-          );
-          if (cell) {
-            currentGeom =
-              ansLower === 'yes'
-                ? safeIntersect(currentGeom, cell)
-                : safeDifference(currentGeom, cell);
-            lastCutSummary = `${q.title}: ${ans} (${seekerNearest.poi.name})`;
-            appliedQuestionCount++;
+        if (seekerNearest) {
+          if (pois.length > 1) {
+            const cell = voronoiCellForPoint(
+              { lat: seekerNearest.poi.lat, lng: seekerNearest.poi.lng },
+              pois,
+            );
+            if (cell) {
+              currentGeom =
+                ansLower === 'yes'
+                  ? safeIntersect(currentGeom, cell)
+                  : safeDifference(currentGeom, cell);
+            }
           }
+          lastCutSummary = `${q.title}: ${ans} (${seekerNearest.poi.name})`;
+          appliedQuestionCount++;
+        }
+        continue;
+      }
+
+      if (q.questionDefId === 'matching_02_transit_line') {
+        const seekerHub = findNearestHub(seekerPt, initialStations)?.hub;
+        const noteLower = (q.seekerInput?.clarificationNote ?? '')
+          .trim()
+          .toLowerCase();
+        const keepSame = ansLower === 'yes';
+
+        let matchedRoutes: string[] = [];
+        if (noteLower.length > 0 && seekerHub) {
+          matchedRoutes = seekerHub.routeShortNames.filter((r) => {
+            const clean = r.trim().toLowerCase();
+            return clean.length > 0 && noteLower.includes(clean);
+          });
+        }
+
+        if (matchedRoutes.length > 0) {
+          const routeSet = new Set(
+            matchedRoutes.map((r) => r.trim().toLowerCase()),
+          );
+          stationFilters.push((hub) => {
+            const shares = hub.routeShortNames.some((r) =>
+              routeSet.has(r.trim().toLowerCase()),
+            );
+            return keepSame ? shares : !shares;
+          });
+          lastCutSummary = `${q.title}: ${ans} (${matchedRoutes.join(', ')})`;
+          appliedQuestionCount++;
+        } else if (seekerHub) {
+          const seekerRouteIds = new Set(seekerHub.routeIds);
+          const seekerShorts = new Set(
+            seekerHub.routeShortNames.map((r) => r.trim().toLowerCase()),
+          );
+          stationFilters.push((hub) => {
+            const shares =
+              hub.routeIds.some((id) => seekerRouteIds.has(id)) ||
+              hub.routeShortNames.some((r) =>
+                seekerShorts.has(r.trim().toLowerCase()),
+              );
+            return keepSame ? shares : !shares;
+          });
+          lastCutSummary = `${q.title}: ${ans} (${seekerHub.name})`;
+          appliedQuestionCount++;
         }
         continue;
       }
 
       if (q.questionDefId === 'matching_03_station_s_name_length') {
+        const tgLen =
+          q.targetGeometry?.type === 'station_name_length' &&
+          typeof q.targetGeometry.targetLength === 'number'
+            ? q.targetGeometry.targetLength
+            : null;
         const seekerHub = findNearestHub(seekerPt, initialStations)?.hub;
-        if (seekerHub) {
-          const targetLen = seekerHub.nameLength ?? seekerHub.name.length;
+        const targetLen =
+          tgLen ?? (seekerHub ? seekerHub.nameLength ?? seekerHub.name.length : null);
+        if (targetLen != null) {
           const keepEqual = ansLower === 'yes';
           stationFilters.push((hub) => {
             const len = hub.nameLength ?? hub.name.length;
             return keepEqual ? len === targetLen : len !== targetLen;
           });
           lastCutSummary = `${q.title}: ${ans} (${targetLen} chars)`;
+          appliedQuestionCount++;
+        }
+        continue;
+      }
+
+      if (q.questionDefId === 'matching_04_street_or_path') {
+        const corridorInput = streetCorridorsByQuestionId?.[q.questionId];
+        const streetName =
+          corridorInput?.streetName ??
+          (typeof q.targetGeometry?.streetName === 'string'
+            ? q.targetGeometry.streetName
+            : undefined) ??
+          'Street';
+        const lines = corridorInput?.lines ?? [];
+        if (lines.length > 0 && (ansLower === 'yes' || ansLower === 'no')) {
+          const bufferKm = ansLower === 'yes' ? 0.18 : 0.05;
+          const buffered: PolyFeature[] = [];
+          for (const coords of lines) {
+            if (coords.length < 2) continue;
+            try {
+              const b = turf.buffer(turf.lineString(coords), bufferKm, {
+                units: 'kilometers',
+                steps: 8,
+              }) as PolyFeature | undefined;
+              if (b) buffered.push(b);
+            } catch {
+              // Skip invalid segment geometry.
+            }
+          }
+          const corridorUnion = unionPolygonFeatures(buffered);
+          if (corridorUnion) {
+            currentGeom =
+              ansLower === 'yes'
+                ? safeIntersect(currentGeom, corridorUnion)
+                : safeDifference(currentGeom, corridorUnion);
+          }
+        }
+        lastCutSummary = `${q.title}: ${ans} (${streetName})`;
+        appliedQuestionCount++;
+        continue;
+      }
+
+      if (q.questionDefId === 'matching_05_1st_admin_division') {
+        const seekerInBc = seekerPt.lat >= 49.0022;
+        const keepSame = ansLower === 'yes';
+        const wantBc = keepSame ? seekerInBc : !seekerInBc;
+        const bcBox = turf.polygon([
+          [
+            [-125.0, 49.0022],
+            [-120.0, 49.0022],
+            [-120.0, 50.5],
+            [-125.0, 50.5],
+            [-125.0, 49.0022],
+          ],
+        ]) as PolyFeature;
+        currentGeom = wantBc
+          ? safeIntersect(currentGeom, bcBox)
+          : safeDifference(currentGeom, bcBox);
+        lastCutSummary = `${q.title}: ${ans} (${wantBc ? 'BC' : 'South of 49th'})`;
+        appliedQuestionCount++;
+        continue;
+      }
+
+      if (q.questionDefId === 'matching_06_2nd_admin_division') {
+        const seekerMuni = findContainingAdmin(
+          seekerPt,
+          regionData.municipalities,
+          true,
+        );
+        const districtPolys: PolyFeature[] = [];
+        for (const m of regionData.municipalities) {
+          const p = coordsToPolygonFeature(m.rings ?? []);
+          if (p) districtPolys.push(p);
+        }
+        const districtUnion = unionPolygonFeatures(districtPolys);
+        if (districtUnion && seekerMuni != null) {
+          const keepInside = ansLower === 'yes';
+          currentGeom = keepInside
+            ? safeIntersect(currentGeom, districtUnion)
+            : safeDifference(currentGeom, districtUnion);
+          lastCutSummary = `${q.title}: ${ans} (Metro Vancouver)`;
           appliedQuestionCount++;
         }
         continue;
@@ -686,6 +850,51 @@ export function recomputeCutdownFromQuestions(params: {
         continue;
       }
 
+      if (q.questionDefId === 'measuring_06_2nd_admin_border') {
+        const seekerMuni = findContainingAdmin(
+          seekerPt,
+          regionData.municipalities,
+          true,
+        );
+        const distM = seekerMuni
+          ? minDistanceToBoundaryRingsMeters(seekerPt, seekerMuni.rings ?? [])
+          : null;
+        if (distM != null && distM > 10) {
+          const distKm = distM / 1000;
+          const selectedIds = new Set(areaPack?.selectedMunicipalityIds ?? []);
+          const munis =
+            selectedIds.size > 0
+              ? regionData.municipalities.filter((m) => selectedIds.has(m.id))
+              : regionData.municipalities;
+          const borderBuffers: PolyFeature[] = [];
+          for (const m of munis) {
+            for (const r of m.rings ?? []) {
+              const coords = ringToCoords(r);
+              if (coords.length < 2) continue;
+              try {
+                const b = turf.buffer(turf.lineString(coords), distKm, {
+                  units: 'kilometers',
+                  steps: 10,
+                }) as PolyFeature | undefined;
+                if (b) borderBuffers.push(b);
+              } catch {
+                // Skip invalid boundary ring.
+              }
+            }
+          }
+          const unioned = unionPolygonFeatures(borderBuffers);
+          if (unioned) {
+            currentGeom =
+              ansLower === 'closer'
+                ? safeIntersect(currentGeom, unioned)
+                : safeDifference(currentGeom, unioned);
+            lastCutSummary = `${q.title}: ${ans}`;
+            appliedQuestionCount++;
+          }
+        }
+        continue;
+      }
+
       if (q.questionDefId === 'measuring_07_sea_level') {
         const seekerElevM = Math.abs(
           sampleElevationMeters(
@@ -708,14 +917,7 @@ export function recomputeCutdownFromQuestions(params: {
     }
   }
 
-  const { remainingRings, remainingExcludedRings } =
-    extractSimplifiedRings(currentGeom);
-
-  const remainingAreaSqKm = currentGeom
-    ? Number((turf.area(currentGeom) / 1_000_000).toFixed(1))
-    : 0;
-
-  const remainingStationIds: string[] = [];
+  const remainingStations: GtfsHubWire[] = [];
   for (const hub of initialStations) {
     if (currentGeom) {
       const pt = turf.point([hub.lng, hub.lat]);
@@ -730,9 +932,41 @@ export function recomputeCutdownFromQuestions(params: {
       continue;
     }
     if (!stationFilters.every((fn) => fn(hub))) continue;
-    remainingStationIds.push(hub.hubId);
+    remainingStations.push(hub);
   }
-  remainingStationIds.sort();
+
+  // When station-level filters (e.g. Station Name Length, Transit Line, Sea Level)
+  // narrow surviving hubs down to <= 120 stops, also carve the Fog of War polygon
+  // down to the unioned Hiding Zone circles around surviving hubs.
+  if (stationFilters.length > 0 && currentGeom) {
+    if (remainingStations.length === 0) {
+      currentGeom = null;
+    } else if (remainingStations.length <= 120) {
+      const radiusKm = Math.max(0.25, (zoneRadiusMeters ?? 500) / 1000);
+      const hubZones = remainingStations.map(
+        (h) =>
+          turf.circle([h.lng, h.lat], radiusKm, {
+            steps: 14,
+            units: 'kilometers',
+          }) as PolyFeature,
+      );
+      const zonesUnion = unionPolygonFeatures(hubZones);
+      if (zonesUnion) {
+        currentGeom = safeIntersect(currentGeom, zonesUnion);
+      }
+    }
+  }
+
+  const { remainingRings, remainingExcludedRings } =
+    extractSimplifiedRings(currentGeom);
+
+  const remainingAreaSqKm = currentGeom
+    ? Number((turf.area(currentGeom) / 1_000_000).toFixed(1))
+    : 0;
+
+  const remainingStationIds = remainingStations
+    .map((h) => h.hubId)
+    .sort();
 
   return stripUndefined({
     version: 1,
@@ -787,6 +1021,35 @@ export async function recomputeAndPersistRoundCutdown(params: {
     seekerUid: roundDoc.seekerUids[0] ?? roundDoc.hiderUid,
   });
 
+  const streetCorridorsByQuestionId: Record<string, StreetCorridorCutInput> = {};
+  const streetQuestions = questions.filter(
+    (q) =>
+      q.status === 'answered' &&
+      q.questionDefId === 'matching_04_street_or_path' &&
+      ((q.answerValue ?? '').trim().toLowerCase() === 'yes' ||
+        (q.answerValue ?? '').trim().toLowerCase() === 'no'),
+  );
+  if (streetQuestions.length > 0) {
+    await Promise.all(
+      streetQuestions.map(async (q) => {
+        const sLat = q.seekerInput?.seekerLat ?? q.seekerInput?.thermometerEndLat;
+        const sLng = q.seekerInput?.seekerLng ?? q.seekerInput?.thermometerEndLng;
+        if (!Number.isFinite(sLat) || !Number.isFinite(sLng)) return;
+        const seekerPt = { lat: Number(sLat), lng: Number(sLng) };
+        let streetName =
+          typeof q.targetGeometry?.streetName === 'string'
+            ? q.targetGeometry.streetName.trim()
+            : '';
+        if (!streetName) {
+          streetName = (await defaultReverseGeocodeStreet(seekerPt)) ?? '';
+        }
+        if (!streetName) return;
+        const lines = await fetchStreetCorridorLines({ streetName, seekerPt });
+        streetCorridorsByQuestionId[q.questionId] = { streetName, lines };
+      }),
+    );
+  }
+
   const nowMs = Date.now();
   const cutdown = recomputeCutdownFromQuestions({
     questions,
@@ -795,6 +1058,8 @@ export async function recomputeAndPersistRoundCutdown(params: {
     areaPack: ctx.areaPack,
     gtfsHubs: ctx.gtfsHubs,
     nowMs,
+    zoneRadiusMeters: roundDoc.zoneRadiusMeters,
+    streetCorridorsByQuestionId,
   });
 
   await roundRef.update({

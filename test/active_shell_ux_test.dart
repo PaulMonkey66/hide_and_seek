@@ -860,4 +860,55 @@ void main() {
       expect(padWidget.padding, const EdgeInsets.fromLTRB(16, 14, 16, 64));
     },
   );
+
+  testWidgets(
+    'PushNotificationController auto-dismisses phase alerts after 4s while keeping endgame sticky',
+    (tester) async {
+      final gateway = _UxPushGateway();
+      addTearDown(gateway.dispose);
+      final ctrl = PushNotificationController(
+        gateway: gateway,
+        isWebOverride: false,
+      );
+      addTearDown(ctrl.dispose);
+
+      await ctrl.initializeForUser('u_hider');
+
+      // Phase alert -> shown immediately, auto-cleared after 4s.
+      gateway.fgCtrl.add(
+        const IncomingPushAlert(
+          id: 'fg_phase_seeking',
+          type: 'phase',
+          title: 'Seeking Started!',
+          body: 'Hiding period complete — Seekers are now hunting.',
+          gameId: 'g_ux',
+          receivedAtEpochMs: nowMs,
+        ),
+      );
+      await tester.pump();
+      expect(ctrl.state.activeAlert?.title, 'Seeking Started!');
+
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump();
+      expect(ctrl.state.activeAlert, isNull);
+
+      // Endgame alert -> stays sticky past 4s.
+      gateway.fgCtrl.add(
+        const IncomingPushAlert(
+          id: 'fg_endgame',
+          type: 'endgame',
+          title: 'ENDGAME STARTED — FREEZE!',
+          body: 'Seekers are in your zone off-transit.',
+          gameId: 'g_ux',
+          receivedAtEpochMs: nowMs + 5000,
+        ),
+      );
+      await tester.pump();
+      expect(ctrl.state.activeAlert?.title, 'ENDGAME STARTED — FREEZE!');
+
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pump();
+      expect(ctrl.state.activeAlert?.title, 'ENDGAME STARTED — FREEZE!');
+    },
+  );
 }

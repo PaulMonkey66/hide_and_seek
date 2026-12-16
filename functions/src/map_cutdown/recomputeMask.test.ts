@@ -342,4 +342,127 @@ describe('Step 16 Fog-of-War & Remaining-Station Recompute Engine', () => {
     expect(res.remainingStationIds).toContain('hub_metrotown');
     expect(res.remainingStationIds).not.toContain('hub_kits');
   });
+
+  it('handles Thermometer half-plane geometry cleanly and cuts all newly wired Matching/Measuring types', () => {
+    // 1. Thermometer East->West should keep West (Kits + Waterfront) and carve East (Metrotown) cleanly.
+    const thermRes = recomputeCutdownFromQuestions({
+      questions: [
+        mkAnswered({
+          questionId: 'q_therm_ew',
+          questionDefId: 'thermometer_02_5_km',
+          category: 'thermometer',
+          title: '5 km Thermometer',
+          answerValue: 'Hotter',
+          seekerInput: {
+            thermometerStartLat: 49.25,
+            thermometerStartLng: -123.02,
+            thermometerEndLat: 49.26,
+            thermometerEndLng: -123.14,
+          },
+        }),
+      ],
+      unitSystem: 'metric',
+      regionData: TEST_REGION,
+      areaPack: TEST_PACK,
+      gtfsHubs: TEST_HUBS,
+      nowMs: NOW_MS,
+    });
+    expect(thermRes.remainingAreaSqKm).toBeGreaterThan(20);
+    expect(thermRes.remainingAreaSqKm).toBeLessThan(thermRes.totalAreaSqKm);
+    expect(thermRes.remainingStationIds).toContain('hub_kits');
+    expect(thermRes.remainingStationIds).not.toContain('hub_metrotown');
+
+    // 2. Matching Transit Line (99 B-Line) + Street Corridor intersect
+    const transitRes = recomputeCutdownFromQuestions({
+      questions: [
+        mkAnswered({
+          questionId: 'q_line',
+          questionDefId: 'matching_02_transit_line',
+          category: 'matching',
+          title: 'Matching Transit Line',
+          answerValue: 'Yes',
+          seekerInput: {
+            seekerLat: 49.265,
+            seekerLng: -123.17,
+            clarificationNote: '99 B-Line',
+          },
+        }),
+      ],
+      unitSystem: 'metric',
+      regionData: TEST_REGION,
+      areaPack: TEST_PACK,
+      gtfsHubs: TEST_HUBS,
+      nowMs: NOW_MS,
+      zoneRadiusMeters: 500,
+    });
+    expect(transitRes.appliedQuestionCount).toBe(1);
+    expect(transitRes.remainingStationIds).toEqual(['hub_kits']);
+    // Station-filter visual fog refinement shrinks remaining polygon around surviving hub zone!
+    expect(transitRes.remainingAreaSqKm).toBeLessThan(5);
+
+    // 3. Matching Street or Path (e.g., W Broadway corridor) cuts corridor cleanly
+    const streetRes = recomputeCutdownFromQuestions({
+      questions: [
+        mkAnswered({
+          questionId: 'q_street',
+          questionDefId: 'matching_04_street_or_path',
+          category: 'matching',
+          title: 'Matching Street or Path',
+          answerValue: 'Yes',
+          seekerInput: { seekerLat: 49.2645, seekerLng: -123.15 },
+        }),
+      ],
+      unitSystem: 'metric',
+      regionData: TEST_REGION,
+      areaPack: TEST_PACK,
+      gtfsHubs: TEST_HUBS,
+      nowMs: NOW_MS,
+      streetCorridorsByQuestionId: {
+        q_street: {
+          streetName: 'West Broadway',
+          lines: [
+            [
+              [-123.20, 49.2645],
+              [-123.06, 49.2645],
+            ],
+          ],
+        },
+      },
+    });
+    expect(streetRes.appliedQuestionCount).toBe(1);
+    expect(streetRes.remainingAreaSqKm).toBeGreaterThan(0);
+    expect(streetRes.remainingAreaSqKm).toBeLessThan(20);
+    expect(streetRes.remainingStationIds).toContain('hub_kits');
+    expect(streetRes.remainingStationIds).not.toContain('hub_waterfront');
+
+    // 4. Matching 1st Admin (BC = Yes keeps pack) + Measuring 2nd Admin Border
+    const adminBorderRes = recomputeCutdownFromQuestions({
+      questions: [
+        mkAnswered({
+          questionId: 'q_admin1',
+          questionDefId: 'matching_05_1st_admin_division',
+          category: 'matching',
+          title: '1st Admin Division',
+          answerValue: 'Yes',
+          seekerInput: { seekerLat: 49.25, seekerLng: -123.12 },
+        }),
+        mkAnswered({
+          questionId: 'q_border2',
+          questionDefId: 'measuring_06_2nd_admin_border',
+          category: 'measuring',
+          title: '2nd Admin Border',
+          answerValue: 'Closer',
+          seekerInput: { seekerLat: 49.25, seekerLng: -123.05 }, // ~3km from muni border
+        }),
+      ],
+      unitSystem: 'metric',
+      regionData: TEST_REGION,
+      areaPack: TEST_PACK,
+      gtfsHubs: TEST_HUBS,
+      nowMs: NOW_MS,
+    });
+    expect(adminBorderRes.appliedQuestionCount).toBe(2);
+    expect(adminBorderRes.remainingAreaSqKm).toBeGreaterThan(0);
+    expect(adminBorderRes.remainingAreaSqKm).toBeLessThan(adminBorderRes.totalAreaSqKm);
+  });
 });

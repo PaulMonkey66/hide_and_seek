@@ -208,7 +208,7 @@ class _AskQuestionSheetBodyState extends ConsumerState<AskQuestionSheetBody> {
         transitUrl = uploaded.downloadUrl;
       }
 
-      final currentPin = widget.liveSeekerLatLng;
+      final currentPin = widget.liveSeekerLatLng ?? _fallbackPin();
       final traveledM = (_thermStart != null && _thermEnd != null)
           ? approxMetersBetween(
               _thermStart!.latitude,
@@ -224,8 +224,8 @@ class _AskQuestionSheetBodyState extends ConsumerState<AskQuestionSheetBody> {
         promptText: promptText,
         answerModeRequested: _selectedMode.wireValue,
         seekerInput: QuestionSeekerInput(
-          seekerLat: currentPin?.latitude,
-          seekerLng: currentPin?.longitude,
+          seekerLat: currentPin.latitude,
+          seekerLng: currentPin.longitude,
           thermometerStartLat: _thermStart?.latitude,
           thermometerStartLng: _thermStart?.longitude,
           thermometerStartAtEpochMs: _thermStartEpochMs,

@@ -164,4 +164,30 @@ void main() {
     await tester.tap(find.text('Metrotown Station'));
     expect(zoomedHub?.hubId, 'hub_metrotown');
   });
+
+  test('buildWhatIfMapOverlays renders Start pin A alone and adds End + bisector once B is placed', () {
+    const start = LatLng(49.2858, -123.1117);
+    const end = LatLng(49.2256, -123.0039);
+
+    final onlyStart = buildWhatIfMapOverlays(
+      seekerPin: start,
+      thermStart: start,
+      thermEnd: null,
+    );
+    expect(onlyStart.markers.length, 1);
+    expect(onlyStart.markers.first.markerId.value, 'what_if_therm_start');
+    expect(onlyStart.polylines, isEmpty);
+
+    final both = buildWhatIfMapOverlays(
+      seekerPin: start,
+      thermStart: start,
+      thermEnd: end,
+    );
+    expect(both.markers.length, 2);
+    expect(both.polylines.length, 2);
+    expect(
+      formatWhatIfThermDistance(start, end, 'metric'),
+      contains('km'),
+    );
+  });
 }

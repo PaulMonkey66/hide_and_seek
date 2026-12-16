@@ -170,6 +170,11 @@ export type TargetGeometryWire =
       matchedPoiName?: string;
     }
   | {
+      type: 'street_match';
+      streetName: string;
+      keepSame: boolean;
+    }
+  | {
       type: 'none';
     };
 
@@ -489,7 +494,7 @@ function pointInGeoRings(point: LatLngPointWire, rings: GeoRingWire[]): boolean 
   return false;
 }
 
-function minDistanceToBoundaryRingsMeters(
+export function minDistanceToBoundaryRingsMeters(
   point: LatLngPointWire,
   rings: GeoRingWire[],
 ): number | null {
@@ -735,6 +740,67 @@ export async function defaultReverseGeocodeStreet(
     return raw && raw.trim().length > 0 ? raw.trim() : null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * Fetches polyline segments for a named street/path around [seekerPt] via OSM Overpass
+ * so `matching_04_street_or_path` can carve or intersect the street corridor on map cutdown.
+ */
+export async function fetchStreetCorridorLines(params: {
+  streetName: string;
+  seekerPt: LatLngPointWire;
+}): Promise<Array<Array<[number, number]>>> {
+  const cleanName = params.streetName.trim();
+  if (!cleanName) return [];
+  const escaped = cleanName.replace(/[.*+?^${}()|[\]\\"]/g, '\\$&');
+  const s = (params.seekerPt.lat - 0.16).toFixed(4);
+  const n = (params.seekerPt.lat + 0.16).toFixed(4);
+  const w = (params.seekerPt.lng - 0.24).toFixed(4);
+  const e = (params.seekerPt.lng + 0.24).toFixed(4);
+  const query = `[out:json][timeout:4];way["highway"]["name"~"^${escaped}$",i](${s},${w},${n},${e});out geom;`;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4500);
+  try {
+    const res = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'User-Agent': 'HideAndSeekLowerMainland/1.0',
+        Accept: 'application/json',
+      },
+      body: `data=${encodeURIComponent(query)}`,
+      signal: controller.signal,
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      elements?: Array<{
+        type?: string;
+        geometry?: Array<{ lat: number; lon: number }>;
+      }>;
+    };
+    const lines: Array<Array<[number, number]>> = [];
+    for (const el of data.elements ?? []) {
+      if (el.type !== 'way' || !Array.isArray(el.geometry) || el.geometry.length < 2) {
+        continue;
+      }
+      const coords: Array<[number, number]> = [];
+      for (const pt of el.geometry) {
+        if (Number.isFinite(pt.lat) && Number.isFinite(pt.lon)) {
+          coords.push([pt.lon, pt.lat]);
+        }
+      }
+      if (coords.length >= 2) {
+        lines.push(coords);
+      }
+      if (lines.length >= 80) break;
+    }
+    return lines;
+  } catch {
+    return [];
   } finally {
     clearTimeout(timeout);
   }
@@ -1115,7 +1181,11 @@ export async function evaluateQuestionData(
             confidence: 'approximate',
             summary: `Reverse-geocoded streets: "${seekerStreet}" vs "${hiderStreet}" -> ${same ? 'Yes' : 'No'}. Verify divided highway / alleyway edge cases.`,
             details: { seekerStreet, hiderStreet },
-            targetGeometry: { type: 'none' },
+            targetGeometry: {
+              type: 'street_match',
+              streetName: seekerStreet,
+              keepSame: same,
+            },
             computedAtEpochMs: nowMs,
           };
         }
@@ -1486,8 +1556,15 @@ export async function loadEvaluationContext(params: {
     if (cached) return cached;
     try {
       const [bytes] = await bucket.file(`regions/${regionId}/gtfs_normalized.json`).download();
-      const parsed = JSON.parse(bytes.toString('utf-8')) as { stations?: GtfsHubWire[] };
-      const hubs = Array.isArray(parsed.stations) ? parsed.stations : [];
+      const parsed = JSON.parse(bytes.toString('utf-8')) as {
+        hubs?: GtfsHubWire[];
+        stations?: GtfsHubWire[];
+      };
+      const hubs = Array.isArray(parsed.hubs)
+        ? parsed.hubs
+        : Array.isArray(parsed.stations)
+          ? parsed.stations
+          : [];
       gtfsHubsCache.set(regionId, hubs);
       return hubs;
     } catch {

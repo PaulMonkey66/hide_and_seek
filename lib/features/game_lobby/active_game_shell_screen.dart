@@ -108,6 +108,19 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
     await prefs.setStringList('manual_struck_${gameId}_$roundId', next.toList());
   }
 
+  void _handleWhatIfThermMapTap(LatLng pt) {
+    setState(() {
+      if (_whatIfThermStart == null) {
+        _whatIfThermStart = pt;
+      } else if (_whatIfThermEnd == null) {
+        _whatIfThermEnd = pt;
+      } else {
+        _whatIfThermStart = pt;
+        _whatIfThermEnd = null;
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -493,7 +506,68 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
             suppressPackFogMask: hasActiveCutdown,
             remainingStationIds: remainingStationIdSet,
             manualStruckStationIds: _manualStruckStationIds,
-            onHubTap: (hub) => showStopDetailsSheet(context, hub),
+            onHubTap: (hub) {
+              if (_showWhatIfPreview &&
+                  _whatIfMode == WhatIfMode.thermometer) {
+                _handleWhatIfThermMapTap(hub.latLng);
+                return;
+              }
+              final canLockHidingHere =
+                  isActuallyHider &&
+                  !previewAsSeeker &&
+                  viewerRound.phase == RoundPhase.hiding;
+              final canSetStartHere =
+                  (isHost || isActuallyHider) &&
+                  !previewAsSeeker &&
+                  viewerRound.phase == RoundPhase.prep;
+              final repo = ref.read(roundRepositoryProvider);
+              showStopDetailsSheet(
+                context,
+                hub,
+                primaryActionLabel: canLockHidingHere
+                    ? (viewerRound.hidingZoneLocked
+                          ? 'Move Hiding Zone Here (${viewerRound.formattedZoneRadius})'
+                          : 'Lock as Hiding Zone (${viewerRound.formattedZoneRadius})')
+                    : canSetStartHere
+                    ? 'Set as Shared Start Hub'
+                    : null,
+                primaryActionIcon: canLockHidingHere
+                    ? Icons.lock_outline
+                    : Icons.flag_outlined,
+                onPrimaryAction: canLockHidingHere
+                    ? () => unawaited(
+                        _runRoundAction(() async {
+                          await repo.lockHidingZone(
+                            gameId: session.gameId,
+                            station: hub,
+                          );
+                          ref.invalidate(
+                            hiderPrivateStateProvider((
+                              gameId: session.gameId,
+                              roundId: roundId,
+                              isHider: true,
+                            )),
+                          );
+                          _panMapTo(
+                            hub.latLng,
+                            zoom: viewerRound.zoneRadiusMeters >= 900
+                                ? 13.4
+                                : 14.4,
+                          );
+                        }),
+                      )
+                    : canSetStartHere
+                    ? () => unawaited(
+                        _runRoundAction(
+                          () => repo.setStartStation(
+                            gameId: session.gameId,
+                            station: hub,
+                          ),
+                        ),
+                      )
+                    : null,
+              );
+            },
           );
         }
 
@@ -811,6 +885,40 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
 
         final repo = ref.read(roundRepositoryProvider);
         final canAnswerQuestion = isActuallyHider || isDevHost;
+
+        Future<void> lockStationAsHidingZone(TransitHub hub) async {
+          await _runRoundAction(() async {
+            await repo.lockHidingZone(
+              gameId: session.gameId,
+              station: hub,
+            );
+            ref.invalidate(
+              hiderPrivateStateProvider((
+                gameId: session.gameId,
+                roundId: roundId,
+                isHider: true,
+              )),
+            );
+            _panMapTo(
+              hub.latLng,
+              zoom: viewerRound.zoneRadiusMeters >= 900 ? 13.4 : 14.4,
+            );
+          });
+        }
+
+        Future<void> pickAndLockHidingZone() async {
+          final picked = await showStationPickerSheet(
+            context,
+            stations: activeStations,
+            title: 'Lock Private Hiding Zone',
+            subtitle:
+                'Center stop for your ${viewerRound.formattedZoneRadius} Hiding Zone. Hidden from Seekers.',
+            currentStationId: hiderPrivate?.chosenStationId,
+            confirmVerb: 'Lock Hiding Zone',
+          );
+          if (picked == null) return;
+          await lockStationAsHidingZone(picked);
+        }
 
         void openActiveOrBook({String? preferredQuestionId, int bookTab = 0}) {
           RoundQuestion? target = activeQuestion;
@@ -1334,6 +1442,11 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                             statusBadgeText:
                                 '${session.areaPackSummary.name.toUpperCase()} • ${session.scale.label.toUpperCase()}',
                             bottomOverlayOffset: collapsedDockHeight,
+                            onTap:
+                                (_showWhatIfPreview &&
+                                    _whatIfMode == WhatIfMode.thermometer)
+                                ? _handleWhatIfThermMapTap
+                                : null,
                             onCameraViewportChanged: (zoom, bounds) {
                               setState(() {
                                 _cameraZoom = zoom;
@@ -1450,6 +1563,28 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                             ),
                           ),
                         ),
+                        if (_showWhatIfPreview &&
+                            _whatIfMode == WhatIfMode.thermometer)
+                          Positioned(
+                            top: viewerRound.phase == RoundPhase.endgame
+                                ? 84
+                                : 46,
+                            left: 12,
+                            right: 12,
+                            child: _WhatIfThermMapBanner(
+                              unitSystem: session.unitSystem,
+                              remainingStations: remainingStations,
+                              thermStart: _whatIfThermStart,
+                              thermEnd: _whatIfThermEnd,
+                              onReset: () => setState(() {
+                                _whatIfThermStart = null;
+                                _whatIfThermEnd = null;
+                              }),
+                              onClose: () => setState(() {
+                                _showWhatIfPreview = false;
+                              }),
+                            ),
+                          ),
                         Positioned(
                           left: 0,
                           right: 0,
@@ -1513,37 +1648,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                                 devDurationSec: devSec,
                               ),
                             ),
-                            onPickHidingZone: () async {
-                              final picked = await showStationPickerSheet(
-                                context,
-                                stations: activeStations,
-                                title: 'Lock Private Hiding Zone',
-                                subtitle:
-                                    'Center stop for your ${viewerRound.formattedZoneRadius} Hiding Zone. Hidden from Seekers.',
-                                currentStationId: hiderPrivate?.chosenStationId,
-                                confirmVerb: 'Lock Hiding Zone',
-                              );
-                              if (picked == null) return;
-                              await _runRoundAction(() async {
-                                await repo.lockHidingZone(
-                                  gameId: session.gameId,
-                                  station: picked,
-                                );
-                                ref.invalidate(
-                                  hiderPrivateStateProvider((
-                                    gameId: session.gameId,
-                                    roundId: roundId,
-                                    isHider: true,
-                                  )),
-                                );
-                                _panMapTo(
-                                  picked.latLng,
-                                  zoom: viewerRound.zoneRadiusMeters >= 900
-                                      ? 13.4
-                                      : 14.4,
-                                );
-                              });
-                            },
+                            onPickHidingZone: pickAndLockHidingZone,
                             onZoomToHidingZone:
                                 (isHider && (hiderPrivate?.hasZone ?? false))
                                 ? () => _panMapTo(
@@ -1618,8 +1723,12 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                                         kMetroVancouverCenter,
                                     thermStart: _whatIfThermStart,
                                     thermEnd: _whatIfThermEnd,
-                                    onModeChanged: (m) =>
-                                        setState(() => _whatIfMode = m),
+                                    onModeChanged: (m) => setState(() {
+                                      _whatIfMode = m;
+                                      if (m == WhatIfMode.thermometer) {
+                                        _dockExpanded = false;
+                                      }
+                                    }),
                                     onRadarRadiusChanged: (r) =>
                                         setState(() => _whatIfRadarMeters = r),
                                     onSetThermStart: () => setState(() {
@@ -1632,6 +1741,13 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                                       _whatIfThermEnd =
                                           liveSeekerLatLng ??
                                           kMetroVancouverCenter;
+                                    }),
+                                    onClearThermPins: () => setState(() {
+                                      _whatIfThermStart = null;
+                                      _whatIfThermEnd = null;
+                                    }),
+                                    onPickThermOnMap: () => setState(() {
+                                      _dockExpanded = false;
                                     }),
                                     onClose: () => setState(() {
                                       _showWhatIfPreview = false;
@@ -2897,6 +3013,96 @@ class _LiveGpsStatusStrip extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _WhatIfThermMapBanner extends StatelessWidget {
+  const _WhatIfThermMapBanner({
+    required this.unitSystem,
+    required this.remainingStations,
+    required this.thermStart,
+    required this.thermEnd,
+    required this.onReset,
+    required this.onClose,
+  });
+
+  final String unitSystem;
+  final List<TransitHub> remainingStations;
+  final LatLng? thermStart;
+  final LatLng? thermEnd;
+  final VoidCallback onReset;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final split = (thermStart != null && thermEnd != null)
+        ? computeThermometerWhatIfSplit(
+            remainingStations: remainingStations,
+            start: thermStart!,
+            end: thermEnd!,
+          )
+        : null;
+    final distText = (thermStart != null && thermEnd != null)
+        ? formatWhatIfThermDistance(thermStart!, thermEnd!, unitSystem)
+        : null;
+
+    final String promptText;
+    if (thermStart == null) {
+      promptText = 'THERMOMETER WHAT-IF: Tap map to drop Start (A)';
+    } else if (thermEnd == null) {
+      promptText = 'Start (A) set • Tap map to drop End (B)';
+    } else {
+      promptText = '$distText • ${split!.summaryText}';
+    }
+
+    return Material(
+      color: JetLagColors.midnightNavy.withValues(alpha: 0.94),
+      borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+      elevation: 4,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.thermostat,
+              size: 16,
+              color: JetLagColors.thermometerYellow,
+            ),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(
+                promptText,
+                style: GoogleFonts.inter(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: JetLagColors.cardPureWhite,
+                ),
+              ),
+            ),
+            if (thermStart != null)
+              TextButton(
+                onPressed: onReset,
+                style: TextButton.styleFrom(
+                  foregroundColor: JetLagColors.thermometerYellow,
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
+                child: const Text('Reset'),
+              ),
+            IconButton(
+              tooltip: 'Close Thermometer Preview',
+              visualDensity: VisualDensity.compact,
+              onPressed: onClose,
+              icon: const Icon(
+                Icons.close,
+                size: 16,
+                color: JetLagColors.cardPureWhite,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -250,17 +250,20 @@ class PushNotificationController extends StateNotifier<PushNotificationState> {
   PushNotificationController({
     required PushMessagingGateway gateway,
     bool isWebOverride = kIsWeb,
+    this.infoAutoDismissDuration = const Duration(seconds: 4),
   }) : _gateway = gateway,
        _isWeb = isWebOverride,
        super(const PushNotificationState());
 
   final PushMessagingGateway _gateway;
   final bool _isWeb;
+  final Duration infoAutoDismissDuration;
 
   String? _initializedUid;
   StreamSubscription<String>? _tokenSub;
   StreamSubscription<IncomingPushAlert>? _fgSub;
   StreamSubscription<IncomingPushAlert>? _openSub;
+  Timer? _autoDismissTimer;
 
   bool _isGrantedStatus(AuthorizationStatus status) =>
       status == AuthorizationStatus.authorized ||
@@ -311,7 +314,18 @@ class PushNotificationController extends StateNotifier<PushNotificationState> {
           unawaited(HapticFeedback.mediumImpact());
         }
         unawaited(_gateway.displayForegroundHeadsUp(alert));
+        _autoDismissTimer?.cancel();
         state = state.copyWith(activeAlert: alert);
+        if (alert.type == 'phase' ||
+            alert.type == 'test' ||
+            alert.type == 'question_answered') {
+          _autoDismissTimer = Timer(infoAutoDismissDuration, () {
+            if (!mounted) return;
+            if (state.activeAlert?.id == alert.id) {
+              state = state.copyWith(clearActiveAlert: true);
+            }
+          });
+        }
       }, onError: (_) {});
 
       await _openSub?.cancel();
@@ -361,11 +375,13 @@ class PushNotificationController extends StateNotifier<PushNotificationState> {
   }
 
   void dismissActiveAlert() {
+    _autoDismissTimer?.cancel();
     state = state.copyWith(clearActiveAlert: true);
   }
 
   /// Dismisses any lingering in-app banner & OS notifications for an ended game.
   Future<void> clearAlertsForGame(String gameId) async {
+    _autoDismissTimer?.cancel();
     final activeGameId = state.activeAlert?.gameId;
     if (state.activeAlert != null &&
         (activeGameId == null || activeGameId == gameId)) {
@@ -384,6 +400,7 @@ class PushNotificationController extends StateNotifier<PushNotificationState> {
 
   @override
   void dispose() {
+    _autoDismissTimer?.cancel();
     _tokenSub?.cancel();
     _fgSub?.cancel();
     _openSub?.cancel();
