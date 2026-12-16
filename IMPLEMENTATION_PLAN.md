@@ -59,7 +59,7 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 ### Milestone C — Real-Time Multiplayer, Round Lifecycle & Background GPS
 - [x] **Step 10:** Game Lobby, Room Codes, Pack Snapshotting & Role Assignment (1 Hider vs. 1–3 Seekers)
 - [x] **Step 11:** Round State Machine, Server-Anchored Timers, Pause/Rest & Hiding Zone Lock-In
-- [ ] **Step 12:** Background Live GPS Tracking (RTDB), Role-Based Visibility & Offline Breadcrumb Buffering
+- [x] **Step 12:** Background Live GPS Tracking (RTDB), Role-Based Visibility & Offline Breadcrumb Buffering
 - [ ] **Step 13:** Private Hider-Only Endgame Detection & Push Notifications (FCM)
 
 ### Milestone D — Question Workflow, Auto-Answering & Interactive Map Cutdown
@@ -88,8 +88,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | User-scoped via `areaPacks/{packId}` (`North Shore Only`, `Vancouver Only`, `Metro Vancouver` templates live) | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 11 (v0.11.2+21)` — Home Archive/Delete/Clean-Up, 24h Lobby Expiry & Host-Only Developer Test Mode (`Dev Tools`) | Step 11 |
-| **Known Device / Env Notes** | `v0.11.2+21` built & pushed; Cloud Functions `deleteGame`, `roundTransition`, `createGame`, `joinGame`, `updateLobbyAndStart`, `getStopDepartures` & `getTransitEta` live in `us-central1`; `48/48` Flutter tests + `19/19` Vitest + `9/9` pytest clean | Step 11 |
+| **Last Completed Step & Commit** | `Step 12 (v0.12.0+22)` — Background Live GPS Tracking (RTDB), Teardrop Avatar Pins, Anti-Spoiler RTDB Rules & Offline Breadcrumb Buffer | Step 12 |
+| **Known Device / Env Notes** | `v0.12.0+22` built & pushed; RTDB `database.rules.json` + 7 Cloud Functions (`deleteGame`, `roundTransition`, `createGame`, `joinGame`, `updateLobbyAndStart`, `getStopDepartures`, `getTransitEta`) live; `51/51` Flutter tests + `21/21` Vitest + `9/9` pytest clean | Step 12 |
 
 ---
 

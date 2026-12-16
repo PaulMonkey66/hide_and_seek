@@ -2,6 +2,10 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import {
+  deleteLiveMetaFromRtdb,
+  syncLiveMetaToRtdb,
+} from './liveMetaSync';
+import {
   createInitialRoundDocs,
   stripUndefined,
 } from './roundLogic';
@@ -204,6 +208,12 @@ export const createGame = onCall(
     );
 
     await gameRef.set(docData);
+    await syncLiveMetaToRtdb(gameId, {
+      hostUid: uid,
+      hiderUid: uid,
+      playerUids: [uid],
+      trackerReversed: false,
+    });
 
     return {
       gameId,
@@ -272,12 +282,17 @@ export const joinGame = onCall(
         : request.auth.token.picture;
 
     let alreadyJoined = false;
+    let latestHostUid = '';
+    let latestHiderUid = '';
+    let latestPlayerUids: string[] = [];
     await db.runTransaction(async (tx) => {
       const doc = await tx.get(gameRef);
       if (!doc.exists) {
         throw new HttpsError('not-found', 'Game no longer exists.');
       }
       const data = doc.data() as Record<string, unknown>;
+      latestHostUid = String(data.hostUid ?? '');
+      latestHiderUid = String(data.currentHiderUid ?? '');
       const players = (
         Array.isArray(data.players) ? data.players : []
       ) as GamePlayerWire[];
@@ -290,6 +305,7 @@ export const joinGame = onCall(
 
       if (playerUids.includes(uid)) {
         alreadyJoined = true;
+        latestPlayerUids = playerUids;
         return;
       }
 
@@ -315,18 +331,28 @@ export const joinGame = onCall(
         joinedAtEpochMs: Date.now(),
       };
 
+      latestPlayerUids = [...playerUids, uid];
       tx.update(
         gameRef,
         JSON.parse(
           JSON.stringify({
             players: [...players, newPlayer],
-            playerUids: [...playerUids, uid],
+            playerUids: latestPlayerUids,
             rotationOrder: [...rotationOrder, uid],
             updatedAtEpochMs: Date.now(),
           }),
         ),
       );
     });
+
+    if (latestPlayerUids.length > 0) {
+      await syncLiveMetaToRtdb(gameRef.id, {
+        hostUid: latestHostUid,
+        hiderUid: latestHiderUid,
+        playerUids: latestPlayerUids,
+        trackerReversed: false,
+      });
+    }
 
     return { gameId: gameRef.id, roomCode, alreadyJoined };
   },
@@ -362,6 +388,12 @@ export const updateLobbyAndStart = onCall(
 
     const db = getFirestore();
     const gameRef = db.collection('games').doc(gameId);
+
+    let liveMetaToSync: {
+      hostUid: string;
+      hiderUid: string;
+      playerUids: string[];
+    } | null = null;
 
     await db.runTransaction(async (tx) => {
       const doc = await tx.get(gameRef);
@@ -415,6 +447,7 @@ export const updateLobbyAndStart = onCall(
             currentHiderUid: targetUid,
             updatedAtEpochMs: nowMs,
           });
+          liveMetaToSync = { hostUid, hiderUid: targetUid, playerUids };
           break;
         }
 
@@ -427,6 +460,11 @@ export const updateLobbyAndStart = onCall(
             currentHiderUid: randomized.currentHiderUid,
             updatedAtEpochMs: nowMs,
           });
+          liveMetaToSync = {
+            hostUid,
+            hiderUid: randomized.currentHiderUid,
+            playerUids,
+          };
           break;
         }
 
@@ -505,6 +543,7 @@ export const updateLobbyAndStart = onCall(
             roundStartedAtEpochMs: nowMs,
             updatedAtEpochMs: nowMs,
           });
+          liveMetaToSync = { hostUid, hiderUid, playerUids };
           break;
         }
 
@@ -533,6 +572,11 @@ export const updateLobbyAndStart = onCall(
             currentHiderUid: nextHiderUid,
             updatedAtEpochMs: nowMs,
           });
+          liveMetaToSync = {
+            hostUid,
+            hiderUid: nextHiderUid,
+            playerUids: remainingUids,
+          };
           break;
         }
 
@@ -553,6 +597,10 @@ export const updateLobbyAndStart = onCall(
           );
       }
     });
+
+    if (liveMetaToSync) {
+      await syncLiveMetaToRtdb(gameId, liveMetaToSync);
+    }
 
     return { ok: true, gameId, action };
   },
@@ -616,6 +664,7 @@ export const deleteGame = onCall(
       await bucket
         .deleteFiles({ prefix: `games/${gameId}/` })
         .catch(() => undefined);
+      await deleteLiveMetaFromRtdb(gameId);
       deletedIds.push(gameId);
     }
 

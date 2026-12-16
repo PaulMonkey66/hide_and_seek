@@ -19,6 +19,8 @@ import 'package:hide_and_seek/features/area_packs/region_repository.dart';
 import 'package:hide_and_seek/features/auth/auth_provider.dart';
 import 'package:hide_and_seek/features/card_packs/card_pack_repository.dart';
 import 'package:hide_and_seek/features/game_lobby/game_repository.dart';
+import 'package:hide_and_seek/features/gameplay/location/location_service.dart';
+import 'package:hide_and_seek/features/gameplay/location/offline_breadcrumb_queue.dart';
 import 'package:hide_and_seek/features/gameplay/map/game_map_widget.dart';
 import 'package:hide_and_seek/features/gameplay/map/gtfs_repository.dart';
 import 'package:hide_and_seek/features/gameplay/state/round_state_provider.dart';
@@ -446,6 +448,48 @@ class _FakeLobbyRoundRepo implements RoundRepository {
   Future<void> devResetRound({required String gameId}) async {}
 }
 
+class _NullLobbyLiveLocationRepo implements LiveLocationRepository {
+  @override
+  Stream<Map<String, LivePlayerLocation>> watchSeekerLocations(String gameId) =>
+      Stream.value(const <String, LivePlayerLocation>{});
+
+  @override
+  Stream<LivePlayerLocation?> watchHiderPrivateLocation(
+    String gameId,
+    String hiderUid,
+  ) => Stream.value(null);
+
+  @override
+  Stream<bool> watchConnected() => Stream.value(true);
+
+  @override
+  Future<void> ensureLiveMetaSynced(String gameId) async {}
+
+  @override
+  Future<void> setPresenceOnline({
+    required String gameId,
+    required String uid,
+  }) async {}
+
+  @override
+  Future<void> publishLiveLocation({
+    required String gameId,
+    required String roundId,
+    required String uid,
+    required bool isHider,
+    required LocationBreadcrumb breadcrumb,
+  }) async {}
+
+  @override
+  Future<void> flushBreadcrumbs({
+    required String gameId,
+    required String roundId,
+    required String uid,
+    required bool isHider,
+    required List<LocationBreadcrumb> batch,
+  }) async {}
+}
+
 void main() {
   late GameCatalog preloadedCatalog;
 
@@ -481,6 +525,9 @@ void main() {
             areaPackRepositoryProvider.overrideWithValue(_FakeAreaRepo()),
             cardPackRepositoryProvider.overrideWithValue(_FakeCardRepo()),
             roundRepositoryProvider.overrideWithValue(_FakeLobbyRoundRepo()),
+            liveLocationRepositoryProvider.overrideWithValue(
+              _NullLobbyLiveLocationRepo(),
+            ),
             serverClockOffsetProvider.overrideWith((ref) => Stream.value(0)),
             clockTickEpochMsProvider.overrideWith(
               (ref) => Stream.value(1000000),

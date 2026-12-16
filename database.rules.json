@@ -1,6 +1,60 @@
 {
   "rules": {
-    ".read": "auth != null",
-    ".write": "auth != null"
+    "liveMeta": {
+      "$gameId": {
+        ".read": "auth != null && data.child('players').child(auth.uid).val() === true",
+        ".write": false
+      }
+    },
+    "liveLocations": {
+      "$gameId": {
+        "seekers": {
+          "$uid": {
+            ".read": "auth != null && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true",
+            ".write": "auth != null && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true && (auth.uid === $uid || root.child('liveMeta').child($gameId).child('hostUid').val() === auth.uid)"
+          }
+        },
+        "hiderPrivate": {
+          "$uid": {
+            ".read": "auth != null && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true && (auth.uid === $uid || root.child('liveMeta').child($gameId).child('trackerReversed').val() === true)",
+            ".write": "auth != null && auth.uid === $uid && root.child('liveMeta').child($gameId).child('hiderUid').val() === auth.uid"
+          }
+        }
+      }
+    },
+    "liveBreadcrumbs": {
+      "$gameId": {
+        "$roundId": {
+          "seekers": {
+            "$uid": {
+              ".read": "auth != null && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true",
+              ".write": "auth != null && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true && (auth.uid === $uid || root.child('liveMeta').child($gameId).child('hostUid').val() === auth.uid)"
+            }
+          },
+          "hiderPrivate": {
+            "$uid": {
+              ".read": "auth != null && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true && (auth.uid === $uid || root.child('liveMeta').child($gameId).child('trackerReversed').val() === true)",
+              ".write": "auth != null && auth.uid === $uid && root.child('liveMeta').child($gameId).child('hiderUid').val() === auth.uid"
+            }
+          }
+        }
+      }
+    },
+    "presence": {
+      "$gameId": {
+        "$uid": {
+          ".read": "auth != null && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true",
+          ".write": "auth != null && auth.uid === $uid && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true"
+        }
+      }
+    },
+    "transitCache": {
+      ".read": "auth != null",
+      ".write": false
+    },
+    "$other": {
+      ".read": false,
+      ".write": false
+    }
   }
 }

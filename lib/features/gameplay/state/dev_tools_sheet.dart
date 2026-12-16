@@ -20,6 +20,7 @@ Future<void> showDevToolsSheet(
   required VoidCallback onExpireTimer,
   required VoidCallback onClearZone,
   required VoidCallback onResetRound,
+  VoidCallback? onSimulateGpsPing,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -58,6 +59,12 @@ Future<void> showDevToolsSheet(
         Navigator.of(sheetCtx).pop();
         onResetRound();
       },
+      onSimulateGpsPing: onSimulateGpsPing == null
+          ? null
+          : () {
+              Navigator.of(sheetCtx).pop();
+              onSimulateGpsPing();
+            },
     ),
   );
 }
@@ -74,6 +81,7 @@ class _DevToolsSheetBody extends StatelessWidget {
     required this.onExpireTimer,
     required this.onClearZone,
     required this.onResetRound,
+    this.onSimulateGpsPing,
   });
 
   final GameSession session;
@@ -87,6 +95,7 @@ class _DevToolsSheetBody extends StatelessWidget {
   final VoidCallback onExpireTimer;
   final VoidCallback onClearZone;
   final VoidCallback onResetRound;
+  final VoidCallback? onSimulateGpsPing;
 
   static const _orderedPhases = RoundPhase.values;
 
@@ -270,6 +279,12 @@ class _DevToolsSheetBody extends StatelessWidget {
                 label: const Text('Reset Round to Prep'),
                 onPressed: onResetRound,
               ),
+              if (onSimulateGpsPing != null)
+                ActionChip(
+                  avatar: const Icon(Icons.pin_drop_outlined, size: 15),
+                  label: const Text('Simulate GPS Ping (Step 12)'),
+                  onPressed: onSimulateGpsPing,
+                ),
             ],
           ),
         ],

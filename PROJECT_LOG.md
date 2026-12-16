@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.11.2+21` |
-| **Last Completed Step** | **Step 11 (`v0.11.2+21`):** Home Game Archive/Delete/Clean-Up + Host-Only Developer Test Mode (`Dev Tools`) |
-| **Next Step to Build** | **Step 12:** Background Live GPS Tracking (RTDB), Role-Based Visibility & Offline Breadcrumb Buffering |
-| **Last Installed on Pixel 9 Pro XL** | `v0.11.2+21` (`com.paulmonkey.hideandseek`) installed & launched via USB |
-| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 11.2 @ `0.11.2+21`) |
-| **Open Blockers / Pending User Inputs** | Step 12: Confirm background location ("Allow all the time") when testing live GPS on Pixel 9 Pro XL + Android Tablet (`SM_X820`). |
+| **Current App Version** | `0.12.0+22` |
+| **Last Completed Step** | **Step 12:** Background Live GPS Tracking (RTDB), Role-Based Teardrop Avatar Pins & Offline Breadcrumb Buffering |
+| **Next Step to Build** | **Step 13:** Private Hider-Only Endgame Detection & Push Notifications (FCM) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.12.0+22` (`com.paulmonkey.hideandseek`) installed & launched via USB |
+| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS `NSLocationAlwaysAndWhenInUseUsageDescription` & `UIBackgroundModes: location` wired) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 12 @ `0.12.0+22`) |
+| **Open Blockers / Pending User Inputs** | Step 12 Android prompt: Tap **"Allow all the time"** on background location & allow foreground GPS notification during field walk test; Step 13 FCM push notifications ready next. |
 
 ---
 
@@ -68,6 +68,25 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.12.0+22 — 2026-12-15 — Step 12: Background Live GPS Tracking (RTDB), Role-Based Visibility & Offline Breadcrumb Buffering
+* **Summary of Changes:**
+  * Hardened RTDB rules in [database.rules.json](file:///c:/Project%20Files/hide_and_seek/database.rules.json) with participant-scoped `liveLocations/$gameId/seekers/$uid` and `liveBreadcrumbs/$gameId/$roundId/seekers/$uid`, strict Hider-only `hiderPrivate/$uid` isolation (`trackerReversed == true` override reserved for *Untethered Spirit*), admin-only `liveMeta/$gameId` & `transitCache`, and `presence/$gameId/$uid`; synced `liveMeta` across [liveMetaSync.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/liveMetaSync.ts), [createGame.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/createGame.ts), and [roundTransitions.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/roundTransitions.ts).
+  * Configured Android Foreground Service + background location & notification permissions ([AndroidManifest.xml](file:///c:/Project%20Files/hide_and_seek/android/app/src/main/AndroidManifest.xml)), iOS `UIBackgroundModes: location` + usage strings ([Info.plist](file:///c:/Project%20Files/hide_and_seek/ios/Runner/Info.plist)), and added `shared_preferences` in [pubspec.yaml](file:///c:/Project%20Files/hide_and_seek/pubspec.yaml).
+  * Implemented persistent tunnel ring-buffer queue ([offline_breadcrumb_queue.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/location/offline_breadcrumb_queue.dart)) and throttled RTDB GPS streaming controller ([location_service.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/location/location_service.dart): `12s/25m` normal vs. `5s/10m` Endgame, `.info/connected` auto-flush, `onDisconnect()` presence, and `Allow all the time` upgrade prompt).
+  * Built Jet Lag teardrop player avatar map pins modeled on `Seeker Map.png` ([avatar_teardrop_pin.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/widgets/jetlag_hud/avatar_teardrop_pin.dart)) and wired live role-based GPS markers, `_LiveGpsStatusStrip`, and Host Dev Tools `Simulate GPS Ping` into [active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart) & [dev_tools_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/state/dev_tools_sheet.dart).
+  * Added RTDB rules & `liveMeta` tests ([liveMetaSync.test.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/liveMetaSync.test.ts)), Flutter Step 12 throttle/offline-queue/role-isolation tests ([location_tracking_test.dart](file:///c:/Project%20Files/hide_and_seek/test/location_tracking_test.dart)), updated [game_lobby_test.dart](file:///c:/Project%20Files/hide_and_seek/test/game_lobby_test.dart), [round_state_test.dart](file:///c:/Project%20Files/hide_and_seek/test/round_state_test.dart), [app_shell_test.dart](file:///c:/Project%20Files/hide_and_seek/test/app_shell_test.dart), and bumped version to `0.12.0+22`.
+* **Files Added / Modified:**
+  * Added: `functions/src/game/liveMetaSync.ts`, `functions/src/game/liveMetaSync.test.ts`, `lib/features/gameplay/location/offline_breadcrumb_queue.dart`, `lib/features/gameplay/location/location_service.dart`, `lib/core/widgets/jetlag_hud/avatar_teardrop_pin.dart`, `test/location_tracking_test.dart`.
+  * Modified: `database.rules.json`, `functions/src/game/createGame.ts`, `functions/src/game/roundTransitions.ts`, `android/app/src/main/AndroidManifest.xml`, `ios/Runner/Info.plist`, `pubspec.yaml`, `pubspec.lock`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `lib/features/gameplay/state/dev_tools_sheet.dart`, `lib/features/game_lobby/active_game_shell_screen.dart`, `test/app_shell_test.dart`, `test/game_lobby_test.dart`, `test/round_state_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Verification / Tests Run:**
+  * `npm --prefix functions test`: **21/21 Vitest passed**; `npm --prefix functions run build`: **`tsc` clean**.
+  * `flutter analyze`: **0 issues** (`No issues found!`).
+  * `flutter test`: **51/51 passed**.
+  * `firebase deploy --only "database,functions" --force`: **RTDB rules + 7 Cloud Functions live**.
+  * `flutter build apk --debug` + USB install/launch on attached Android device(s).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`.
+* **Next Up / Notes for Next Session:** Test live background GPS + simulated tunnel reconnect on Pixel (`v0.12.0+22`) + Tablet, then proceed to **Step 13** (Private Hider-Only Endgame Detection & Push Notifications / FCM).
 
 ### v0.11.2+21 — 2026-12-15 — Option 1B Game Clean-Up + Option 2A Host-Only Developer Test Mode
 * **Summary of Changes:**

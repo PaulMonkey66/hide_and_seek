@@ -12,10 +12,12 @@ import '../../app/design_tokens.dart';
 import '../../core/models/game_session.dart';
 import '../../core/models/round_state.dart';
 import '../../core/models/transit_data.dart';
+import '../../core/widgets/jetlag_hud/avatar_teardrop_pin.dart';
 import '../../core/widgets/jetlag_hud/broadcast_timer_card.dart';
 import '../../core/widgets/jetlag_hud/placeholder_card.dart';
 import '../area_packs/region_repository.dart';
 import '../auth/auth_provider.dart';
+import '../gameplay/location/location_service.dart';
 import '../gameplay/map/game_map_widget.dart';
 import '../gameplay/map/gtfs_repository.dart';
 import '../gameplay/map/hiding_zone_picker_sheet.dart';
@@ -52,6 +54,18 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
   int _focusNonce = 0;
   RoundPhase? _lastObservedPhase;
   String? _lastFocusedZoneKey;
+  final AvatarTeardropPinCache _teardropPins = AvatarTeardropPinCache();
+  int _simPingCounter = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (mounted) {
+        ref.read(locationTrackingControllerProvider.notifier).refreshPermissionStatus();
+      }
+    });
+  }
 
   String _readableError(Object e) {
     if (e is FirebaseFunctionsException) {
@@ -375,6 +389,100 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
           liveHidingSec: clockSnapshot.liveHidingSec,
         );
 
+        // Step 12: Role-based live GPS pins (Seekers visible to all; Hider private).
+        final seekerLocs =
+            ref.watch(seekerLocationsProvider(session.gameId)).valueOrNull ??
+            const <String, LivePlayerLocation>{};
+        final hiderLoc = isHider
+            ? ref
+                  .watch(
+                    hiderPrivateLocationProvider((
+                      gameId: session.gameId,
+                      hiderUid: session.currentHiderUid,
+                      canSeeHider: true,
+                    )),
+                  )
+                  .valueOrNull
+            : null;
+        final trackingState = ref.watch(locationTrackingControllerProvider);
+        final playersByUid = {for (final p in session.players) p.uid: p};
+
+        for (final entry in seekerLocs.entries) {
+          final loc = entry.value;
+          final player = playersByUid[entry.key];
+          final firstName =
+              (player?.displayName ?? 'Seeker').trim().split(' ').first;
+          final ageSec = loc.ageSeconds(localNowMs);
+          final pin = _teardropPins.resolvePin(
+            cacheKey: 'seeker_${entry.key}_${player?.photoUrl ?? ""}',
+            initials: player?.initials ?? 'SK',
+            ribbonLabel: 'SEEKER',
+            isHider: false,
+            photoUrl: player?.photoUrl,
+            onReady: () {
+              if (mounted) setState(() {});
+            },
+          );
+          extraMarkers.add(
+            Marker(
+              markerId: MarkerId('live_seeker_${entry.key}'),
+              position: loc.latLng,
+              anchor: const Offset(0.5, 1.0),
+              zIndexInt: 10,
+              icon: pin,
+              infoWindow: InfoWindow(
+                title: '$firstName (SEEKER)',
+                snippet:
+                    '${loc.speedKmh.toStringAsFixed(1)} km/h • Updated ${ageSec}s ago',
+              ),
+            ),
+          );
+        }
+
+        if (isHider && hiderLoc != null) {
+          final player = playersByUid[session.currentHiderUid];
+          final ageSec = hiderLoc.ageSeconds(localNowMs);
+          final pin = _teardropPins.resolvePin(
+            cacheKey:
+                'hider_${session.currentHiderUid}_${player?.photoUrl ?? ""}',
+            initials: player?.initials ?? 'HD',
+            ribbonLabel: 'HIDER',
+            isHider: true,
+            photoUrl: player?.photoUrl,
+            onReady: () {
+              if (mounted) setState(() {});
+            },
+          );
+          extraMarkers.add(
+            Marker(
+              markerId: MarkerId('live_hider_${session.currentHiderUid}'),
+              position: hiderLoc.latLng,
+              anchor: const Offset(0.5, 1.0),
+              zIndexInt: 11,
+              icon: pin,
+              infoWindow: InfoWindow(
+                title: '${player?.displayName ?? "Hider"} (HIDER PRIVATE)',
+                snippet:
+                    '${hiderLoc.speedKmh.toStringAsFixed(1)} km/h • Updated ${ageSec}s ago',
+              ),
+            ),
+          );
+        }
+
+        final locationCtrl = ref.read(
+          locationTrackingControllerProvider.notifier,
+        );
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          locationCtrl.updateSessionContext(
+            gameId: session.gameId,
+            roundId: roundId,
+            uid: currentUid,
+            isHider: isActuallyHider,
+            isEndgame: effectiveRound.phase == RoundPhase.endgame,
+          );
+        });
+
         if (round != null) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
@@ -457,6 +565,38 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
                             onResetRound: () => _runRoundAction(() async {
                               await repo.devResetRound(gameId: session.gameId);
                               _lastFocusedZoneKey = null;
+                            }),
+                            onSimulateGpsPing: () => _runRoundAction(() async {
+                              _simPingCounter++;
+                              final anchor =
+                                  hiderPrivate?.zoneCenter ??
+                                  (initialBounds != null
+                                      ? LatLng(
+                                          (initialBounds.southwest.latitude +
+                                                  initialBounds
+                                                      .northeast
+                                                      .latitude) /
+                                              2.0,
+                                          (initialBounds.southwest.longitude +
+                                                  initialBounds
+                                                      .northeast
+                                                      .longitude) /
+                                              2.0,
+                                        )
+                                      : kMetroVancouverCenter);
+                              final lat =
+                                  anchor.latitude + (_simPingCounter * 0.0012);
+                              final lng =
+                                  anchor.longitude + (_simPingCounter * 0.0015);
+                              await locationCtrl.pushSimulatedFix(
+                                gameId: session.gameId,
+                                roundId: roundId,
+                                uid: currentUid,
+                                isHider: isHider,
+                                lat: lat,
+                                lng: lng,
+                              );
+                              _panMapTo(LatLng(lat, lng), zoom: 14.0);
                             }),
                           ),
                   icon: const Icon(Icons.build_circle_outlined),
@@ -568,6 +708,22 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(12),
                   children: [
+                    _LiveGpsStatusStrip(
+                      trackingState: trackingState,
+                      nowEpochMs: localNowMs,
+                      onStart: () => locationCtrl.startTracking(
+                        gameId: session.gameId,
+                        roundId: roundId,
+                        uid: currentUid,
+                        isHider: isActuallyHider,
+                        isEndgame: effectiveRound.phase == RoundPhase.endgame,
+                      ),
+                      onStop: () => locationCtrl.stopTracking(),
+                      onUpgradeBackground: () =>
+                          locationCtrl.requestBackgroundUpgrade(),
+                      onFlushOffline: () => locationCtrl.flushPending(),
+                    ),
+                    const SizedBox(height: 8),
                     if (previewAsSeeker)
                       Container(
                         margin: const EdgeInsets.only(bottom: 8),
@@ -772,12 +928,12 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
                     ),
                     const SizedBox(height: 8),
                     const StepPlaceholderCard(
-                      title: 'Live GPS, Q&A & Hider Deck',
+                      title: 'Auto Endgame, Q&A & Hider Deck',
                       description:
-                          'Live GPS Breadcrumbs arrive in Step 12, Question Workflow in Step 14, and Digital Deck in Step 17.',
-                      stepBadge: 'Next: Step 12',
+                          'Automatic Hider-only Endgame & FCM Push arrive in Step 13, Question Workflow in Step 14, and Digital Deck in Step 17.',
+                      stepBadge: 'Next: Step 13',
                       accentColor: JetLagColors.midnightNavy,
-                      icon: Icons.gps_fixed_outlined,
+                      icon: Icons.notifications_active_outlined,
                     ),
                   ],
                 ),
@@ -786,6 +942,160 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _LiveGpsStatusStrip extends StatelessWidget {
+  const _LiveGpsStatusStrip({
+    required this.trackingState,
+    required this.nowEpochMs,
+    required this.onStart,
+    required this.onStop,
+    required this.onUpgradeBackground,
+    required this.onFlushOffline,
+  });
+
+  final LocationTrackingState trackingState;
+  final int nowEpochMs;
+  final VoidCallback onStart;
+  final VoidCallback onStop;
+  final VoidCallback onUpgradeBackground;
+  final VoidCallback onFlushOffline;
+
+  @override
+  Widget build(BuildContext context) {
+    final last = trackingState.lastPublished;
+    final ageSec = last?.ageSeconds(nowEpochMs);
+    final isOffline = !trackingState.isOnline;
+
+    final Color bgColor;
+    final Color borderColor;
+    final String statusTitle;
+    if (!trackingState.isTracking) {
+      bgColor = JetLagColors.cardPureWhite;
+      borderColor = JetLagColors.midnightNavy.withValues(alpha: 0.16);
+      statusTitle = 'LIVE GPS PAUSED (Tap to stream position)';
+    } else if (isOffline || trackingState.pendingBufferedCount > 0) {
+      bgColor = JetLagColors.warmMarigold.withValues(alpha: 0.22);
+      borderColor = JetLagColors.warmMarigold;
+      statusTitle = isOffline
+          ? 'TUNNEL / OFFLINE • ${trackingState.pendingBufferedCount} buffered'
+          : 'BACKFILLING ${trackingState.pendingBufferedCount} BUFFERED PINGS';
+    } else {
+      bgColor = JetLagColors.measuringGreen.withValues(alpha: 0.12);
+      borderColor = JetLagColors.measuringGreen;
+      statusTitle = ageSec != null
+          ? 'LIVE GPS ON • Updated ${ageSec}s ago'
+          : 'LIVE GPS ON • Waiting for fix...';
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+        border: Border.all(color: borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                trackingState.isTracking
+                    ? Icons.gps_fixed
+                    : Icons.gps_not_fixed,
+                size: 16,
+                color: trackingState.isTracking
+                    ? JetLagColors.measuringGreen
+                    : JetLagColors.midnightNavy,
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  statusTitle,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                    color: JetLagColors.midnightNavy,
+                  ),
+                ),
+              ),
+              if (trackingState.isBusy)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else if (!trackingState.isTracking)
+                FilledButton.tonal(
+                  onPressed: onStart,
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  child: const Text('Start GPS'),
+                )
+              else ...[
+                if (trackingState.pendingBufferedCount > 0 && !isOffline)
+                  TextButton(
+                    onPressed: onFlushOffline,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text('Flush'),
+                  ),
+                TextButton(
+                  onPressed: onStop,
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: const Text('Stop'),
+                ),
+              ],
+            ],
+          ),
+          if (trackingState.isTracking && trackingState.needsBackgroundUpgrade)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Set location permission to "Allow all the time" for locked-screen tracking.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: JetLagColors.signalRed,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: onUpgradeBackground,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text('Allow All Time'),
+                  ),
+                ],
+              ),
+            ),
+          if (trackingState.errorMessage != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                trackingState.errorMessage!,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: JetLagColors.signalRed,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

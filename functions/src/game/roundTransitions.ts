@@ -6,6 +6,7 @@ import {
   type GameScaleWire,
   type UnitSystemWire,
 } from './gameLobbyLogic';
+import { syncLiveMetaToRtdb } from './liveMetaSync';
 import {
   applyBeginSeeking,
   applyDevClearHidingZone,
@@ -423,6 +424,10 @@ export const roundTransition = onCall(
             break;
           }
 
+          case 'sync_live_meta': {
+            break;
+          }
+
           default:
             throw new HttpsError(
               'invalid-argument',
@@ -451,9 +456,25 @@ export const roundTransition = onCall(
         roundId,
         phase: gameUpdates.phase ?? roundDoc.phase,
         status: gameUpdates.status ?? status,
+        syncMeta: {
+          hostUid,
+          hiderUid: roundDoc.hiderUid,
+          playerUids,
+        },
       };
     });
 
-    return outcome;
+    await syncLiveMetaToRtdb(gameId, {
+      ...outcome.syncMeta,
+      trackerReversed: false,
+    });
+
+    return {
+      ok: outcome.ok,
+      serverNowEpochMs: outcome.serverNowEpochMs,
+      roundId: outcome.roundId,
+      phase: outcome.phase,
+      status: outcome.status,
+    };
   },
 );
