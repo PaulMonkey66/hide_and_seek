@@ -846,16 +846,23 @@ hide_and_seek/
   * Schedule a **1–2 hour real-world Metro Vancouver field dry-run** with both **Pixel 9 Pro XL** and **iPhone 17 Pro** riding SkyTrain (including underground tunnel segments) + SeaBus or RapidBus.
 * **Active Placeholders:** None.
 * **Files & Components:**
-  * Updates across `location_service.dart`, `offline_breadcrumb_queue.dart`, `round_state_provider.dart`, and Firestore offline persistence settings.
+  * Updates across `location_service.dart`, `offline_breadcrumb_queue.dart`, `round_state_provider.dart`, `push_notification_service.dart`, `MainActivity.kt`, and Firestore offline persistence settings.
+  * `lib/features/settings/app_settings_screen.dart` & `lib/core/services/app_preferences_provider.dart` (persisted via `SharedPreferences`).
   * `docs/FIELD_TEST_CHECKLIST.md` (short checklist for a real SkyTrain + SeaBus + RapidBus test run).
 * **Implementation Details:**
   * Test entering **Canada Line / Dunsmuir / Evergreen tunnels** (airplane mode simulation for 3 minutes): verify timers stay exact, GPS breadcrumbs queue locally and backfill on reconnect, and queued manual actions resolve cleanly.
-  * **Optional GPS Battery Saver Toggle (per-device, live GPS strip / Settings):**
-    * **Real-Time Mode (Default):** Streams live map pins every `2 seconds` or `3 meters` moved (`1s / 2m` in Endgame) while keeping historical replay breadcrumbs at `10s / 25m` (`5s / 10m` in Endgame).
-    * **Battery Saver Mode (Toggle):** Relaxes Prep/Hiding/Seeking cadence to **`12–15 seconds` or `25 meters` moved** with a lower OS polling frequency to stretch long game-day battery life, while automatically stepping back up to high-accuracy real-time tracking (`1s / 2m`) during Endgame so final-search tracking stays crisp.
+  * **General App Settings (Global Device Preferences — outside New Game Setup, accessible anytime via Profile / Settings gear & in-game header):**
+    * **Notification Sound** toggle (mute/unmute push & foreground alert chimes — critical when hiding quietly nearby).
+    * **Vibration & Haptics** toggle (disable push vibration & in-app haptic pulses).
+    * **Foreground Heads-Up Banners** toggle (switch between system heads-up notifications + banner vs. silent in-app pinned banner only, routing muted notifications through a silent `hide_and_seek_alerts_silent` Android channel).
+    * **Hider Stealth Mode (Silent Visual Alerts)** quick preset that suppresses sound & vibration while hiding so an Endgame or question alert never audibly gives away your spot.
+    * **GPS Battery Saver Mode** toggle:
+      * **Real-Time Mode (Default):** Streams live map pins every `2 seconds` or `3 meters` moved (`1s / 2m` in Endgame) while keeping historical replay breadcrumbs at `10s / 25m` (`5s / 10m` in Endgame).
+      * **Battery Saver Mode (Toggle):** Relaxes Prep/Hiding/Seeking cadence to **`12–15 seconds` or `25 meters` moved** with a lower OS polling frequency to stretch long game-day battery life, while automatically stepping back up to high-accuracy real-time tracking (`1s / 2m`) during Endgame so final-search tracking stays crisp.
+    * **Default Unit System** (`Metric` / `Imperial`) global preference.
   * Verify `uncluttered_transit.json` map contrast and font legibility outdoors.
 * **Detailed Testing & Verification Protocol:**
-  * **Automated:** Automated offline-queue stress test (500 queued GPS pings flushed cleanly without duplicates or OOM) and unit tests verifying Real-Time vs. Battery Saver throttle thresholds + automatic Endgame step-up.
+  * **Automated:** Automated offline-queue stress test (500 queued GPS pings flushed cleanly without duplicates or OOM) and unit tests verifying Real-Time vs. Battery Saver throttle thresholds + automatic Endgame step-up + `AppPreferencesController` persistence and silent notification channel routing.
   * **Pixel 9 Pro XL + iPhone 17 Pro (Live Metro Vancouver Field Dry-Run via TestFlight Checkpoint #9):**
     1. Push any tuning fixes to GitHub → Codemagic TestFlight → update **iPhone 17 Pro** & direct-push **Pixel 9 Pro XL**.
     2. Play a mini 1-round live game across SkyTrain (passing through Dunsmuir or Canada Line tunnel) + SeaBus/RapidBus.
