@@ -41,7 +41,8 @@ class ActiveGameShellScreen extends ConsumerStatefulWidget {
       _ActiveGameShellScreenState();
 }
 
-class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
+class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
+    with WidgetsBindingObserver {
   double _cameraZoom = kMetroVancouverDefaultZoom;
   LatLngBounds? _visibleRegion;
   bool _actionBusy = false;
@@ -62,11 +63,35 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     Future.microtask(() {
       if (mounted) {
         ref.read(locationTrackingControllerProvider.notifier).refreshPermissionStatus();
       }
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(
+        ref
+            .read(locationTrackingControllerProvider.notifier)
+            .refreshPermissionStatus(),
+      );
+      if (!_userStoppedGps &&
+          !ref.read(locationTrackingControllerProvider).isTracking) {
+        setState(() {
+          _autoStartedGameId = null;
+        });
+      }
+    }
   }
 
   String _readableError(Object e) {

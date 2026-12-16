@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.12.2+24` |
-| **Last Completed Step** | **Step 12 (`v0.12.2+24`):** Auto-Start Live GPS, Direct RTDB Writes, Optimistic Own-Pin Fallback & Dual Hider/Seeker Dev Simulators |
+| **Current App Version** | `0.12.3+25` |
+| **Last Completed Step** | **Step 12 (`v0.12.3+25`):** Background Permission Resume Refresh, `geolocator_android` Upgrade Fix & Decoupled Real-Time GPS Cadence |
 | **Next Step to Build** | **Step 13:** Private Hider-Only Endgame Detection & Push Notifications (FCM) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.12.2+24` (`com.paulmonkey.hideandseek`) installed & launched via USB |
+| **Last Installed on Pixel 9 Pro XL** | `v0.12.3+25` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched via USB (`ACCESS_BACKGROUND_LOCATION: granted=true` preserved) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS `NSLocationAlwaysAndWhenInUseUsageDescription` & `UIBackgroundModes: location` wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 12 patch @ `0.12.2+24`) |
-| **Open Blockers / Pending User Inputs** | Step 12 Android prompt: Tap **"Allow all the time"** on background location & allow foreground GPS notification during field walk test; Step 13 FCM push notifications ready next. |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 12 patch @ `0.12.3+25`) |
+| **Open Blockers / Pending User Inputs** | Step 12 GPS real-time cadence & background permission refresh verified on Pixel 9 Pro XL; Step 13 FCM push notifications ready next. |
 
 ---
 
@@ -68,6 +68,20 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.12.3+25 — 2026-12-15 — Step 12 Patch v3: Fix Sticky "Allow All The Time" Banner & Decoupled Real-Time GPS Cadence
+* **Summary of Changes:**
+  * Added `WidgetsBindingObserver` + `didChangeAppLifecycleState(AppLifecycleState.resumed)` to [active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart) so returning from Android App Settings immediately calls `refreshPermissionStatus()` (and resets auto-start if GPS wasn't running yet).
+  * Fixed `requestBackgroundUpgrade()` in [location_service.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/location/location_service.dart) to check `Geolocator.checkPermission()` first and open Android App Settings directly when `whileInUse`, avoiding `geolocator_android-4.6.2`'s `requestPermission()` quirk that omitted `ACCESS_BACKGROUND_LOCATION` and falsely overwrote `always` with `whileInUse`.
+  * Decoupled real-time live map pin updates from historical replay breadcrumbs: updated `AndroidSettings` (`intervalDuration: 1s`, `distanceFilter: 2m`) + `shouldPublishLocationPing` (**`2s / 3m`** normal, **`1s / 2m`** Endgame) vs. new `shouldRecordBreadcrumb` (**`10s / 25m`** normal, **`5s / 10m`** Endgame) + optional `writeBreadcrumb` flag on `LiveLocationRepository.publishLiveLocation`.
+  * Updated tests in [location_tracking_test.dart](file:///c:/Project%20Files/hide_and_seek/test/location_tracking_test.dart), [game_lobby_test.dart](file:///c:/Project%20Files/hide_and_seek/test/game_lobby_test.dart), [round_state_test.dart](file:///c:/Project%20Files/hide_and_seek/test/round_state_test.dart), and bumped version to `0.12.3+25` in [pubspec.yaml](file:///c:/Project%20Files/hide_and_seek/pubspec.yaml), [version_badge.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/widgets/jetlag_hud/version_badge.dart), and [app_shell_test.dart](file:///c:/Project%20Files/hide_and_seek/test/app_shell_test.dart).
+* **Files Modified:**
+  * `lib/features/gameplay/location/location_service.dart`, `lib/features/game_lobby/active_game_shell_screen.dart`, `pubspec.yaml`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `test/app_shell_test.dart`, `test/location_tracking_test.dart`, `test/game_lobby_test.dart`, `test/round_state_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Verification / Tests Run:**
+  * `flutter analyze`: **0 issues**; `flutter test`: **52/52 passed**.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`): `adb install -r` preserved `ACCESS_BACKGROUND_LOCATION: granted=true`, launched `v0.12.3+25` cleanly.
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`.
+* **Next Up / Notes for Next Session:** Ready for **Step 13** (Private Hider-Only Endgame Detection & Push Notifications / FCM).
 
 ### v0.12.2+24 — 2026-12-15 — Step 12 Patch v2: Auto-Start Live GPS, Direct Child RTDB Writes & Dual Dev GPS Simulators
 * **Summary of Changes:**

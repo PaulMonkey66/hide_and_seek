@@ -70,9 +70,24 @@ double approxMetersBetween(double lat1, double lng1, double lat2, double lng2) {
   return r * c;
 }
 
-/// Throttles RTDB location writes to preserve battery & Blaze bandwidth:
-/// - Normal phases: `>= 12s` elapsed OR `>= 25 m` moved.
-/// - Endgame phase: `>= 5s` elapsed OR `>= 10 m` moved.
+bool _meetsPingThreshold({
+  required LivePlayerLocation? previous,
+  required double lat,
+  required double lng,
+  required int nowEpochMs,
+  required int minIntervalMs,
+  required double minDistanceM,
+}) {
+  if (previous == null) return true;
+  final elapsedMs = nowEpochMs - previous.updatedAtEpochMs;
+  if (elapsedMs >= minIntervalMs) return true;
+  final movedM = approxMetersBetween(previous.lat, previous.lng, lat, lng);
+  return movedM >= minDistanceM;
+}
+
+/// Throttles real-time RTDB `liveLocations` writes:
+/// - Normal phases: `>= 2s` elapsed OR `>= 3 m` moved.
+/// - Endgame phase: `>= 1s` elapsed OR `>= 2 m` moved.
 bool shouldPublishLocationPing({
   required LivePlayerLocation? lastSent,
   required double lat,
@@ -80,13 +95,34 @@ bool shouldPublishLocationPing({
   required int nowEpochMs,
   required bool isEndgame,
 }) {
-  if (lastSent == null) return true;
-  final elapsedMs = nowEpochMs - lastSent.updatedAtEpochMs;
-  final minIntervalMs = isEndgame ? 5000 : 12000;
-  if (elapsedMs >= minIntervalMs) return true;
-  final minDistanceM = isEndgame ? 10.0 : 25.0;
-  final movedM = approxMetersBetween(lastSent.lat, lastSent.lng, lat, lng);
-  return movedM >= minDistanceM;
+  return _meetsPingThreshold(
+    previous: lastSent,
+    lat: lat,
+    lng: lng,
+    nowEpochMs: nowEpochMs,
+    minIntervalMs: isEndgame ? 1000 : 2000,
+    minDistanceM: isEndgame ? 2.0 : 3.0,
+  );
+}
+
+/// Throttles historical `liveBreadcrumbs` writes to keep replay trails compact:
+/// - Normal phases: `>= 10s` elapsed OR `>= 25 m` moved.
+/// - Endgame phase: `>= 5s` elapsed OR `>= 10 m` moved.
+bool shouldRecordBreadcrumb({
+  required LivePlayerLocation? lastRecorded,
+  required double lat,
+  required double lng,
+  required int nowEpochMs,
+  required bool isEndgame,
+}) {
+  return _meetsPingThreshold(
+    previous: lastRecorded,
+    lat: lat,
+    lng: lng,
+    nowEpochMs: nowEpochMs,
+    minIntervalMs: isEndgame ? 5000 : 10000,
+    minDistanceM: isEndgame ? 10.0 : 25.0,
+  );
 }
 
 /// Abstract repository for RTDB live GPS positions & breadcrumb backfills.
@@ -113,6 +149,7 @@ abstract class LiveLocationRepository {
     required String uid,
     required bool isHider,
     required LocationBreadcrumb breadcrumb,
+    bool writeBreadcrumb = true,
   });
 
   Future<void> flushBreadcrumbs({
@@ -241,6 +278,7 @@ class FirebaseLiveLocationRepository implements LiveLocationRepository {
     required String uid,
     required bool isHider,
     required LocationBreadcrumb breadcrumb,
+    bool writeBreadcrumb = true,
   }) async {
     final bucket = _bucketForRole(isHider);
     final payload = <String, dynamic>{
@@ -252,8 +290,13 @@ class FirebaseLiveLocationRepository implements LiveLocationRepository {
       'updatedAtEpochMs': breadcrumb.timestampEpochMs,
       'role': breadcrumb.role,
     };
+    final liveRef = _rtdb.ref('liveLocations/$gameId/$bucket/$uid');
+    if (!writeBreadcrumb) {
+      await liveRef.set(payload);
+      return;
+    }
     await Future.wait([
-      _rtdb.ref('liveLocations/$gameId/$bucket/$uid').set(payload),
+      liveRef.set(payload),
       _rtdb
           .ref(
             'liveBreadcrumbs/$gameId/$roundId/$bucket/$uid/${breadcrumb.timestampEpochMs}',
@@ -369,13 +412,14 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
   String? _uid;
   bool _isHider = false;
   bool _isEndgame = false;
+  LivePlayerLocation? _lastBreadcrumbSent;
 
   LocationSettings _buildLocationSettings() {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
       return AppleSettings(
         accuracy: LocationAccuracy.bestForNavigation,
         activityType: ActivityType.otherNavigation,
-        distanceFilter: 5,
+        distanceFilter: 2,
         pauseLocationUpdatesAutomatically: false,
         allowBackgroundLocationUpdates: true,
         showBackgroundLocationIndicator: true,
@@ -384,8 +428,8 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return AndroidSettings(
         accuracy: LocationAccuracy.high,
-        distanceFilter: 5,
-        intervalDuration: const Duration(seconds: 5),
+        distanceFilter: 2,
+        intervalDuration: const Duration(seconds: 1),
         foregroundNotificationConfig: const ForegroundNotificationConfig(
           notificationTitle: 'Hide + Seek Live GPS',
           notificationText:
@@ -398,7 +442,7 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
     }
     return const LocationSettings(
       accuracy: LocationAccuracy.high,
-      distanceFilter: 5,
+      distanceFilter: 2,
     );
   }
 
@@ -553,12 +597,40 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
   }
 
   /// Requests background ("Allow all the time") permission upgrade when on
-  /// `whileInUse`, or opens App Settings when Android 11+ requires Settings UI.
+  /// `whileInUse`, avoiding `geolocator_android`'s `requestPermission()` quirk
+  /// that returns `whileInUse` if `ACCESS_BACKGROUND_LOCATION` is already granted.
   Future<void> requestBackgroundUpgrade() async {
     try {
-      final perm = await Geolocator.requestPermission();
-      state = state.copyWith(permission: perm);
-      if (perm == LocationPermission.whileInUse) {
+      final current = await Geolocator.checkPermission();
+      state = state.copyWith(permission: current);
+      if (current == LocationPermission.always) return;
+
+      if (current == LocationPermission.whileInUse) {
+        if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+          await Geolocator.openAppSettings();
+          return;
+        }
+        await Geolocator.requestPermission();
+        final verified = await Geolocator.checkPermission();
+        state = state.copyWith(permission: verified);
+        if (verified == LocationPermission.whileInUse) {
+          await Geolocator.openAppSettings();
+        }
+        return;
+      }
+
+      if (current == LocationPermission.denied) {
+        await Geolocator.requestPermission();
+        final verified = await Geolocator.checkPermission();
+        state = state.copyWith(permission: verified);
+        if (verified == LocationPermission.whileInUse ||
+            verified == LocationPermission.deniedForever) {
+          await Geolocator.openAppSettings();
+        }
+        return;
+      }
+
+      if (current == LocationPermission.deniedForever) {
         await Geolocator.openAppSettings();
       }
     } catch (_) {
@@ -642,6 +714,16 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
       return;
     }
 
+    final recordCrumb =
+        force ||
+        shouldRecordBreadcrumb(
+          lastRecorded: _lastBreadcrumbSent,
+          lat: pos.latitude,
+          lng: pos.longitude,
+          nowEpochMs: nowMs,
+          isEndgame: _isEndgame,
+        );
+
     final crumb = LocationBreadcrumb(
       lat: pos.latitude,
       lng: pos.longitude,
@@ -651,11 +733,12 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
       timestampEpochMs: nowMs,
       role: _isHider ? 'hider' : 'seeker',
     );
-    await _publishOrBuffer(crumb);
+    await _publishOrBuffer(crumb, writeBreadcrumb: recordCrumb);
   }
 
   Future<void> _publishOrBuffer(
     LocationBreadcrumb crumb, {
+    bool writeBreadcrumb = true,
     String? overrideGameId,
     String? overrideRoundId,
     String? overrideUid,
@@ -679,7 +762,9 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
     );
 
     if (!state.isOnline) {
-      final count = await _queue.enqueue(crumb);
+      final count = (writeBreadcrumb || _queue.pendingCount == 0)
+          ? await _queue.enqueue(crumb)
+          : _queue.pendingCount;
       state = state.copyWith(
         lastPublished: overrideUid == null ? liveLoc : state.lastPublished,
         pendingBufferedCount: count,
@@ -694,7 +779,11 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
         uid: uid,
         isHider: isHider,
         breadcrumb: crumb,
+        writeBreadcrumb: writeBreadcrumb,
       );
+      if (writeBreadcrumb && overrideUid == null) {
+        _lastBreadcrumbSent = liveLoc;
+      }
       state = state.copyWith(
         lastPublished: overrideUid == null ? liveLoc : state.lastPublished,
         clearError: true,
@@ -703,7 +792,9 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
         unawaited(flushPending());
       }
     } catch (e) {
-      final count = await _queue.enqueue(crumb);
+      final count = (writeBreadcrumb || _queue.pendingCount == 0)
+          ? await _queue.enqueue(crumb)
+          : _queue.pendingCount;
       final shortErr = e.toString().split('\n').first;
       state = state.copyWith(
         lastPublished: overrideUid == null ? liveLoc : state.lastPublished,
@@ -743,6 +834,7 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
     _posSub = null;
     await _connSub?.cancel();
     _connSub = null;
+    _lastBreadcrumbSent = null;
     state = state.copyWith(isTracking: false, isBusy: false);
   }
 

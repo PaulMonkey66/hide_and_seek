@@ -32,7 +32,9 @@ class _FakeLiveLocationRepo implements LiveLocationRepository {
   final LivePlayerLocation? hiderLoc;
   bool subscribedToHiderPrivate = false;
   final List<List<LocationBreadcrumb>> flushedBatches = [];
-  final List<({String uid, bool isHider, LocationBreadcrumb crumb})>
+  final List<
+      ({String uid, bool isHider, LocationBreadcrumb crumb, bool writeBreadcrumb})
+  >
   publishedPings = [];
 
   @override
@@ -68,8 +70,14 @@ class _FakeLiveLocationRepo implements LiveLocationRepository {
     required String uid,
     required bool isHider,
     required LocationBreadcrumb breadcrumb,
+    bool writeBreadcrumb = true,
   }) async {
-    publishedPings.add((uid: uid, isHider: isHider, crumb: breadcrumb));
+    publishedPings.add((
+      uid: uid,
+      isHider: isHider,
+      crumb: breadcrumb,
+      writeBreadcrumb: writeBreadcrumb,
+    ));
   }
 
   @override
@@ -284,7 +292,7 @@ void main() {
   });
 
   group('Step 12 Live GPS throttling & OfflineBreadcrumbQueue', () {
-    test('throttles normal (12s/25m) vs Endgame (5s/10m) location pings', () {
+    test('throttles real-time live pins (2s/3m normal, 1s/2m Endgame) separately from replay breadcrumbs (10s/25m, 5s/10m)', () {
       const last = LivePlayerLocation(
         uid: 'u1',
         lat: 49.2827,
@@ -296,35 +304,83 @@ void main() {
         role: 'seeker',
       );
 
-      // Too soon & moved < 25m in normal mode -> skipped.
+      // Live pin: < 2s & < 3m in normal mode -> skipped.
       expect(
         shouldPublishLocationPing(
           lastSent: last,
-          lat: 49.28275,
-          lng: -123.12075,
-          nowEpochMs: 108_000,
+          lat: 49.28271,
+          lng: -123.12071,
+          nowEpochMs: 101_200,
           isEndgame: false,
         ),
         isFalse,
       );
 
-      // 8s elapsed in Endgame (>= 5s) -> publishes!
+      // Live pin: >= 1s (1.2s) in Endgame -> publishes!
       expect(
         shouldPublishLocationPing(
           lastSent: last,
-          lat: 49.28275,
-          lng: -123.12075,
-          nowEpochMs: 108_000,
+          lat: 49.28271,
+          lng: -123.12071,
+          nowEpochMs: 101_200,
           isEndgame: true,
         ),
         isTrue,
       );
 
-      // Moved > 30m within 2s in normal mode -> publishes!
+      // Live pin: >= 2s (2.2s) in normal mode -> publishes!
       expect(
         shouldPublishLocationPing(
           lastSent: last,
-          lat: 49.2832,
+          lat: 49.28271,
+          lng: -123.12071,
+          nowEpochMs: 102_200,
+          isEndgame: false,
+        ),
+        isTrue,
+      );
+
+      // Live pin: moved ~11m (< 25m) within 500ms in normal mode -> publishes (> 3m)!
+      expect(
+        shouldPublishLocationPing(
+          lastSent: last,
+          lat: 49.2828,
+          lng: -123.1207,
+          nowEpochMs: 100_500,
+          isEndgame: false,
+        ),
+        isTrue,
+      );
+
+      // Replay breadcrumb: 6s elapsed & moved ~11m in normal mode (< 10s, < 25m) -> skipped.
+      expect(
+        shouldRecordBreadcrumb(
+          lastRecorded: last,
+          lat: 49.2828,
+          lng: -123.1207,
+          nowEpochMs: 106_000,
+          isEndgame: false,
+        ),
+        isFalse,
+      );
+
+      // Replay breadcrumb: 6s elapsed in Endgame (>= 5s) -> recorded!
+      expect(
+        shouldRecordBreadcrumb(
+          lastRecorded: last,
+          lat: 49.28271,
+          lng: -123.12071,
+          nowEpochMs: 106_000,
+          isEndgame: true,
+        ),
+        isTrue,
+      );
+
+      // Replay breadcrumb: moved > 25m (~33m) in normal mode within 2s -> recorded!
+      expect(
+        shouldRecordBreadcrumb(
+          lastRecorded: last,
+          lat: 49.2830,
           lng: -123.1207,
           nowEpochMs: 102_000,
           isEndgame: false,

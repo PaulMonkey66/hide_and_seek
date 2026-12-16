@@ -101,6 +101,7 @@ class _NullLiveLocationRepo implements LiveLocationRepository {
     required String uid,
     required bool isHider,
     required LocationBreadcrumb breadcrumb,
+    bool writeBreadcrumb = true,
   }) async {}
 
   @override
