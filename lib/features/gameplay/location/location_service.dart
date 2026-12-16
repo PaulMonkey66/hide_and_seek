@@ -252,11 +252,14 @@ class FirebaseLiveLocationRepository implements LiveLocationRepository {
       'updatedAtEpochMs': breadcrumb.timestampEpochMs,
       'role': breadcrumb.role,
     };
-    await _rtdb.ref().update(<String, dynamic>{
-      'liveLocations/$gameId/$bucket/$uid': payload,
-      'liveBreadcrumbs/$gameId/$roundId/$bucket/$uid/${breadcrumb.timestampEpochMs}':
-          breadcrumb.toJson(),
-    });
+    await Future.wait([
+      _rtdb.ref('liveLocations/$gameId/$bucket/$uid').set(payload),
+      _rtdb
+          .ref(
+            'liveBreadcrumbs/$gameId/$roundId/$bucket/$uid/${breadcrumb.timestampEpochMs}',
+          )
+          .set(breadcrumb.toJson()),
+    ]);
   }
 
   @override
@@ -269,13 +272,11 @@ class FirebaseLiveLocationRepository implements LiveLocationRepository {
   }) async {
     if (batch.isEmpty) return;
     final bucket = _bucketForRole(isHider);
-    final updates = <String, dynamic>{};
-    for (final crumb in batch) {
-      updates['liveBreadcrumbs/$gameId/$roundId/$bucket/$uid/${crumb.timestampEpochMs}'] =
-          crumb.toJson();
-    }
+    final crumbUpdates = <String, dynamic>{
+      for (final crumb in batch) '${crumb.timestampEpochMs}': crumb.toJson(),
+    };
     final newest = batch.last;
-    updates['liveLocations/$gameId/$bucket/$uid'] = <String, dynamic>{
+    final latestPayload = <String, dynamic>{
       'lat': newest.lat,
       'lng': newest.lng,
       'speedMps': newest.speedMps,
@@ -284,7 +285,12 @@ class FirebaseLiveLocationRepository implements LiveLocationRepository {
       'updatedAtEpochMs': newest.timestampEpochMs,
       'role': newest.role,
     };
-    await _rtdb.ref().update(updates);
+    await Future.wait([
+      _rtdb
+          .ref('liveBreadcrumbs/$gameId/$roundId/$bucket/$uid')
+          .update(crumbUpdates),
+      _rtdb.ref('liveLocations/$gameId/$bucket/$uid').set(latestPayload),
+    ]);
   }
 }
 
@@ -492,10 +498,21 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
         clearError: true,
       );
 
-      // Push an initial fix immediately if cached.
-      final last = await Geolocator.getLastKnownPosition();
-      if (last != null) {
-        await _handlePosition(last, force: true);
+      // Push an initial fix immediately if cached, or request a single quick fix.
+      Position? initialPos;
+      try {
+        initialPos = await Geolocator.getLastKnownPosition();
+        initialPos ??= await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+            timeLimit: Duration(seconds: 6),
+          ),
+        );
+      } catch (_) {
+        // Live stream above will deliver once GPS acquires lock.
+      }
+      if (initialPos != null) {
+        await _handlePosition(initialPos, force: true);
       }
     } catch (e) {
       state = state.copyWith(
@@ -503,6 +520,36 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
         errorMessage: 'Could not start GPS tracking: $e',
       );
     }
+  }
+
+  /// Auto-starts live GPS on round entry whenever location permission has
+  /// already been granted (without interrupting with an unexpected modal).
+  Future<bool> startTrackingIfPermitted({
+    required String gameId,
+    required String roundId,
+    required String uid,
+    required bool isHider,
+    required bool isEndgame,
+  }) async {
+    if (state.isTracking && state.activeGameId == gameId) return true;
+    try {
+      final perm = await Geolocator.checkPermission();
+      state = state.copyWith(permission: perm);
+      if (perm == LocationPermission.whileInUse ||
+          perm == LocationPermission.always) {
+        await startTracking(
+          gameId: gameId,
+          roundId: roundId,
+          uid: uid,
+          isHider: isHider,
+          isEndgame: isEndgame,
+        );
+        return true;
+      }
+    } catch (_) {
+      // Ignore in headless tests without platform channels.
+    }
+    return false;
   }
 
   /// Requests background ("Allow all the time") permission upgrade when on
@@ -539,20 +586,26 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
   }
 
   /// Publishes a synthetic GPS fix (used by Host Dev Tools for desk testing).
+  /// Supply [targetUid] (e.g. `'dev_mock_seeker'`) to place a simulated
+  /// teammate/opponent pin without clobbering the real device stream identity.
   Future<void> pushSimulatedFix({
     required String gameId,
     required String roundId,
     required String uid,
+    String? targetUid,
     required bool isHider,
     required double lat,
     required double lng,
     double speedMps = 6.5,
     double heading = 90.0,
   }) async {
-    _gameId = gameId;
-    _roundId = roundId;
-    _uid = uid;
-    _isHider = isHider;
+    final effectiveUid = targetUid ?? uid;
+    if (targetUid == null) {
+      _gameId = gameId;
+      _roundId = roundId;
+      _uid = uid;
+      _isHider = isHider;
+    }
     await _repo.ensureLiveMetaSynced(gameId);
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final crumb = LocationBreadcrumb(
@@ -564,7 +617,13 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
       timestampEpochMs: nowMs,
       role: isHider ? 'hider' : 'seeker',
     );
-    await _publishOrBuffer(crumb);
+    await _publishOrBuffer(
+      crumb,
+      overrideGameId: gameId,
+      overrideRoundId: roundId,
+      overrideUid: effectiveUid,
+      overrideIsHider: isHider,
+    );
   }
 
   Future<void> _handlePosition(Position pos, {bool force = false}) async {
@@ -595,10 +654,17 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
     await _publishOrBuffer(crumb);
   }
 
-  Future<void> _publishOrBuffer(LocationBreadcrumb crumb) async {
-    final gameId = _gameId;
-    final roundId = _roundId;
-    final uid = _uid;
+  Future<void> _publishOrBuffer(
+    LocationBreadcrumb crumb, {
+    String? overrideGameId,
+    String? overrideRoundId,
+    String? overrideUid,
+    bool? overrideIsHider,
+  }) async {
+    final gameId = overrideGameId ?? _gameId;
+    final roundId = overrideRoundId ?? _roundId;
+    final uid = overrideUid ?? _uid;
+    final isHider = overrideIsHider ?? _isHider;
     if (gameId == null || roundId == null || uid == null) return;
 
     final liveLoc = LivePlayerLocation(
@@ -615,7 +681,7 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
     if (!state.isOnline) {
       final count = await _queue.enqueue(crumb);
       state = state.copyWith(
-        lastPublished: liveLoc,
+        lastPublished: overrideUid == null ? liveLoc : state.lastPublished,
         pendingBufferedCount: count,
       );
       return;
@@ -626,18 +692,23 @@ class LocationTrackingController extends StateNotifier<LocationTrackingState> {
         gameId: gameId,
         roundId: roundId,
         uid: uid,
-        isHider: _isHider,
+        isHider: isHider,
         breadcrumb: crumb,
       );
-      state = state.copyWith(lastPublished: liveLoc, clearError: true);
+      state = state.copyWith(
+        lastPublished: overrideUid == null ? liveLoc : state.lastPublished,
+        clearError: true,
+      );
       if (_queue.pendingCount > 0) {
         unawaited(flushPending());
       }
-    } catch (_) {
+    } catch (e) {
       final count = await _queue.enqueue(crumb);
+      final shortErr = e.toString().split('\n').first;
       state = state.copyWith(
-        lastPublished: liveLoc,
+        lastPublished: overrideUid == null ? liveLoc : state.lastPublished,
         pendingBufferedCount: count,
+        errorMessage: 'RTDB sync paused ($shortErr)',
       );
     }
   }

@@ -88,8 +88,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | User-scoped via `areaPacks/{packId}` (`North Shore Only`, `Vancouver Only`, `Metro Vancouver` templates live) | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 12 (v0.12.1+23)` — Background Live GPS Tracking (RTDB), Teardrop Avatar Pins, Anti-Spoiler RTDB Rules & Offline Breadcrumb Buffer | Step 12 |
-| **Known Device / Env Notes** | `v0.12.1+23` built & pushed; RTDB `database.rules.json` (parent `seekers` read fix) + 7 Cloud Functions live; `51/51` Flutter tests + `21/21` Vitest + `9/9` pytest clean | Step 12 |
+| **Last Completed Step & Commit** | `Step 12 (v0.12.2+24)` — Auto-Start Live GPS, Direct RTDB Writes, Teardrop Avatar Pins & Dual Dev GPS Simulators | Step 12 |
+| **Known Device / Env Notes** | `v0.12.2+24` built & pushed; RTDB `database.rules.json` + 7 Cloud Functions live; `52/52` Flutter tests + `21/21` Vitest + `9/9` pytest clean | Step 12 |
 
 ---
 

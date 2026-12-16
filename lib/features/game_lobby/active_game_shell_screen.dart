@@ -56,6 +56,8 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
   String? _lastFocusedZoneKey;
   final AvatarTeardropPinCache _teardropPins = AvatarTeardropPinCache();
   int _simPingCounter = 0;
+  bool _userStoppedGps = false;
+  String? _autoStartedGameId;
 
   @override
   void initState() {
@@ -390,10 +392,11 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
         );
 
         // Step 12: Role-based live GPS pins (Seekers visible to all; Hider private).
-        final seekerLocs =
-            ref.watch(seekerLocationsProvider(session.gameId)).valueOrNull ??
-            const <String, LivePlayerLocation>{};
-        final hiderLoc = isHider
+        final seekerLocs = Map<String, LivePlayerLocation>.from(
+          ref.watch(seekerLocationsProvider(session.gameId)).valueOrNull ??
+              const <String, LivePlayerLocation>{},
+        );
+        final hiderLocFromRtdb = isHider
             ? ref
                   .watch(
                     hiderPrivateLocationProvider((
@@ -405,17 +408,37 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
                   .valueOrNull
             : null;
         final trackingState = ref.watch(locationTrackingControllerProvider);
+        final lastOwn = trackingState.lastPublished;
+
+        // Optimistic immediate own-pin fallback before RTDB echoes back.
+        final hiderLoc =
+            hiderLocFromRtdb ??
+            (isHider &&
+                    isActuallyHider &&
+                    lastOwn != null &&
+                    lastOwn.role == 'hider'
+                ? lastOwn
+                : null);
+        if (!isActuallyHider &&
+            !seekerLocs.containsKey(currentUid) &&
+            lastOwn != null &&
+            lastOwn.role == 'seeker') {
+          seekerLocs[currentUid] = lastOwn;
+        }
+
         final playersByUid = {for (final p in session.players) p.uid: p};
 
         for (final entry in seekerLocs.entries) {
           final loc = entry.value;
+          final isMockSeeker = entry.key == 'dev_mock_seeker';
           final player = playersByUid[entry.key];
-          final firstName =
-              (player?.displayName ?? 'Seeker').trim().split(' ').first;
+          final firstName = isMockSeeker
+              ? 'Mock Seeker'
+              : (player?.displayName ?? 'Seeker').trim().split(' ').first;
           final ageSec = loc.ageSeconds(localNowMs);
           final pin = _teardropPins.resolvePin(
             cacheKey: 'seeker_${entry.key}_${player?.photoUrl ?? ""}',
-            initials: player?.initials ?? 'SK',
+            initials: isMockSeeker ? 'MS' : (player?.initials ?? 'SK'),
             ribbonLabel: 'SEEKER',
             isHider: false,
             photoUrl: player?.photoUrl,
@@ -472,6 +495,15 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
         final locationCtrl = ref.read(
           locationTrackingControllerProvider.notifier,
         );
+        final shouldAutoStartGps =
+            !_userStoppedGps &&
+            _autoStartedGameId != session.gameId &&
+            !trackingState.isTracking &&
+            !trackingState.isBusy &&
+            currentUid.isNotEmpty;
+        if (shouldAutoStartGps) {
+          _autoStartedGameId = session.gameId;
+        }
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           locationCtrl.updateSessionContext(
@@ -481,6 +513,17 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
             isHider: isActuallyHider,
             isEndgame: effectiveRound.phase == RoundPhase.endgame,
           );
+          if (shouldAutoStartGps) {
+            unawaited(
+              locationCtrl.startTrackingIfPermitted(
+                gameId: session.gameId,
+                roundId: roundId,
+                uid: currentUid,
+                isHider: isActuallyHider,
+                isEndgame: effectiveRound.phase == RoundPhase.endgame,
+              ),
+            );
+          }
         });
 
         if (round != null) {
@@ -566,7 +609,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
                               await repo.devResetRound(gameId: session.gameId);
                               _lastFocusedZoneKey = null;
                             }),
-                            onSimulateGpsPing: () => _runRoundAction(() async {
+                            onSimulateHiderGps: () => _runRoundAction(() async {
                               _simPingCounter++;
                               final anchor =
                                   hiderPrivate?.zoneCenter ??
@@ -592,7 +635,47 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
                                 gameId: session.gameId,
                                 roundId: roundId,
                                 uid: currentUid,
-                                isHider: isHider,
+                                targetUid: session.currentHiderUid,
+                                isHider: true,
+                                lat: lat,
+                                lng: lng,
+                              );
+                              _panMapTo(LatLng(lat, lng), zoom: 14.0);
+                            }),
+                            onSimulateSeekerGps: () => _runRoundAction(() async {
+                              _simPingCounter++;
+                              final anchor =
+                                  hiderPrivate?.zoneCenter ??
+                                  (initialBounds != null
+                                      ? LatLng(
+                                          (initialBounds.southwest.latitude +
+                                                  initialBounds
+                                                      .northeast
+                                                      .latitude) /
+                                              2.0,
+                                          (initialBounds.southwest.longitude +
+                                                  initialBounds
+                                                      .northeast
+                                                      .longitude) /
+                                              2.0,
+                                        )
+                                      : kMetroVancouverCenter);
+                              final lat =
+                                  anchor.latitude - (_simPingCounter * 0.0014);
+                              final lng =
+                                  anchor.longitude - (_simPingCounter * 0.0016);
+                              final seekerTargetUid =
+                                  session.seekers.isNotEmpty
+                                      ? session.seekers.first.uid
+                                      : (isActuallyHider
+                                          ? 'dev_mock_seeker'
+                                          : currentUid);
+                              await locationCtrl.pushSimulatedFix(
+                                gameId: session.gameId,
+                                roundId: roundId,
+                                uid: currentUid,
+                                targetUid: seekerTargetUid,
+                                isHider: false,
                                 lat: lat,
                                 lng: lng,
                               );
@@ -711,14 +794,20 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
                     _LiveGpsStatusStrip(
                       trackingState: trackingState,
                       nowEpochMs: localNowMs,
-                      onStart: () => locationCtrl.startTracking(
-                        gameId: session.gameId,
-                        roundId: roundId,
-                        uid: currentUid,
-                        isHider: isActuallyHider,
-                        isEndgame: effectiveRound.phase == RoundPhase.endgame,
-                      ),
-                      onStop: () => locationCtrl.stopTracking(),
+                      onStart: () {
+                        setState(() => _userStoppedGps = false);
+                        locationCtrl.startTracking(
+                          gameId: session.gameId,
+                          roundId: roundId,
+                          uid: currentUid,
+                          isHider: isActuallyHider,
+                          isEndgame: effectiveRound.phase == RoundPhase.endgame,
+                        );
+                      },
+                      onStop: () {
+                        setState(() => _userStoppedGps = true);
+                        locationCtrl.stopTracking();
+                      },
                       onUpgradeBackground: () =>
                           locationCtrl.requestBackgroundUpgrade(),
                       onFlushOffline: () => locationCtrl.flushPending(),

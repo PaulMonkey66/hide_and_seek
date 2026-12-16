@@ -32,6 +32,8 @@ class _FakeLiveLocationRepo implements LiveLocationRepository {
   final LivePlayerLocation? hiderLoc;
   bool subscribedToHiderPrivate = false;
   final List<List<LocationBreadcrumb>> flushedBatches = [];
+  final List<({String uid, bool isHider, LocationBreadcrumb crumb})>
+  publishedPings = [];
 
   @override
   Stream<Map<String, LivePlayerLocation>> watchSeekerLocations(
@@ -66,7 +68,9 @@ class _FakeLiveLocationRepo implements LiveLocationRepository {
     required String uid,
     required bool isHider,
     required LocationBreadcrumb breadcrumb,
-  }) async {}
+  }) async {
+    publishedPings.add((uid: uid, isHider: isHider, crumb: breadcrumb));
+  }
 
   @override
   Future<void> flushBreadcrumbs({
@@ -401,6 +405,42 @@ void main() {
       expect(count, 3);
       expect(flushedOrder, [2000, 3000, 4000]);
       expect(queue.pendingCount, 0);
+    });
+
+    test('pushSimulatedFix with targetUid writes seeker ping without clobbering lastPublished', () async {
+      final repo = _FakeLiveLocationRepo();
+      final ctrl = LocationTrackingController(
+        repository: repo,
+        queue: OfflineBreadcrumbQueue(storage: InMemoryBreadcrumbStorage()),
+      );
+      addTearDown(ctrl.dispose);
+
+      // Publish own Hider fix first.
+      await ctrl.pushSimulatedFix(
+        gameId: 'g_1',
+        roundId: 'round_1',
+        uid: 'u_hider',
+        targetUid: 'u_hider',
+        isHider: true,
+        lat: 49.3105,
+        lng: -123.0835,
+      );
+      // Now simulate a mock Seeker pin via targetUid without overwriting real UID.
+      await ctrl.pushSimulatedFix(
+        gameId: 'g_1',
+        roundId: 'round_1',
+        uid: 'u_hider',
+        targetUid: 'dev_mock_seeker',
+        isHider: false,
+        lat: 49.32,
+        lng: -123.07,
+      );
+
+      expect(repo.publishedPings.length, 2);
+      expect(repo.publishedPings[0].uid, 'u_hider');
+      expect(repo.publishedPings[0].isHider, isTrue);
+      expect(repo.publishedPings[1].uid, 'dev_mock_seeker');
+      expect(repo.publishedPings[1].isHider, isFalse);
     });
   });
 

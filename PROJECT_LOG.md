@@ -9,12 +9,12 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.12.1+23` |
-| **Last Completed Step** | **Step 12 (`v0.12.1+23`):** Background Live GPS Tracking (RTDB), Teardrop Avatar Pins & Parent-Read RTDB Rules Fix |
+| **Current App Version** | `0.12.2+24` |
+| **Last Completed Step** | **Step 12 (`v0.12.2+24`):** Auto-Start Live GPS, Direct RTDB Writes, Optimistic Own-Pin Fallback & Dual Hider/Seeker Dev Simulators |
 | **Next Step to Build** | **Step 13:** Private Hider-Only Endgame Detection & Push Notifications (FCM) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.12.1+23` (`com.paulmonkey.hideandseek`) installed & launched via USB |
+| **Last Installed on Pixel 9 Pro XL** | `v0.12.2+24` (`com.paulmonkey.hideandseek`) installed & launched via USB |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS `NSLocationAlwaysAndWhenInUseUsageDescription` & `UIBackgroundModes: location` wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 12 patch @ `0.12.1+23`) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 12 patch @ `0.12.2+24`) |
 | **Open Blockers / Pending User Inputs** | Step 12 Android prompt: Tap **"Allow all the time"** on background location & allow foreground GPS notification during field walk test; Step 13 FCM push notifications ready next. |
 
 ---
@@ -68,6 +68,20 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.12.2+24 — 2026-12-15 — Step 12 Patch v2: Auto-Start Live GPS, Direct Child RTDB Writes & Dual Dev GPS Simulators
+* **Summary of Changes:**
+  * Added `startTrackingIfPermitted(...)` auto-start in [location_service.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/location/location_service.dart) + [active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart) so opening an active game automatically streams GPS when permission was already accepted, with a `getCurrentPosition` fallback when OS location cache is cold and optimistic `lastPublished` own-pin rendering.
+  * Switched [FirebaseLiveLocationRepository](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/location/location_service.dart) `publishLiveLocation` and `flushBreadcrumbs` from root `.update(...)` to direct child `.set(...)` / `.update(...)` under `liveLocations/$gameId/$bucket/$uid` and `liveBreadcrumbs/$gameId/$roundId/$bucket/$uid`, surfacing any RTDB error concisely on the GPS banner.
+  * Replaced the single `Simulate GPS Ping` chip with **`Simulate Hider GPS`** & **`Simulate Seeker GPS`** in [dev_tools_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/state/dev_tools_sheet.dart) + `pushSimulatedFix(..., targetUid: ...)` so both Hider and `dev_mock_seeker` pins can be tested on 1 phone alongside `Preview as Seeker`.
+  * Added regression test for `pushSimulatedFix(targetUid: 'dev_mock_seeker')` in [location_tracking_test.dart](file:///c:/Project%20Files/hide_and_seek/test/location_tracking_test.dart) and bumped version to `0.12.2+24` in [pubspec.yaml](file:///c:/Project%20Files/hide_and_seek/pubspec.yaml), [version_badge.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/widgets/jetlag_hud/version_badge.dart), and [app_shell_test.dart](file:///c:/Project%20Files/hide_and_seek/test/app_shell_test.dart).
+* **Files Modified:**
+  * `lib/features/gameplay/location/location_service.dart`, `lib/features/gameplay/state/dev_tools_sheet.dart`, `lib/features/game_lobby/active_game_shell_screen.dart`, `pubspec.yaml`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `test/app_shell_test.dart`, `test/location_tracking_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Verification / Tests Run:**
+  * `flutter analyze`: **0 issues**; `flutter test`: **52/52 passed**.
+  * `flutter build apk --debug` + USB install/launch on attached Android device(s).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`.
+* **Next Up / Notes for Next Session:** Ready for **Step 13** (Private Hider-Only Endgame Detection & Push Notifications / FCM).
 
 ### v0.12.1+23 — 2026-12-15 — Step 12 Patch: Fix RTDB `seekers` Parent-Node `.read` Cascade
 * **Summary of Changes:**

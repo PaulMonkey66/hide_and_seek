@@ -20,7 +20,8 @@ Future<void> showDevToolsSheet(
   required VoidCallback onExpireTimer,
   required VoidCallback onClearZone,
   required VoidCallback onResetRound,
-  VoidCallback? onSimulateGpsPing,
+  VoidCallback? onSimulateHiderGps,
+  VoidCallback? onSimulateSeekerGps,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -59,11 +60,17 @@ Future<void> showDevToolsSheet(
         Navigator.of(sheetCtx).pop();
         onResetRound();
       },
-      onSimulateGpsPing: onSimulateGpsPing == null
+      onSimulateHiderGps: onSimulateHiderGps == null
           ? null
           : () {
               Navigator.of(sheetCtx).pop();
-              onSimulateGpsPing();
+              onSimulateHiderGps();
+            },
+      onSimulateSeekerGps: onSimulateSeekerGps == null
+          ? null
+          : () {
+              Navigator.of(sheetCtx).pop();
+              onSimulateSeekerGps();
             },
     ),
   );
@@ -81,7 +88,8 @@ class _DevToolsSheetBody extends StatelessWidget {
     required this.onExpireTimer,
     required this.onClearZone,
     required this.onResetRound,
-    this.onSimulateGpsPing,
+    this.onSimulateHiderGps,
+    this.onSimulateSeekerGps,
   });
 
   final GameSession session;
@@ -95,7 +103,8 @@ class _DevToolsSheetBody extends StatelessWidget {
   final VoidCallback onExpireTimer;
   final VoidCallback onClearZone;
   final VoidCallback onResetRound;
-  final VoidCallback? onSimulateGpsPing;
+  final VoidCallback? onSimulateHiderGps;
+  final VoidCallback? onSimulateSeekerGps;
 
   static const _orderedPhases = RoundPhase.values;
 
@@ -279,11 +288,17 @@ class _DevToolsSheetBody extends StatelessWidget {
                 label: const Text('Reset Round to Prep'),
                 onPressed: onResetRound,
               ),
-              if (onSimulateGpsPing != null)
+              if (onSimulateHiderGps != null)
                 ActionChip(
-                  avatar: const Icon(Icons.pin_drop_outlined, size: 15),
-                  label: const Text('Simulate GPS Ping (Step 12)'),
-                  onPressed: onSimulateGpsPing,
+                  avatar: const Icon(Icons.person_pin_circle, size: 15),
+                  label: const Text('Simulate Hider GPS'),
+                  onPressed: onSimulateHiderGps,
+                ),
+              if (onSimulateSeekerGps != null)
+                ActionChip(
+                  avatar: const Icon(Icons.directions_run, size: 15),
+                  label: const Text('Simulate Seeker GPS'),
+                  onPressed: onSimulateSeekerGps,
                 ),
             ],
           ),
