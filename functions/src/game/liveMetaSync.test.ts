@@ -40,6 +40,11 @@ describe('liveMetaSync & database.rules.json (Step 12)', () => {
     expect(hiderBreadRule['.read']).toContain("child('trackerReversed').val() === true");
     expect(hiderBreadRule['.write']).toContain("child('hiderUid').val() === auth.uid");
 
+    const seekersParentRule = rules.liveLocations.$gameId.seekers['.read'];
+    expect(seekersParentRule).toContain("child('players').child(auth.uid).val() === true");
+    expect(rules.liveLocations.$gameId.hiderPrivate['.read']).toBeUndefined();
+    expect(rules.liveBreadcrumbs.$gameId.$roundId.seekers['.read']).toContain("child('players').child(auth.uid).val() === true");
+
     const seekerLocRule = rules.liveLocations.$gameId.seekers.$uid;
     expect(seekerLocRule['.read']).toContain("child('players').child(auth.uid).val() === true");
     expect(seekerLocRule['.write']).toContain('auth.uid === $uid');

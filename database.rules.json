@@ -9,6 +9,7 @@
     "liveLocations": {
       "$gameId": {
         "seekers": {
+          ".read": "auth != null && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true",
           "$uid": {
             ".read": "auth != null && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true",
             ".write": "auth != null && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true && (auth.uid === $uid || root.child('liveMeta').child($gameId).child('hostUid').val() === auth.uid)"
@@ -26,6 +27,7 @@
       "$gameId": {
         "$roundId": {
           "seekers": {
+            ".read": "auth != null && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true",
             "$uid": {
               ".read": "auth != null && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true",
               ".write": "auth != null && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true && (auth.uid === $uid || root.child('liveMeta').child($gameId).child('hostUid').val() === auth.uid)"
@@ -42,6 +44,7 @@
     },
     "presence": {
       "$gameId": {
+        ".read": "auth != null && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true",
         "$uid": {
           ".read": "auth != null && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true",
           ".write": "auth != null && auth.uid === $uid && root.child('liveMeta').child($gameId).child('players').child(auth.uid).val() === true"
