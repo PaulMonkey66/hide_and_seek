@@ -12,10 +12,10 @@
 | **Current App Version** | `0.14.0+28` |
 | **Last Completed Step** | **Step 14 (`v0.14.0+28`):** End-to-End Question & Answer Flow (Manual Mode, Compressed Photos, Pre-Taken Photo Vault & Auto-Pause Timers) |
 | **Next Step to Build** | **Step 15:** Automatic & Auto-Suggest Question Evaluation Engine (Cloud Functions + `@turf/turf` + Elevation DEM + Trickster Guard) |
-| **Last Installed on Pixel 9 Pro XL** | Pending USB re-plug (`v0.13.1+27` on Pixel `4A181FDAS002ED`; `v0.14.0+28` built & installed/launched on attached Galaxy Tab S10+ `R5GYB35AZED`) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.14.0+28` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`) |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS `NSCameraUsageDescription` & `NSPhotoLibraryUsageDescription` pre-wired) |
 | **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 14 @ `0.14.0+28`) |
-| **Open Blockers / Pending User Inputs** | Plug in Pixel 9 Pro XL (`4A181FDAS002ED`) when ready to flash `v0.14.0+28` for 2-device Pixel vs. Tablet Q&A test; approve Camera/Gallery prompts on first photo test. |
+| **Open Blockers / Pending User Inputs** | Approve Camera/Gallery permission prompts during Step 14 photo test on Pixel 9 Pro XL & Galaxy Tab S10+; Step 15 ready next. |
 
 ---
 

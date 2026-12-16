@@ -90,7 +90,7 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Saved Dev Area Pack IDs** | User-scoped via `areaPacks/{packId}` (`North Shore Only`, `Vancouver Only`, `Metro Vancouver` templates live) | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
 | **Last Completed Step & Commit** | `Step 14 (v0.14.0+28)` — End-to-End Q&A Flow, Compressed Photos, Pre-Taken Photo Vault & Auto-Pause Timers | Step 14 |
-| **Known Device / Env Notes** | `v0.14.0+28` installed & launched on Galaxy Tab S10+ (`R5GYB35AZED`; Pixel pending USB re-plug); `firestore.rules` + 10 Cloud Functions deployed; `57/57` Flutter tests + `33/33` Vitest + `9/9` pytest clean | Step 14 |
+| **Known Device / Env Notes** | `v0.14.0+28` installed & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`); `firestore.rules` + 10 Cloud Functions deployed; `57/57` Flutter tests + `33/33` Vitest + `9/9` pytest clean | Step 14 |
 
 ---
 
