@@ -215,7 +215,19 @@ export async function executeCommitAutoSend(params: {
   const gameData = gameSnap.data() as Record<string, unknown>;
   const preRound = roundSnap.data() as RoundDocWire;
   const preQ = qSnap.data() as QuestionDocWire;
-  if (preQ.status !== 'pending') {
+  const preGameStatus = String(gameData.status ?? '');
+  const preGamePhase = String(gameData.phase ?? '');
+  const preRoundNum = Number(gameData.roundNumber ?? 1) || 1;
+  const preCurrentRoundId = String(
+    gameData.currentRoundId ?? `round_${preRoundNum}`,
+  );
+  if (
+    preQ.status !== 'pending' ||
+    (preGameStatus !== 'active' && preGameStatus !== 'paused') ||
+    (preGamePhase !== 'seeking' && preGamePhase !== 'endgame') ||
+    preCurrentRoundId !== roundId ||
+    (preRound.phase !== 'seeking' && preRound.phase !== 'endgame')
+  ) {
     return { committed: false, alreadyCommitted: true };
   }
   const preEval = evalSnap.exists
@@ -276,17 +288,31 @@ export async function executeCommitAutoSend(params: {
   }
 
   const commitOutcome = await db.runTransaction(async (tx) => {
-    const [txRoundSnap, txQSnap, txEvalSnap] = await Promise.all([
+    const [txGameSnap, txRoundSnap, txQSnap, txEvalSnap] = await Promise.all([
+      tx.get(gameRef),
       tx.get(roundRef),
       tx.get(qRef),
       tx.get(evalRef),
     ]);
-    if (!txRoundSnap.exists || !txQSnap.exists) {
+    if (!txGameSnap.exists || !txRoundSnap.exists || !txQSnap.exists) {
       return { committed: false as const, alreadyCommitted: true };
     }
+    const txGame = txGameSnap.data() as Record<string, unknown>;
+    const txGameStatus = String(txGame.status ?? '');
+    const txGamePhase = String(txGame.phase ?? '');
+    const txRoundNum = Number(txGame.roundNumber ?? 1) || 1;
+    const txCurrentRoundId = String(
+      txGame.currentRoundId ?? `round_${txRoundNum}`,
+    );
     const roundDoc = txRoundSnap.data() as RoundDocWire;
     const qDoc = txQSnap.data() as QuestionDocWire;
-    if (qDoc.status !== 'pending') {
+    if (
+      qDoc.status !== 'pending' ||
+      (txGameStatus !== 'active' && txGameStatus !== 'paused') ||
+      (txGamePhase !== 'seeking' && txGamePhase !== 'endgame') ||
+      txCurrentRoundId !== roundId ||
+      (roundDoc.phase !== 'seeking' && roundDoc.phase !== 'endgame')
+    ) {
       return { committed: false as const, alreadyCommitted: true };
     }
 
@@ -471,9 +497,37 @@ export const questionAction = onCall(
         };
       }
       const roundDoc = roundSnap.data() as RoundDocWire;
+      const preStatus = String(gameData.status ?? '');
+      const prePhase = String(gameData.phase ?? '');
+      const isLiveQuestionPhase =
+        (preStatus === 'active' || preStatus === 'paused') &&
+        (prePhase === 'seeking' || prePhase === 'endgame') &&
+        (roundDoc.phase === 'seeking' || roundDoc.phase === 'endgame');
       const questionId = String(payload.questionId ?? roundDoc.activeQuestionId ?? '').trim();
       if (!questionId) {
+        if (!isLiveQuestionPhase && action === 'commit_auto_send') {
+          return {
+            ok: true,
+            questionId: '',
+            committed: false,
+            alreadyCommitted: true,
+          };
+        }
         throw new HttpsError('invalid-argument', 'questionId is required.');
+      }
+      if (!isLiveQuestionPhase) {
+        if (action === 'commit_auto_send') {
+          return {
+            ok: true,
+            questionId,
+            committed: false,
+            alreadyCommitted: true,
+          };
+        }
+        throw new HttpsError(
+          'failed-precondition',
+          'This round has already ended.',
+        );
       }
       const isHiderOrDevHost = uid === roundDoc.hiderUid || (isDevMode && uid === hostUid);
 
@@ -553,6 +607,12 @@ export const questionAction = onCall(
       const callerName = callerPlayer?.displayName ?? 'Player';
       const isDevHost = isDevMode && uid === hostUid;
       const policy = sanitizeAnsweringPolicy(gameData.answeringPolicy);
+      const gameStatus = String(gameData.status ?? '');
+      const gamePhase = String(gameData.phase ?? '');
+      const isRoundAcceptingQuestions =
+        (gameStatus === 'active' || gameStatus === 'paused') &&
+        (gamePhase === 'seeking' || gamePhase === 'endgame') &&
+        (roundDoc.phase === 'seeking' || roundDoc.phase === 'endgame');
 
       let pendingPush: {
         uids: string[];
@@ -564,6 +624,12 @@ export const questionAction = onCall(
       try {
         switch (action) {
           case 'ask_question': {
+            if (!isRoundAcceptingQuestions) {
+              throw new HttpsError(
+                'failed-precondition',
+                'This round has already ended.',
+              );
+            }
             if (uid === roundDoc.hiderUid && !isDevHost) {
               throw new HttpsError(
                 'permission-denied',
@@ -729,6 +795,12 @@ export const questionAction = onCall(
           }
 
           case 'hold_auto_send': {
+            if (!isRoundAcceptingQuestions) {
+              throw new HttpsError(
+                'failed-precondition',
+                'This round has already ended.',
+              );
+            }
             if (uid !== roundDoc.hiderUid && !isDevHost) {
               throw new HttpsError(
                 'permission-denied',
@@ -782,6 +854,12 @@ export const questionAction = onCall(
           }
 
           case 'answer_question': {
+            if (!isRoundAcceptingQuestions) {
+              throw new HttpsError(
+                'failed-precondition',
+                'This round has already ended.',
+              );
+            }
             if (uid !== roundDoc.hiderUid && !isDevHost) {
               throw new HttpsError(
                 'permission-denied',
@@ -883,6 +961,12 @@ export const questionAction = onCall(
           }
 
           case 'lie_trickster_answer': {
+            if (!isRoundAcceptingQuestions) {
+              throw new HttpsError(
+                'failed-precondition',
+                'This round has already ended.',
+              );
+            }
             if (uid !== roundDoc.hiderUid && !isDevHost) {
               throw new HttpsError(
                 'permission-denied',
@@ -1026,6 +1110,9 @@ export const questionAction = onCall(
           }
 
           case 'check_timeout': {
+            if (!isRoundAcceptingQuestions) {
+              return { ok: true, timedOut: false, pendingPush: null };
+            }
             const targetId = String(
               payload.questionId ?? roundDoc.activeQuestionId ?? '',
             ).trim();

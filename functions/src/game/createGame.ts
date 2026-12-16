@@ -7,7 +7,10 @@ import {
 } from './liveMetaSync';
 import {
   createInitialRoundDocs,
+  readPendingQuestionsToCancelInTx,
   stripUndefined,
+  writeCancelledQuestionsInTx,
+  type RoundDocWire,
 } from './roundLogic';
 import {
   assignHider,
@@ -549,9 +552,27 @@ export const updateLobbyAndStart = onCall(
 
         case 'leave_game': {
           if (uid === hostUid) {
+            const rNumber = Number(data.roundNumber ?? 1) || 1;
+            const rId = String(data.currentRoundId ?? `round_${rNumber}`);
+            const roundRef = gameRef.collection('rounds').doc(rId);
+            const [roundSnap, pendingCancelPlan] = await Promise.all([
+              tx.get(roundRef),
+              readPendingQuestionsToCancelInTx(tx, roundRef),
+            ]);
+            if (roundSnap.exists) {
+              const cleanedRound: RoundDocWire = {
+                ...(roundSnap.data() as RoundDocWire),
+                updatedAtEpochMs: nowMs,
+              };
+              delete cleanedRound.activeQuestionId;
+              delete cleanedRound.latePauseQuestionId;
+              tx.set(roundRef, stripUndefined(cleanedRound));
+            }
+            writeCancelledQuestionsInTx(tx, pendingCancelPlan, nowMs);
             tx.update(gameRef, {
               status: 'abandoned',
               phase: 'abandoned',
+              endedAtEpochMs: nowMs,
               updatedAtEpochMs: nowMs,
             });
             return;
@@ -582,9 +603,27 @@ export const updateLobbyAndStart = onCall(
 
         case 'abandon_game': {
           requireHost();
+          const rNumber = Number(data.roundNumber ?? 1) || 1;
+          const rId = String(data.currentRoundId ?? `round_${rNumber}`);
+          const roundRef = gameRef.collection('rounds').doc(rId);
+          const [roundSnap, pendingCancelPlan] = await Promise.all([
+            tx.get(roundRef),
+            readPendingQuestionsToCancelInTx(tx, roundRef),
+          ]);
+          if (roundSnap.exists) {
+            const cleanedRound: RoundDocWire = {
+              ...(roundSnap.data() as RoundDocWire),
+              updatedAtEpochMs: nowMs,
+            };
+            delete cleanedRound.activeQuestionId;
+            delete cleanedRound.latePauseQuestionId;
+            tx.set(roundRef, stripUndefined(cleanedRound));
+          }
+          writeCancelledQuestionsInTx(tx, pendingCancelPlan, nowMs);
           tx.update(gameRef, {
             status: 'abandoned',
             phase: 'abandoned',
+            endedAtEpochMs: nowMs,
             updatedAtEpochMs: nowMs,
           });
           break;

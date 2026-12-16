@@ -53,11 +53,29 @@ export const checkEndgame = onValueWritten(
     const privateRef = roundRef.collection('hiderPrivate').doc('state');
 
     const outcome = await db.runTransaction(async (tx) => {
-      const [roundSnap, privateSnap] = await Promise.all([
+      const [txGameSnap, roundSnap, privateSnap] = await Promise.all([
+        tx.get(gameRef),
         tx.get(roundRef),
         tx.get(privateRef),
       ]);
-      if (!roundSnap.exists || !privateSnap.exists) return null;
+      if (!txGameSnap.exists || !roundSnap.exists || !privateSnap.exists) {
+        return null;
+      }
+
+      const txGame = txGameSnap.data() as Record<string, unknown>;
+      const txStatus = String(txGame.status ?? '');
+      const txPhase = String(txGame.phase ?? '');
+      const txRoundNumber = Number(txGame.roundNumber ?? 1) || 1;
+      const txRoundId = String(
+        txGame.currentRoundId ?? `round_${txRoundNumber}`,
+      );
+      if (
+        txStatus !== 'active' ||
+        txPhase !== 'seeking' ||
+        txRoundId !== roundId
+      ) {
+        return null;
+      }
 
       const roundDoc = roundSnap.data() as RoundDocWire;
       const privateDoc = privateSnap.data() as HiderPrivateStateWire;

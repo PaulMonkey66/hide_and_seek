@@ -26,11 +26,17 @@ Future<VaultPhotoItem?> showPhotoVaultSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
-    builder: (ctx) => PhotoVaultSheetBody(
-      gameId: gameId,
-      roundId: roundId,
-      pickMode: pickMode,
-      suggestedQuestionDefId: suggestedQuestionDefId,
+    builder: (ctx) => SafeArea(
+      top: false,
+      left: false,
+      right: false,
+      bottom: true,
+      child: PhotoVaultSheetBody(
+        gameId: gameId,
+        roundId: roundId,
+        pickMode: pickMode,
+        suggestedQuestionDefId: suggestedQuestionDefId,
+      ),
     ),
   );
 }

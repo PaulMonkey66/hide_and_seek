@@ -26,17 +26,23 @@ Future<void> showRemainingStationsDrawer(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
-    builder: (ctx) => SizedBox(
-      height: MediaQuery.of(ctx).size.height * 0.78,
-      child: RemainingStationsDrawerBody(
-        allStations: allStations,
-        cutdown: cutdown,
-        manualStruckIds: manualStruckIds,
-        onToggleManualStrike: onToggleManualStrike,
-        onZoomToStation: (hub) {
-          Navigator.of(ctx).pop();
-          onZoomToStation(hub);
-        },
+    builder: (ctx) => SafeArea(
+      top: false,
+      left: false,
+      right: false,
+      bottom: true,
+      child: SizedBox(
+        height: MediaQuery.of(ctx).size.height * 0.78,
+        child: RemainingStationsDrawerBody(
+          allStations: allStations,
+          cutdown: cutdown,
+          manualStruckIds: manualStruckIds,
+          onToggleManualStrike: onToggleManualStrike,
+          onZoomToStation: (hub) {
+            Navigator.of(ctx).pop();
+            onZoomToStation(hub);
+          },
+        ),
       ),
     ),
   );

@@ -19,7 +19,8 @@ export type QuestionStatusWire =
   | 'answered'
   | 'cannot_answer'
   | 'timed_out'
-  | 'vetoed';
+  | 'vetoed'
+  | 'cancelled';
 
 export interface QuestionSeekerInputWire {
   seekerLat?: number;
@@ -319,6 +320,7 @@ export function applyQuestionTimeout(
   nowMs: number,
 ): { changed: boolean; round: RoundDocWire; question: QuestionDocWire } {
   if (
+    (round.phase !== 'seeking' && round.phase !== 'endgame') ||
     question.status !== 'pending' ||
     nowMs < question.dueAtEpochMs ||
     question.isLate

@@ -134,17 +134,25 @@ class _InvestigationBookScreenState
         widget.round;
 
     final questions = questionsAsync.valueOrNull ?? const <RoundQuestion>[];
+    final isRoundLiveForQuestions =
+        widget.session.status != session_models.GameStatus.abandoned &&
+        widget.session.status != session_models.GameStatus.completed &&
+        (liveRound.phase == RoundPhase.seeking ||
+            liveRound.phase == RoundPhase.endgame);
     RoundQuestion? activePending;
-    for (final q in questions) {
-      if (q.isPending) {
-        activePending = q;
-        break;
+    if (isRoundLiveForQuestions) {
+      for (final q in questions) {
+        if (q.isPending) {
+          activePending = q;
+          break;
+        }
       }
     }
 
     final askCounts = <String, int>{};
     for (final q in questions) {
-      if (q.status != RoundQuestionStatus.vetoed) {
+      if (q.status != RoundQuestionStatus.vetoed &&
+          q.status != RoundQuestionStatus.cancelled) {
         askCounts[q.questionDefId] = (askCounts[q.questionDefId] ?? 0) + 1;
       }
     }
@@ -514,7 +522,8 @@ class _InvestigationBookScreenState
                                   ),
                                 ),
                                 const Spacer(),
-                                if (item.isPending &&
+                                if (isRoundLiveForQuestions &&
+                                    item.isPending &&
                                     (isHider || widget.isDevHost))
                                   TextButton(
                                     onPressed: () => showHiderAnswerSheet(

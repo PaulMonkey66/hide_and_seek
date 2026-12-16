@@ -89,8 +89,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | User-scoped via `areaPacks/{packId}` (`North Shore Only`, `Vancouver Only`, `Metro Vancouver` templates live) | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 16.1 (v0.16.1+31)` — Active Game UX Optimization (Full-Screen Map + Expandable Dock, Clickable Question/Push Banners, Clean AppBar Phase/GPS Pills) | Step 16.1 |
-| **Known Device / Env Notes** | `v0.16.1+31` (`versionCode=31`) installed & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`); `66/66` Flutter tests + `flutter analyze` clean | Step 16.1 |
+| **Last Completed Step & Commit** | `Step 16.2 (v0.16.2+32)` — Bugfix: Stop Post-Found Question Notifications & Fix Tablet Bottom System Bar Overlap | Step 16.2 |
+| **Known Device / Env Notes** | `v0.16.2+32` (`versionCode=32`) installed & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`); 5 Cloud Functions deployed; `68/68` Flutter tests + `46/46` Vitest + `flutter analyze` clean | Step 16.2 |
 
 ---
 

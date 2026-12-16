@@ -36,72 +36,78 @@ Future<void> showDevToolsSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
-    builder: (sheetCtx) => _DevToolsSheetBody(
-      session: session,
-      round: round,
-      previewAsSeeker: previewAsSeeker,
-      isHostActuallyHider: isHostActuallyHider,
-      onTogglePreviewAsSeeker: () {
-        Navigator.of(sheetCtx).pop();
-        onTogglePreviewAsSeeker();
-      },
-      onSwapServerHider: (uid) {
-        Navigator.of(sheetCtx).pop();
-        onSwapServerHider(uid);
-      },
-      onJumpPhase: (phase, {devDurationSec}) {
-        Navigator.of(sheetCtx).pop();
-        onJumpPhase(phase, devDurationSec: devDurationSec);
-      },
-      onExpireTimer: () {
-        Navigator.of(sheetCtx).pop();
-        onExpireTimer();
-      },
-      onClearZone: () {
-        Navigator.of(sheetCtx).pop();
-        onClearZone();
-      },
-      onResetRound: () {
-        Navigator.of(sheetCtx).pop();
-        onResetRound();
-      },
-      onSimulateHiderGps: onSimulateHiderGps == null
-          ? null
-          : () {
-              Navigator.of(sheetCtx).pop();
-              onSimulateHiderGps();
-            },
-      onSimulateSeekerGps: onSimulateSeekerGps == null
-          ? null
-          : () {
-              Navigator.of(sheetCtx).pop();
-              onSimulateSeekerGps();
-            },
-      onSimulateSeekerTransitInZone: onSimulateSeekerTransitInZone == null
-          ? null
-          : () {
-              Navigator.of(sheetCtx).pop();
-              onSimulateSeekerTransitInZone();
-            },
-      onSimulateSeekerWalkInZone: onSimulateSeekerWalkInZone == null
-          ? null
-          : () {
-              Navigator.of(sheetCtx).pop();
-              onSimulateSeekerWalkInZone();
-            },
-      onSendTestPush: onSendTestPush == null
-          ? null
-          : () {
-              Navigator.of(sheetCtx).pop();
-              onSendTestPush();
-            },
-      tricksterCharges: tricksterCharges,
-      onToggleTrickster: onToggleTrickster == null
-          ? null
-          : () {
-              Navigator.of(sheetCtx).pop();
-              onToggleTrickster();
-            },
+    builder: (sheetCtx) => SafeArea(
+      top: false,
+      left: false,
+      right: false,
+      bottom: true,
+      child: _DevToolsSheetBody(
+        session: session,
+        round: round,
+        previewAsSeeker: previewAsSeeker,
+        isHostActuallyHider: isHostActuallyHider,
+        onTogglePreviewAsSeeker: () {
+          Navigator.of(sheetCtx).pop();
+          onTogglePreviewAsSeeker();
+        },
+        onSwapServerHider: (uid) {
+          Navigator.of(sheetCtx).pop();
+          onSwapServerHider(uid);
+        },
+        onJumpPhase: (phase, {devDurationSec}) {
+          Navigator.of(sheetCtx).pop();
+          onJumpPhase(phase, devDurationSec: devDurationSec);
+        },
+        onExpireTimer: () {
+          Navigator.of(sheetCtx).pop();
+          onExpireTimer();
+        },
+        onClearZone: () {
+          Navigator.of(sheetCtx).pop();
+          onClearZone();
+        },
+        onResetRound: () {
+          Navigator.of(sheetCtx).pop();
+          onResetRound();
+        },
+        onSimulateHiderGps: onSimulateHiderGps == null
+            ? null
+            : () {
+                Navigator.of(sheetCtx).pop();
+                onSimulateHiderGps();
+              },
+        onSimulateSeekerGps: onSimulateSeekerGps == null
+            ? null
+            : () {
+                Navigator.of(sheetCtx).pop();
+                onSimulateSeekerGps();
+              },
+        onSimulateSeekerTransitInZone: onSimulateSeekerTransitInZone == null
+            ? null
+            : () {
+                Navigator.of(sheetCtx).pop();
+                onSimulateSeekerTransitInZone();
+              },
+        onSimulateSeekerWalkInZone: onSimulateSeekerWalkInZone == null
+            ? null
+            : () {
+                Navigator.of(sheetCtx).pop();
+                onSimulateSeekerWalkInZone();
+              },
+        onSendTestPush: onSendTestPush == null
+            ? null
+            : () {
+                Navigator.of(sheetCtx).pop();
+                onSendTestPush();
+              },
+        tricksterCharges: tricksterCharges,
+        onToggleTrickster: onToggleTrickster == null
+            ? null
+            : () {
+                Navigator.of(sheetCtx).pop();
+                onToggleTrickster();
+              },
+      ),
     ),
   );
 }

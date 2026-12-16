@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'app/design_tokens.dart';
 import 'app/router.dart';
 import 'app/theme.dart';
 import 'core/services/push_notification_service.dart';
@@ -101,6 +102,19 @@ class _HideAndSeekAppState extends ConsumerState<HideAndSeekApp> {
       debugShowCheckedModeBanner: false,
       theme: JetLagTheme.light(),
       routerConfig: _router,
+      builder: (context, child) {
+        if (child == null) return const SizedBox.shrink();
+        return ColoredBox(
+          color: JetLagColors.midnightNavy,
+          child: SafeArea(
+            top: false,
+            left: false,
+            right: false,
+            bottom: true,
+            child: child,
+          ),
+        );
+      },
     );
   }
 }

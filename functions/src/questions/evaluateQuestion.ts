@@ -18,7 +18,8 @@ export type HiderEvalStatusWire =
   | 'pending_reaction'
   | 'trickster_paused'
   | 'committed'
-  | 'fallback_manual';
+  | 'fallback_manual'
+  | 'cancelled';
 
 export interface LatLngPointWire {
   lat: number;

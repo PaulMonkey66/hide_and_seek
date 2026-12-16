@@ -23,9 +23,12 @@ import {
   applyTriggerPrivateEndgame,
   clearPrivateEndgameState,
   createInitialRoundDocs,
+  readPendingQuestionsToCancelInTx,
   stripUndefined,
+  writeCancelledQuestionsInTx,
   type CompletedRoundSummaryWire,
   type HiderPrivateStateWire,
+  type PendingCancelPlan,
   type RoundDocWire,
   type RoundPhaseWire,
 } from './roundLogic';
@@ -144,6 +147,7 @@ export const roundTransition = onCall(
 
       let writeRound = !roundSnap.exists;
       let writePrivate = !privateSnap.exists;
+      let pendingCancelPlan: PendingCancelPlan | null = null;
       let pendingPush: {
         uids: string[];
         title: string;
@@ -345,6 +349,10 @@ export const roundTransition = onCall(
           }
 
           case 'mark_found': {
+            pendingCancelPlan = await readPendingQuestionsToCancelInTx(
+              tx,
+              roundRef,
+            );
             roundDoc = applyMarkFound(roundDoc, { nowMs });
             writeRound = true;
             gameUpdates.status = 'active';
@@ -388,6 +396,20 @@ export const roundTransition = onCall(
                 'Only the host can abandon the game early.',
               );
             }
+            pendingCancelPlan = await readPendingQuestionsToCancelInTx(
+              tx,
+              roundRef,
+            );
+            if (roundSnap.exists) {
+              const cleanedRound: RoundDocWire = {
+                ...roundDoc,
+                updatedAtEpochMs: nowMs,
+              };
+              delete cleanedRound.activeQuestionId;
+              delete cleanedRound.latePauseQuestionId;
+              roundDoc = stripUndefined(cleanedRound);
+              writeRound = true;
+            }
             gameUpdates.status = 'abandoned';
             gameUpdates.phase = 'abandoned';
             gameUpdates.endedAtEpochMs = nowMs;
@@ -401,6 +423,16 @@ export const roundTransition = onCall(
               throw new HttpsError(
                 'invalid-argument',
                 `Invalid targetPhase: ${rawTarget}`,
+              );
+            }
+            if (
+              rawTarget === 'prep' ||
+              rawTarget === 'hiding' ||
+              rawTarget === 'found'
+            ) {
+              pendingCancelPlan = await readPendingQuestionsToCancelInTx(
+                tx,
+                roundRef,
               );
             }
             const devDurationRaw = payload.devDurationSec;
@@ -480,6 +512,10 @@ export const roundTransition = onCall(
 
           case 'dev_reset_round': {
             requireDevHost();
+            pendingCancelPlan = await readPendingQuestionsToCancelInTx(
+              tx,
+              roundRef,
+            );
             const fresh = createInitialRoundDocs({
               roundNumber,
               hiderUid: roundDoc.hiderUid,
@@ -537,6 +573,7 @@ export const roundTransition = onCall(
       if (writePrivate) {
         tx.set(privateRef, stripUndefined(privateDoc));
       }
+      writeCancelledQuestionsInTx(tx, pendingCancelPlan, nowMs);
       tx.update(gameRef, stripUndefined(gameUpdates));
 
       return {

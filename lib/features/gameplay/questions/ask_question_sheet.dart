@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -36,15 +37,21 @@ Future<bool?> showAskQuestionSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
-    builder: (ctx) => AskQuestionSheetBody(
-      session: session,
-      roundId: roundId,
-      def: def,
-      askCountForDef: askCountForDef,
-      canAsk: canAsk,
-      isDevMode: isDevMode,
-      liveSeekerLatLng: liveSeekerLatLng,
-      remainingStations: remainingStations,
+    builder: (ctx) => SafeArea(
+      top: false,
+      left: false,
+      right: false,
+      bottom: true,
+      child: AskQuestionSheetBody(
+        session: session,
+        roundId: roundId,
+        def: def,
+        askCountForDef: askCountForDef,
+        canAsk: canAsk,
+        isDevMode: isDevMode,
+        liveSeekerLatLng: liveSeekerLatLng,
+        remainingStations: remainingStations,
+      ),
     ),
   );
 }
@@ -278,7 +285,11 @@ class _AskQuestionSheetBodyState extends ConsumerState<AskQuestionSheetBody> {
         16,
         14,
         16,
-        16 + MediaQuery.of(context).viewInsets.bottom,
+        16 +
+            math.max(
+              MediaQuery.of(context).viewInsets.bottom,
+              MediaQuery.of(context).padding.bottom,
+            ),
       ),
       child: SingleChildScrollView(
         child: Column(

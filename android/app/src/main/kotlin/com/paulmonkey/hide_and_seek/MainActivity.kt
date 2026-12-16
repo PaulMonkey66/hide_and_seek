@@ -7,12 +7,18 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Insets
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import kotlin.math.max
 
 class MainActivity : FlutterActivity() {
     companion object {
@@ -24,6 +30,7 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         createAlertsNotificationChannel()
+        applyBottomSystemBarInsets()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -32,15 +39,63 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             METHOD_CHANNEL,
         ).setMethodCallHandler { call, result ->
-            if (call.method == "showForegroundAlert") {
-                val title = call.argument<String>("title") ?: "Hide + Seek Alert"
-                val body = call.argument<String>("body") ?: ""
-                val isEndgame = call.argument<Boolean>("isEndgame") ?: false
-                result.success(showForegroundHeadsUp(title, body, isEndgame))
-            } else {
-                result.notImplemented()
+            when (call.method) {
+                "showForegroundAlert" -> {
+                    val title = call.argument<String>("title") ?: "Hide + Seek Alert"
+                    val body = call.argument<String>("body") ?: ""
+                    val isEndgame = call.argument<Boolean>("isEndgame") ?: false
+                    result.success(showForegroundHeadsUp(title, body, isEndgame))
+                }
+                "clearAlerts" -> {
+                    getSystemService(NotificationManager::class.java)?.cancelAll()
+                    result.success(true)
+                }
+                else -> result.notImplemented()
             }
         }
+    }
+
+    private fun applyBottomSystemBarInsets() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val content = findViewById<View>(android.R.id.content) ?: return
+        content.setBackgroundColor(Color.parseColor("#1D263B"))
+        window.insetsController?.setSystemBarsAppearance(
+            0,
+            WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+        )
+        content.setOnApplyWindowInsetsListener { view, insets ->
+            val nav = insets.getInsets(WindowInsets.Type.navigationBars())
+            val tappable = insets.getInsets(WindowInsets.Type.tappableElement())
+            val ime = insets.getInsets(WindowInsets.Type.ime())
+            val bottomBar = max(nav.bottom, tappable.bottom)
+            val applyBottom = if (ime.bottom > bottomBar) 0 else bottomBar
+            view.setPadding(0, 0, 0, applyBottom)
+            if (applyBottom > 0) {
+                val mandatory = insets.getInsets(WindowInsets.Type.mandatorySystemGestures())
+                val gest = insets.getInsets(WindowInsets.Type.systemGestures())
+                WindowInsets.Builder(insets)
+                    .setInsets(
+                        WindowInsets.Type.navigationBars(),
+                        Insets.of(nav.left, nav.top, nav.right, 0),
+                    )
+                    .setInsets(
+                        WindowInsets.Type.tappableElement(),
+                        Insets.of(tappable.left, tappable.top, tappable.right, 0),
+                    )
+                    .setInsets(
+                        WindowInsets.Type.mandatorySystemGestures(),
+                        Insets.of(mandatory.left, mandatory.top, mandatory.right, 0),
+                    )
+                    .setInsets(
+                        WindowInsets.Type.systemGestures(),
+                        Insets.of(gest.left, gest.top, gest.right, 0),
+                    )
+                    .build()
+            } else {
+                insets
+            }
+        }
+        content.requestApplyInsets()
     }
 
     private fun createAlertsNotificationChannel() {

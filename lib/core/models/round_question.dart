@@ -25,7 +25,8 @@ enum RoundQuestionStatus {
   answered('answered', 'ANSWERED'),
   cannotAnswer('cannot_answer', 'CANNOT ANSWER'),
   timedOut('timed_out', 'TIMED OUT'),
-  vetoed('vetoed', 'VETOED');
+  vetoed('vetoed', 'VETOED'),
+  cancelled('cancelled', 'CANCELLED');
 
   const RoundQuestionStatus(this.wireValue, this.badgeLabel);
 
@@ -269,7 +270,8 @@ enum HiderEvalStatus {
   pendingReaction('pending_reaction'),
   tricksterPaused('trickster_paused'),
   committed('committed'),
-  fallbackManual('fallback_manual');
+  fallbackManual('fallback_manual'),
+  cancelled('cancelled');
 
   const HiderEvalStatus(this.wireValue);
 

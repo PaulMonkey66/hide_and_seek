@@ -1,3 +1,4 @@
+import type { DocumentReference, Transaction } from 'firebase-admin/firestore';
 import type { GameScaleWire, UnitSystemWire } from './gameLobbyLogic';
 
 export type RoundPhaseWire = 'prep' | 'hiding' | 'seeking' | 'endgame' | 'found';
@@ -622,4 +623,89 @@ export function applyDevSwapHider(
       updatedAtEpochMs: params.nowMs,
     }),
   };
+}
+
+const CANCELABLE_EVAL_STATUSES = new Set([
+  'awaiting_mode_choice',
+  'pending_confirm',
+  'pending_reaction',
+  'trickster_paused',
+]);
+
+export interface PendingCancelPlan {
+  questions: Array<{
+    ref: DocumentReference;
+    data: Record<string, unknown>;
+  }>;
+  evals: Array<{
+    ref: DocumentReference;
+    data: Record<string, unknown>;
+  }>;
+}
+
+/**
+ * Reads all `pending` questions and their open Hider evaluation docs in the
+ * current Firestore transaction (must run BEFORE any writes in the tx).
+ */
+export async function readPendingQuestionsToCancelInTx(
+  tx: Transaction,
+  roundRef: DocumentReference,
+): Promise<PendingCancelPlan> {
+  const pendingSnap = await tx.get(
+    roundRef.collection('questions').where('status', '==', 'pending'),
+  );
+  if (pendingSnap.empty) {
+    return { questions: [], evals: [] };
+  }
+  const evalRefs = pendingSnap.docs.map((qDoc) =>
+    roundRef.collection('hiderPrivate').doc(`eval_${qDoc.id}`),
+  );
+  const evalSnaps = await Promise.all(evalRefs.map((ref) => tx.get(ref)));
+  const evals: PendingCancelPlan['evals'] = [];
+  for (let i = 0; i < evalSnaps.length; i++) {
+    const snap = evalSnaps[i];
+    if (!snap.exists) continue;
+    const data = snap.data() as Record<string, unknown>;
+    if (CANCELABLE_EVAL_STATUSES.has(String(data.status ?? ''))) {
+      evals.push({ ref: evalRefs[i], data });
+    }
+  }
+  return {
+    questions: pendingSnap.docs.map((d) => ({
+      ref: d.ref,
+      data: d.data() as Record<string, unknown>,
+    })),
+    evals,
+  };
+}
+
+/**
+ * Marks all pre-fetched pending questions as `'cancelled'` and strips
+ * `autoSendAtEpochMs` from any open `hiderPrivate/eval_*` docs.
+ */
+export function writeCancelledQuestionsInTx(
+  tx: Transaction,
+  plan: PendingCancelPlan | null,
+  nowMs: number,
+): void {
+  if (!plan) return;
+  for (const q of plan.questions) {
+    tx.set(
+      q.ref,
+      stripUndefined({
+        ...q.data,
+        status: 'cancelled',
+        updatedAtEpochMs: nowMs,
+      }),
+    );
+  }
+  for (const ev of plan.evals) {
+    const nextEval: Record<string, unknown> = {
+      ...ev.data,
+      status: 'cancelled',
+      updatedAtEpochMs: nowMs,
+    };
+    delete nextEval.autoSendAtEpochMs;
+    tx.set(ev.ref, stripUndefined(nextEval));
+  }
 }

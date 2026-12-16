@@ -142,6 +142,8 @@ abstract class PushMessagingGateway {
   Future<void> saveTokenForUser({required String uid, required String token});
 
   Future<void> displayForegroundHeadsUp(IncomingPushAlert alert);
+
+  Future<void> clearNativeAlerts();
 }
 
 /// Production FCM + Firestore `users/{uid}/private/pushTokens` gateway.
@@ -227,6 +229,16 @@ class FirebasePushMessagingGateway implements PushMessagingGateway {
         'body': alert.body,
         'isEndgame': alert.isEndgame,
       });
+    } catch (_) {
+      // Ignore in headless tests without Android platform channel.
+    }
+  }
+
+  @override
+  Future<void> clearNativeAlerts() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _alertsChannel.invokeMethod<bool>('clearAlerts');
     } catch (_) {
       // Ignore in headless tests without Android platform channel.
     }
@@ -350,6 +362,16 @@ class PushNotificationController extends StateNotifier<PushNotificationState> {
 
   void dismissActiveAlert() {
     state = state.copyWith(clearActiveAlert: true);
+  }
+
+  /// Dismisses any lingering in-app banner & OS notifications for an ended game.
+  Future<void> clearAlertsForGame(String gameId) async {
+    final activeGameId = state.activeAlert?.gameId;
+    if (state.activeAlert != null &&
+        (activeGameId == null || activeGameId == gameId)) {
+      state = state.copyWith(clearActiveAlert: true);
+    }
+    await _gateway.clearNativeAlerts();
   }
 
   void consumePendingOpenGameId() {

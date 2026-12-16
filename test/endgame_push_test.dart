@@ -75,6 +75,9 @@ class _FakePushGateway implements PushMessagingGateway {
     headsUpShown.add(alert);
   }
 
+  @override
+  Future<void> clearNativeAlerts() async {}
+
   Future<void> dispose() async {
     await refreshCtrl.close();
     await fgCtrl.close();

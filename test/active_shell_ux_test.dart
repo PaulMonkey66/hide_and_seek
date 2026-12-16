@@ -206,9 +206,13 @@ class _UxQuestionRepo implements QuestionRepository {
     bool cannotAnswer = false,
   }) async {}
 
+  int checkTimeoutCalls = 0;
+
   @override
-  Future<bool> checkTimeout({required String gameId, String? questionId}) async =>
-      false;
+  Future<bool> checkTimeout({required String gameId, String? questionId}) async {
+    checkTimeoutCalls++;
+    return false;
+  }
 
   @override
   Future<String> saveVaultPhoto({
@@ -392,6 +396,13 @@ class _UxPushGateway implements PushMessagingGateway {
 
   @override
   Future<void> displayForegroundHeadsUp(IncomingPushAlert alert) async {}
+
+  @override
+  Future<void> clearNativeAlerts() async {
+    clearNativeAlertsCalls++;
+  }
+
+  int clearNativeAlertsCalls = 0;
 
   Future<void> dispose() async {
     await fgCtrl.close();
@@ -604,6 +615,249 @@ void main() {
       await tester.tap(find.byKey(const Key('clickable_foreground_push_banner')));
       await tester.pumpAndSettle();
       expect(find.byType(HiderAnswerSheetBody), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Found phase suppresses stale overdue Radar banner, skips checkTimeout, and clears native/foreground alerts',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(412, 915));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final region = (await _UxRegionRepo().loadRegion('lower_mainland_bc'))!;
+      final areaPack = AreaPackTemplates.northShoreOnly(
+        ownerUid: 'u_hider',
+        region: region,
+      );
+      const foundSession = GameSession(
+        gameId: 'g_found',
+        roomCode: 'FOUND1',
+        hostUid: 'u_hider',
+        status: GameStatus.active,
+        phase: 'found',
+        roundNumber: 1,
+        currentRoundId: 'round_1',
+        currentHiderUid: 'u_hider',
+        scale: GameScale.small,
+        unitSystem: 'metric',
+        answeringPolicy: AnsweringPolicy(),
+        etaDefaultEnabled: false,
+        snapshotPaths: GameSnapshotPaths(
+          areaPackPath: 'games/g_found/areaPackSnapshot.json',
+          cardPackPath: 'games/g_found/cardPackSnapshot.json',
+        ),
+        areaPackSummary: AreaPackSummary(
+          sourcePackId: 'p1',
+          name: 'North Shore Only',
+          regionId: 'lower_mainland_bc',
+          municipalityCount: 3,
+          areaSqKm: 296,
+          stationCount: 4,
+          poiCount: 1,
+        ),
+        cardPackSummary: CardPackSummary(
+          sourcePackId: 'c1',
+          name: 'Base',
+          includesExpansion1: false,
+          totalCardCopies: 100,
+        ),
+        players: [
+          GamePlayer(
+            uid: 'u_hider',
+            displayName: 'Scott',
+            role: PlayerRole.hider,
+            joinedAtEpochMs: 1,
+          ),
+          GamePlayer(
+            uid: 'u_seeker',
+            displayName: 'Sarah',
+            role: PlayerRole.seeker,
+            joinedAtEpochMs: 2,
+          ),
+        ],
+        playerUids: ['u_hider', 'u_seeker'],
+        rotationOrder: ['u_hider', 'u_seeker'],
+      );
+      const foundRound = RoundState(
+        roundId: 'round_1',
+        roundNumber: 1,
+        hiderUid: 'u_hider',
+        seekerUids: ['u_seeker'],
+        phase: RoundPhase.found,
+        scale: GameScale.small,
+        unitSystem: 'metric',
+        zoneRadiusMeters: 500,
+        hidingZoneLocked: true,
+        finalRawHidingSec: 1200,
+        timers: RoundTimers(
+          prepStartedAtEpochMs: 900_000,
+          prepEndsAtEpochMs: 1_500_000,
+          seekingStartedAtEpochMs: 950_000,
+          foundAtEpochMs: nowMs,
+        ),
+      );
+      const staleOverdueRadar = RoundQuestion(
+        questionId: 'q_stale_radar',
+        roundId: 'round_1',
+        questionDefId: 'radar_02_1km',
+        category: QuestionCategory.radar,
+        title: '1 km Radar',
+        promptText: 'Are you within 1 km of me?',
+        askCountForDef: 1,
+        status: RoundQuestionStatus.pending,
+        askedByUid: 'u_seeker',
+        askedByName: 'Sarah',
+        askedAtEpochMs: nowMs - 400_000,
+        dueAtEpochMs: nowMs - 100_000,
+        timeLimitSec: 300,
+        rewardDraw: 2,
+        rewardKeep: 1,
+      );
+      final qRepo = _UxQuestionRepo(const [staleOverdueRadar]);
+      final gateway = _UxPushGateway();
+      addTearDown(gateway.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(_UxAuthRepo()),
+            gameRepositoryProvider.overrideWithValue(
+              _UxGameRepo(foundSession, areaPack),
+            ),
+            regionRepositoryProvider.overrideWithValue(_UxRegionRepo()),
+            gtfsRepositoryProvider.overrideWithValue(_UxGtfsRepo()),
+            roundRepositoryProvider.overrideWithValue(
+              _UxRoundRepo(foundRound, privState),
+            ),
+            questionRepositoryProvider.overrideWithValue(qRepo),
+            liveLocationRepositoryProvider.overrideWithValue(_UxLiveRepo()),
+            pushMessagingGatewayProvider.overrideWithValue(gateway),
+            gameCatalogProvider.overrideWith(
+              (ref) async => const GameCatalog(
+                questions: [],
+                cards: [],
+                okaihauExpressLyrics: '',
+                optionalQuestions: [],
+              ),
+            ),
+            serverClockOffsetProvider.overrideWith((ref) => Stream.value(0)),
+            clockTickEpochMsProvider.overrideWith(
+              (ref) => Stream.value(nowMs),
+            ),
+            unclutteredMapStyleProvider.overrideWith((ref) => '[]'),
+            gameMapSurfaceBuilderProvider.overrideWithValue(
+              (context, cfg) => const ColoredBox(color: Color(0xFF9EC6DC)),
+            ),
+          ],
+          child: const MaterialApp(
+            home: ActiveGameShellScreen(gameId: 'g_found'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Ended round must never show pending question banner, timeout check, or stale alert.
+      expect(find.byKey(const Key('pinned_active_question_banner')), findsNothing);
+      expect(qRepo.checkTimeoutCalls, 0);
+      expect(gateway.clearNativeAlertsCalls, greaterThanOrEqualTo(1));
+
+      // Even if a lingering FCM question alert arrives for this ended game, hide the banner.
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ActiveGameShellScreen)),
+      );
+      await container
+          .read(pushNotificationControllerProvider.notifier)
+          .initializeForUser('u_hider');
+      gateway.fgCtrl.add(
+        const IncomingPushAlert(
+          id: 'fg_stale_radar',
+          type: 'question_asked',
+          title: 'New Question (RADAR)',
+          body: '1 km Radar — 5m timer started!',
+          gameId: 'g_found',
+          questionId: 'q_stale_radar',
+          receivedAtEpochMs: nowMs + 100,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('clickable_foreground_push_banner')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'HiderAnswerSheetBody respects bottom system padding and locks cancelled questions',
+    (tester) async {
+      const cancelledQuestion = RoundQuestion(
+        questionId: 'q_cancelled_1',
+        roundId: 'round_1',
+        questionDefId: 'radar_02_1km',
+        category: QuestionCategory.radar,
+        title: '1 km Radar',
+        promptText: 'Are you within 1 km of me?',
+        askCountForDef: 1,
+        status: RoundQuestionStatus.cancelled,
+        askedByUid: 'u_seeker',
+        askedByName: 'Sarah',
+        askedAtEpochMs: nowMs - 60_000,
+        dueAtEpochMs: nowMs - 10_000,
+        timeLimitSec: 300,
+        rewardDraw: 2,
+        rewardKeep: 1,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            questionRepositoryProvider.overrideWithValue(
+              _UxQuestionRepo(const [cancelledQuestion]),
+            ),
+            gameCatalogProvider.overrideWith(
+              (ref) async => const GameCatalog(
+                questions: [],
+                cards: [],
+                okaihauExpressLyrics: '',
+                optionalQuestions: [],
+              ),
+            ),
+            serverClockOffsetProvider.overrideWith((ref) => Stream.value(0)),
+            clockTickEpochMsProvider.overrideWith(
+              (ref) => Stream.value(nowMs),
+            ),
+          ],
+          child: const MediaQuery(
+            data: MediaQueryData(
+              size: Size(412, 915),
+              padding: EdgeInsets.only(bottom: 48),
+            ),
+            child: MaterialApp(
+              home: Scaffold(
+                body: HiderAnswerSheetBody(
+                  gameId: 'g_ux',
+                  question: cancelledQuestion,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('QUESTION CANCELLED'), findsOneWidget);
+      expect(find.text('Close'), findsOneWidget);
+      expect(find.text('Yes'), findsNothing);
+
+      final padWidget = tester.widget<Padding>(
+        find
+            .ancestor(
+              of: find.byType(SingleChildScrollView),
+              matching: find.byType(Padding),
+            )
+            .first,
+      );
+      expect(padWidget.padding, const EdgeInsets.fromLTRB(16, 14, 16, 64));
     },
   );
 }

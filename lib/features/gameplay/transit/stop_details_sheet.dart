@@ -17,14 +17,21 @@ Future<void> showStopDetailsSheet(BuildContext context, TransitHub hub) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (ctx) => DraggableScrollableSheet(
-      initialChildSize: 0.62,
-      minChildSize: 0.38,
-      maxChildSize: 0.90,
-      expand: false,
-      builder: (_, scrollController) =>
-          StopDetailsSheet(hub: hub, scrollController: scrollController),
+    builder: (ctx) => SafeArea(
+      top: false,
+      left: false,
+      right: false,
+      bottom: true,
+      child: DraggableScrollableSheet(
+        initialChildSize: 0.62,
+        minChildSize: 0.38,
+        maxChildSize: 0.90,
+        expand: false,
+        builder: (_, scrollController) =>
+            StopDetailsSheet(hub: hub, scrollController: scrollController),
+      ),
     ),
   );
 }

@@ -33,7 +33,14 @@ export const onQuestionTimeout = onSchedule(
 
     for (const gameSnap of activeGames.docs) {
       const gameData = gameSnap.data() as Record<string, unknown>;
-      if (String(gameData.phase ?? '') !== 'seeking') continue;
+      const gameStatus = String(gameData.status ?? '');
+      const gamePhase = String(gameData.phase ?? '');
+      if (
+        gameStatus !== 'active' ||
+        (gamePhase !== 'seeking' && gamePhase !== 'endgame')
+      ) {
+        continue;
+      }
 
       const roundNumber = Number(gameData.roundNumber ?? 1) || 1;
       const roundId = String(gameData.currentRoundId ?? `round_${roundNumber}`);
@@ -41,6 +48,12 @@ export const onQuestionTimeout = onSchedule(
       const roundPre = await roundRef.get();
       if (!roundPre.exists) continue;
       const preRoundData = roundPre.data() as RoundDocWire;
+      if (
+        preRoundData.phase !== 'seeking' &&
+        preRoundData.phase !== 'endgame'
+      ) {
+        continue;
+      }
       const activeQuestionId = preRoundData.activeQuestionId;
       if (!activeQuestionId) continue;
 
@@ -75,12 +88,32 @@ export const onQuestionTimeout = onSchedule(
 
       // 2. Otherwise enforce hard 5/10/20m deadline -> clock pause.
       const outcome = await db.runTransaction(async (tx) => {
+        const freshGameSnap = await tx.get(gameSnap.ref);
         const freshRoundSnap = await tx.get(roundRef);
         const qRef = roundRef.collection('questions').doc(activeQuestionId);
         const qSnap = await tx.get(qRef);
-        if (!freshRoundSnap.exists || !qSnap.exists) return null;
+        if (!freshGameSnap.exists || !freshRoundSnap.exists || !qSnap.exists) {
+          return null;
+        }
 
+        const freshGame = freshGameSnap.data() as Record<string, unknown>;
+        const freshStatus = String(freshGame.status ?? '');
+        const freshPhase = String(freshGame.phase ?? '');
+        const freshRoundNumber = Number(freshGame.roundNumber ?? 1) || 1;
+        const freshRoundId = String(
+          freshGame.currentRoundId ?? `round_${freshRoundNumber}`,
+        );
         const roundDoc = freshRoundSnap.data() as RoundDocWire;
+        if (
+          freshStatus !== 'active' ||
+          (freshPhase !== 'seeking' && freshPhase !== 'endgame') ||
+          freshRoundId !== roundId ||
+          (roundDoc.phase !== 'seeking' && roundDoc.phase !== 'endgame') ||
+          roundDoc.activeQuestionId !== activeQuestionId
+        ) {
+          return null;
+        }
+
         const qDoc = qSnap.data() as QuestionDocWire;
         const res = applyQuestionTimeout(roundDoc, qDoc, nowMs);
         if (!res.changed) return null;

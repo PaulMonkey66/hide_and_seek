@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.16.1+31` |
-| **Last Completed Step** | **Step 16.1 (`v0.16.1+31`):** Active Game UX Optimization — Full-Screen Map + Expandable Dock (1A), Pinned Clickable Question & Push Banners + Notification Deep-Linking (2A), Clean AppBar Phase Pill (3A), Compact AppBar `GPS ●` Badge & Attention-Only Banner (4A) |
+| **Current App Version** | `0.16.2+32` |
+| **Last Completed Step** | **Step 16.2 (`v0.16.2+32`):** Bugfix — Stop Post-Found Question Notifications (server/client cancellation + scheduler & function guards + native alert cleanup) & Fix Tablet Bottom System Bar Overlap (`MainActivity.kt` `tappableElement`/`navigationBars` insets + global `SafeArea` + sheet bottom padding) |
 | **Next Step to Build** | **Step 16B:** Hunch Marking, Team Scratchpad, Station Triage & Endgame Search Coverage (Options A, B & D) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.16.1+31` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`) (`versionCode=31`) |
-| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & `+31` build monotonic) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (v0.16.1+31 Active UX Optimization) |
-| **Open Blockers / Pending User Inputs** | None — test the new full-screen map, expandable bottom dock, 1-tap clickable question/push banners, and clean AppBar `HIDING`/`SEEKING` & `GPS ●` pills on Pixel 9 Pro XL + Galaxy Tab S10+; Step 16B ready next. |
+| **Last Installed on Pixel 9 Pro XL** | `v0.16.2+32` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched on both Pixel 9 Pro XL (`4A181FDAS002ED`) and Galaxy Tab S10+ (`R5GYB35AZED`) (`versionCode=32`) |
+| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & `+32` build monotonic) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (v0.16.2+32 Post-Found Alerts & Tablet Inset Fix) |
+| **Open Blockers / Pending User Inputs** | None — verify on Galaxy Tab S10+ & Pixel 9 Pro XL that bottom navigation/taskbar no longer overlaps the dock/sheets and zero question notifications arrive after a round is marked Found; Step 16B ready next. |
 
 ---
 
@@ -68,6 +68,27 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.16.2+32 — 2026-12-16 — Bugfix: Stop Post-Found Question Notifications & Fix Tablet Bottom System Bar Overlap
+* **Summary of Changes:**
+  * **Stop Post-Found / Post-End Question Notifications ([roundLogic.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/roundLogic.ts), [roundTransitions.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/roundTransitions.ts), [createGame.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/createGame.ts), [questionLogic.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/questions/questionLogic.ts), [questionActions.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/questions/questionActions.ts), [onQuestionTimeout.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/questions/onQuestionTimeout.ts), [checkEndgame.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/location/checkEndgame.ts)):**
+    * Added `'cancelled'` wire status (`RoundQuestionStatus.cancelled` / `HiderEvalStatus.cancelled`) and shared transaction helpers (`readPendingQuestionsToCancelInTx` + `writeCancelledQuestionsInTx`) to immediately cancel any open `pending` question and strip `autoSendAtEpochMs` from `hiderPrivate/eval_*` docs on `mark_found`, `abandon_game`, `leave_game` (host), `dev_reset_round`, and `dev_set_phase` (`prep` / `hiding` / `found`).
+    * Hardened `onQuestionTimeout`, `executeCommitAutoSend`, `questionAction`, `applyQuestionTimeout`, and `checkEndgame` to verify inside their Firestore transactions that the game is active/paused, current round ID matches, and `round.phase` is strictly `'seeking'` or `'endgame'` before touching state or sending pushes.
+    * Updated [push_notification_service.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/services/push_notification_service.dart), [active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart), [investigation_book_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/investigation_book_screen.dart), and [hider_answer_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/questions/hider_answer_sheet.dart) to gate active questions strictly to live `seeking`/`endgame` rounds, hide stale question/endgame banners, clear Android notification tray alerts (`clearAlerts` / `clearAlertsForGame`), skip overdue `checkTimeout` RPCs when ended, and show a closed notice if viewing a cancelled/answered question.
+  * **Fix Android Tablet & Phone Bottom System Bar Overlap ([MainActivity.kt](file:///c:/Project%20Files/hide_and_seek/android/app/src/main/kotlin/com/paulmonkey/hide_and_seek/MainActivity.kt), [main.dart](file:///c:/Project%20Files/hide_and_seek/lib/main.dart), modal sheets):**
+    * Added `applyBottomSystemBarInsets()` in `MainActivity.kt` (Android API 30+) measuring `max(navigationBars().bottom, tappableElement().bottom)` so Samsung One UI `TaskbarWindow` (`96px` / `48dp` even when `navigationBars` reports `visible=false`) and Pixel navigation bars cleanly pad `android.R.id.content` in `#1D263B` Midnight Navy (with light nav icons and `ime` keyboard handoff) and zero consumed bottom insets to avoid double-padding.
+    * Wrapped `MaterialApp.router` in a bottom `SafeArea` (`main.dart`) plus added `SafeArea` + `math.max(viewInsets.bottom, padding.bottom)` across `hider_answer_sheet.dart`, `ask_question_sheet.dart`, `dev_tools_sheet.dart`, `remaining_stations_drawer.dart`, `stop_details_sheet.dart`, `hiding_zone_picker_sheet.dart`, and `photo_vault_sheet.dart`.
+* **Files Added / Modified:**
+  * Modified Backend: `functions/src/game/roundLogic.ts`, `functions/src/game/roundTransitions.ts`, `functions/src/game/createGame.ts`, `functions/src/questions/questionLogic.ts`, `functions/src/questions/evaluateQuestion.ts`, `functions/src/questions/questionActions.ts`, `functions/src/questions/onQuestionTimeout.ts`, `functions/src/location/checkEndgame.ts`, `functions/src/questions/questionLogic.test.ts`.
+  * Modified Android & Flutter: `android/app/src/main/kotlin/com/paulmonkey/hide_and_seek/MainActivity.kt`, `lib/main.dart`, `lib/core/models/round_question.dart`, `lib/core/services/push_notification_service.dart`, `lib/features/game_lobby/active_game_shell_screen.dart`, `lib/features/gameplay/questions/investigation_book_screen.dart`, `lib/features/gameplay/questions/hider_answer_sheet.dart`, `lib/features/gameplay/questions/ask_question_sheet.dart`, `lib/features/gameplay/questions/photo_vault_sheet.dart`, `lib/features/gameplay/state/dev_tools_sheet.dart`, `lib/features/gameplay/map/remaining_stations_drawer.dart`, `lib/features/gameplay/map/hiding_zone_picker_sheet.dart`, `lib/features/gameplay/transit/stop_details_sheet.dart`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `pubspec.yaml`.
+  * Modified Tests & Docs: `test/app_shell_test.dart`, `test/endgame_push_test.dart`, `test/active_shell_ux_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Tests & Device Verification:**
+  * Automated: `npm --prefix functions run build && npm --prefix functions test` (**46/46 Vitest passed**, 8/8 files); `flutter analyze` (**0 issues**); `flutter test` (**68/68 passed**).
+  * Firebase Deployment: `roundTransition`, `questionAction`, `onQuestionTimeout`, `updateLobbyAndStart`, and `checkEndgame` Cloud Functions v2 deployed to `hide-and-seek-van`.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`) & Galaxy Tab S10+ (`R5GYB35AZED`): Built `build\app\outputs\flutter-apk\app-debug.apk`, installed in-place (`adb install -r`), launched, and verified `versionCode=32` / `versionName=0.16.2`.
+  * iPhone 17 Pro (TestFlight): `Not triggered (Pixel-only)` — build `+32` kept strictly increasing.
+* **GitHub Backup:** Pending commit/push (`main`).
+* **Next Up / Notes for Next Session:** Build **Step 16B** — Hunch Marking, Team Scratchpad, Station Triage & Endgame Search Coverage (Options A, B & D).
 
 ### v0.16.1+31 — 2026-12-16 — Active Game UX Optimization (Expandable Dock, Clickable Question/Push Banners & Clean AppBar Pills)
 * **Summary of Changes:**

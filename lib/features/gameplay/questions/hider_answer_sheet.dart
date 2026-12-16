@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -28,9 +29,15 @@ Future<void> showHiderAnswerSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
-    builder: (ctx) => HiderAnswerSheetBody(
-      gameId: gameId,
-      question: question,
+    builder: (ctx) => SafeArea(
+      top: false,
+      left: false,
+      right: false,
+      bottom: true,
+      child: HiderAnswerSheetBody(
+        gameId: gameId,
+        question: question,
+      ),
     ),
   );
 }
@@ -270,7 +277,7 @@ class _HiderAnswerSheetBodyState extends ConsumerState<HiderAnswerSheetBody> {
         widget.question;
 
     final isOverdue = q.isOverdue(serverNowMs);
-    if (isOverdue && !q.isLate && !_timeoutTriggered) {
+    if (q.isPending && isOverdue && !q.isLate && !_timeoutTriggered) {
       _timeoutTriggered = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -345,7 +352,11 @@ class _HiderAnswerSheetBodyState extends ConsumerState<HiderAnswerSheetBody> {
         16,
         14,
         16,
-        16 + MediaQuery.of(context).viewInsets.bottom,
+        16 +
+            math.max(
+              MediaQuery.of(context).viewInsets.bottom,
+              MediaQuery.of(context).padding.bottom,
+            ),
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -510,182 +521,239 @@ class _HiderAnswerSheetBodyState extends ConsumerState<HiderAnswerSheetBody> {
               ),
             ],
             const SizedBox(height: 12),
-            if (eval != null && q.isPending && !_preferManualMode) ...[
-              _AutoEvalReactionCard(
-                question: q,
-                eval: eval,
-                serverNowMs: serverNowMs,
-                validAnswers: validAnswers,
-                tentaclesController: _tentaclesPoiCtrl,
-                busy: _busy,
-                onSendNow: () => _commitAutoSend(q),
-                onHold: () => _holdAutoSend(q),
-                onEvaluateNow: () => _evaluateNow(q),
-                onPreferManual: () => setState(() => _preferManualMode = true),
-                onLieTrickster: (ans) => _lieTrickster(q, ans),
-                onCardStub: _showCardStubMessage,
-              ),
-              const SizedBox(height: 12),
-            ],
-            if (q.category == QuestionCategory.photos) ...[
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton.icon(
-                    onPressed: _busy
-                        ? null
-                        : () => _pickPhoto(PhotoPickSource.camera),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: JetLagColors.midnightNavy,
-                      foregroundColor: JetLagColors.cardPureWhite,
-                    ),
-                    icon: const Icon(Icons.camera_alt_outlined, size: 17),
-                    label: const Text('Take Photo'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _busy
-                        ? null
-                        : () => _pickPhoto(PhotoPickSource.gallery),
-                    icon: const Icon(Icons.photo_library_outlined, size: 17),
-                    label: const Text('Gallery'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _busy ? null : _pickFromVault,
-                    icon: const Icon(Icons.collections_bookmark_outlined, size: 17),
-                    label: const Text('Pre-Taken Vault'),
-                  ),
-                ],
-              ),
-              if (hasPhotoReady) ...[
-                const SizedBox(height: 10),
-                ClipRRect(
+            if (!q.isPending) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: JetLagColors.cardPureWhite,
                   borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
-                  child: SizedBox(
-                    height: 160,
-                    width: double.infinity,
-                    child: _pickedPhoto != null
-                        ? Image.memory(
-                            Uint8List.fromList(_pickedPhoto!.bytes),
-                            fit: BoxFit.cover,
-                          )
-                        : Image.network(
-                            _selectedVaultItem!.photoUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Container(
-                              color: JetLagColors.cardPureWhite,
-                              alignment: Alignment.center,
-                              child: Text(
-                                'Vault Photo: ${_selectedVaultItem!.label}',
-                              ),
-                            ),
-                          ),
+                  border: Border.all(
+                    color: JetLagColors.midnightNavy.withValues(alpha: 0.2),
                   ),
                 ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _busy
-                        ? null
-                        : () => _submitAnswer(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'QUESTION ${q.status.badgeLabel}',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                        color: JetLagColors.midnightNavy,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'This question is closed because the round ended or it was already answered.',
+                      style: TextStyle(fontSize: 12.5),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: JetLagColors.midnightNavy,
+                          foregroundColor: JetLagColors.cardPureWhite,
+                        ),
+                        child: const Text('Close'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else ...[
+              if (eval != null && !_preferManualMode) ...[
+                _AutoEvalReactionCard(
+                  question: q,
+                  eval: eval,
+                  serverNowMs: serverNowMs,
+                  validAnswers: validAnswers,
+                  tentaclesController: _tentaclesPoiCtrl,
+                  busy: _busy,
+                  onSendNow: () => _commitAutoSend(q),
+                  onHold: () => _holdAutoSend(q),
+                  onEvaluateNow: () => _evaluateNow(q),
+                  onPreferManual: () =>
+                      setState(() => _preferManualMode = true),
+                  onLieTrickster: (ans) => _lieTrickster(q, ans),
+                  onCardStub: _showCardStubMessage,
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (q.category == QuestionCategory.photos) ...[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: _busy
+                          ? null
+                          : () => _pickPhoto(PhotoPickSource.camera),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: JetLagColors.midnightNavy,
+                        foregroundColor: JetLagColors.cardPureWhite,
+                      ),
+                      icon: const Icon(Icons.camera_alt_outlined, size: 17),
+                      label: const Text('Take Photo'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _busy
+                          ? null
+                          : () => _pickPhoto(PhotoPickSource.gallery),
+                      icon: const Icon(Icons.photo_library_outlined, size: 17),
+                      label: const Text('Gallery'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _pickFromVault,
+                      icon: const Icon(
+                        Icons.collections_bookmark_outlined,
+                        size: 17,
+                      ),
+                      label: const Text('Pre-Taken Vault'),
+                    ),
+                  ],
+                ),
+                if (hasPhotoReady) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                    child: SizedBox(
+                      height: 160,
+                      width: double.infinity,
+                      child: _pickedPhoto != null
+                          ? Image.memory(
+                              Uint8List.fromList(_pickedPhoto!.bytes),
+                              fit: BoxFit.cover,
+                            )
+                          : Image.network(
+                              _selectedVaultItem!.photoUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Container(
+                                color: JetLagColors.cardPureWhite,
+                                alignment: Alignment.center,
+                                child: Text(
+                                  'Vault Photo: ${_selectedVaultItem!.label}',
+                                ),
+                              ),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _busy
+                          ? null
+                          : () => _submitAnswer(
                               answerValue: _selectedVaultItem != null
                                   ? 'Photo (${_selectedVaultItem!.label})'
                                   : 'Photo Sent',
                             ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: JetLagColors.photosSkyBlue,
-                      foregroundColor: JetLagColors.cardPureWhite,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: JetLagColors.photosSkyBlue,
+                        foregroundColor: JetLagColors.cardPureWhite,
+                      ),
+                      icon: const Icon(Icons.send, size: 17),
+                      label: const Text('Send Photo Answer'),
                     ),
-                    icon: const Icon(Icons.send, size: 17),
-                    label: const Text('Send Photo Answer'),
+                  ),
+                ],
+              ] else if (q.category == QuestionCategory.tentacles) ...[
+                TextField(
+                  controller: _tentaclesPoiCtrl,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: 'Closest POI Name',
+                    hintText: 'e.g., Polygon Gallery / Burnaby Hospital',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(
+                        JetLagRadii.tileRadius,
+                      ),
+                    ),
                   ),
                 ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton(
+                      onPressed:
+                          _busy || _tentaclesPoiCtrl.text.trim().isEmpty
+                          ? null
+                          : () => _submitAnswer(
+                              answerValue: _tentaclesPoiCtrl.text.trim(),
+                            ),
+                      child: const Text('Submit Closest POI'),
+                    ),
+                    OutlinedButton(
+                      onPressed: _busy
+                          ? null
+                          : () => _submitAnswer(
+                              answerValue: 'Not within reach',
+                            ),
+                      child: const Text('Not within reach'),
+                    ),
+                  ],
+                ),
+              ] else ...[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final ans in validAnswers)
+                      FilledButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _submitAnswer(answerValue: ans),
+                        style: FilledButton.styleFrom(
+                          backgroundColor:
+                              ans.toLowerCase() == 'yes' ||
+                                  ans.toLowerCase() == 'closer' ||
+                                  ans.toLowerCase() == 'hotter'
+                              ? JetLagColors.measuringGreen
+                              : ans.toLowerCase() == 'null'
+                              ? JetLagColors.midnightNavy
+                              : JetLagColors.signalRed,
+                          foregroundColor: JetLagColors.cardPureWhite,
+                        ),
+                        child: Text(ans),
+                      ),
+                  ],
+                ),
               ],
-            ] else if (q.category == QuestionCategory.tentacles) ...[
+              const SizedBox(height: 10),
               TextField(
-                controller: _tentaclesPoiCtrl,
-                onChanged: (_) => setState(() {}),
+                controller: _noteCtrl,
                 decoration: InputDecoration(
-                  labelText: 'Closest POI Name',
-                  hintText: 'e.g., Polygon Gallery / Burnaby Hospital',
+                  isDense: true,
+                  labelText: 'Optional Clarification Note',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton(
-                    onPressed: _busy || _tentaclesPoiCtrl.text.trim().isEmpty
-                        ? null
-                        : () => _submitAnswer(
-                              answerValue: _tentaclesPoiCtrl.text.trim(),
-                            ),
-                    child: const Text('Submit Closest POI'),
-                  ),
-                  OutlinedButton(
-                    onPressed: _busy
-                        ? null
-                        : () => _submitAnswer(answerValue: 'Not within reach'),
-                    child: const Text('Not within reach'),
-                  ),
-                ],
-              ),
-            ] else ...[
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final ans in validAnswers)
-                    FilledButton(
-                      onPressed: _busy ? null : () => _submitAnswer(answerValue: ans),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: ans.toLowerCase() == 'yes' ||
-                                ans.toLowerCase() == 'closer' ||
-                                ans.toLowerCase() == 'hotter'
-                            ? JetLagColors.measuringGreen
-                            : ans.toLowerCase() == 'null'
-                            ? JetLagColors.midnightNavy
-                            : JetLagColors.signalRed,
-                        foregroundColor: JetLagColors.cardPureWhite,
-                      ),
-                      child: Text(ans),
-                    ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 10),
-            TextField(
-              controller: _noteCtrl,
-              decoration: InputDecoration(
-                isDense: true,
-                labelText: 'Optional Clarification Note',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: TextButton.icon(
-                onPressed: _busy
-                    ? null
-                    : () => _submitAnswer(
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => _submitAnswer(
                           answerValue: 'I cannot answer the question',
                           cannotAnswer: true,
                         ),
-                style: TextButton.styleFrom(
-                  foregroundColor: JetLagColors.signalRed,
+                  style: TextButton.styleFrom(
+                    foregroundColor: JetLagColors.signalRed,
+                  ),
+                  icon: const Icon(Icons.block, size: 17),
+                  label: const Text('I Cannot Answer (Endgame / Out of Bounds)'),
                 ),
-                icon: const Icon(Icons.block, size: 17),
-                label: const Text('I Cannot Answer (Endgame / Out of Bounds)'),
               ),
-            ),
+            ],
             if (_busy) const LinearProgressIndicator(minHeight: 3),
             if (_error != null)
               Padding(

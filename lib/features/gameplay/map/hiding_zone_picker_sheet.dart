@@ -27,12 +27,18 @@ Future<TransitHub?> showStationPickerSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
-    builder: (context) => _StationPickerSheet(
-      stations: stations,
-      title: title,
-      subtitle: subtitle,
-      currentStationId: currentStationId,
-      confirmVerb: confirmVerb,
+    builder: (context) => SafeArea(
+      top: false,
+      left: false,
+      right: false,
+      bottom: true,
+      child: _StationPickerSheet(
+        stations: stations,
+        title: title,
+        subtitle: subtitle,
+        currentStationId: currentStationId,
+        confirmVerb: confirmVerb,
+      ),
     ),
   );
 }

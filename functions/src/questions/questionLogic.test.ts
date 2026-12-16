@@ -229,6 +229,35 @@ describe('Step 14 questionLogic', () => {
     expect(cannotRes.question.cardRewardKeep).toBe(0);
   });
 
+  it('ignores question timeout when the round has already ended (phase === found)', () => {
+    const round = makeSeekingRound('small');
+    const qRes = createPendingQuestion({
+      round,
+      existingQuestions: [],
+      questionId: 'q_done',
+      questionDefId: 'radar_02_1km',
+      category: 'radar',
+      title: '1 km Radar',
+      promptText: 'Are you within 1 km?',
+      rewardDraw: 2,
+      rewardKeep: 1,
+      askedByUid: 'u_seeker1',
+      askedByName: 'Sarah',
+      answerModeRequested: 'manual',
+      seekerInput: {},
+      nowMs: 1_200_000,
+    });
+
+    const foundRound = {
+      ...qRes.round,
+      phase: 'found' as const,
+    };
+    const res = applyQuestionTimeout(foundRound, qRes.question, 1_900_000);
+    expect(res.changed).toBe(false);
+    expect(res.question.isLate).toBe(false);
+    expect(res.round.timers.pausedAtEpochMs).toBeUndefined();
+  });
+
   it('protects questions & events read-only to game players while hiderPrivate/vault stays Hider-only', () => {
     const rulesPath = path.resolve(__dirname, '../../../firestore.rules');
     const rulesText = fs.readFileSync(rulesPath, 'utf8');

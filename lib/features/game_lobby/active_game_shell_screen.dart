@@ -81,6 +81,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
   LatLng? _whatIfThermEnd;
   Set<String> _manualStruckStationIds = <String>{};
   String? _loadedStrikeKey;
+  String? _clearedEndedAlertsKey;
   bool _dockExpanded = false;
 
   Future<void> _loadManualStrikes(String gameId, String roundId) async {
@@ -286,6 +287,20 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
           Scaffold(body: Center(child: Text('Error loading game: $err'))),
       data: (session) {
         if (session == null || session.status == GameStatus.abandoned) {
+          if (session != null && session.status == GameStatus.abandoned) {
+            final endedKey = '${session.gameId}:abandoned';
+            if (_clearedEndedAlertsKey != endedKey) {
+              _clearedEndedAlertsKey = endedKey;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                unawaited(
+                  ref
+                      .read(pushNotificationControllerProvider.notifier)
+                      .clearAlertsForGame(session.gameId),
+                );
+              });
+            }
+          }
           return Scaffold(
             appBar: AppBar(title: const Text('Active Game')),
             body: Center(
@@ -325,13 +340,6 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                 )
                 .valueOrNull ??
             const <RoundQuestion>[];
-        RoundQuestion? activeQuestion;
-        for (final q in questions) {
-          if (q.isPending) {
-            activeQuestion = q;
-            break;
-          }
-        }
         final vaultItems = isActuallyHider
             ? (ref
                       .watch(
@@ -350,18 +358,6 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                     hiderPrivateStateProvider((
                       gameId: session.gameId,
                       roundId: roundId,
-                      isHider: true,
-                    )),
-                  )
-                  .valueOrNull
-            : null;
-        final activeEval = (isActuallyHider && activeQuestion != null)
-            ? ref
-                  .watch(
-                    hiderQuestionEvalProvider((
-                      gameId: session.gameId,
-                      roundId: roundId,
-                      questionId: activeQuestion.questionId,
                       isHider: true,
                     )),
                   )
@@ -401,6 +397,51 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
           isHider: isHider,
           hiderPrivate: hiderPrivate,
         );
+        final isRoundLiveForQuestions =
+            session.status != GameStatus.abandoned &&
+            session.status != GameStatus.completed &&
+            (viewerRound.phase == RoundPhase.seeking ||
+                viewerRound.phase == RoundPhase.endgame);
+
+        if (!isRoundLiveForQuestions &&
+            (viewerRound.phase == RoundPhase.found ||
+                session.status == GameStatus.completed)) {
+          final endedKey =
+              '${session.gameId}:$roundId:${viewerRound.phase.wireValue}:${session.status.wireValue}';
+          if (_clearedEndedAlertsKey != endedKey) {
+            _clearedEndedAlertsKey = endedKey;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              unawaited(
+                ref
+                    .read(pushNotificationControllerProvider.notifier)
+                    .clearAlertsForGame(session.gameId),
+              );
+            });
+          }
+        }
+
+        RoundQuestion? activeQuestion;
+        if (isRoundLiveForQuestions) {
+          for (final q in questions) {
+            if (q.isPending) {
+              activeQuestion = q;
+              break;
+            }
+          }
+        }
+        final activeEval = (isActuallyHider && activeQuestion != null)
+            ? ref
+                  .watch(
+                    hiderQuestionEvalProvider((
+                      gameId: session.gameId,
+                      roundId: roundId,
+                      questionId: activeQuestion.questionId,
+                      isHider: true,
+                    )),
+                  )
+                  .valueOrNull
+            : null;
 
         unawaited(_loadManualStrikes(session.gameId, roundId));
         if (round != null &&
@@ -832,6 +873,18 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
           });
         }
 
+        final rawActiveAlert = pushState.activeAlert;
+        final suppressEndedAlert =
+            rawActiveAlert != null &&
+            !isRoundLiveForQuestions &&
+            (rawActiveAlert.gameId == null ||
+                rawActiveAlert.gameId == session.gameId) &&
+            (rawActiveAlert.type == 'question_asked' ||
+                rawActiveAlert.type == 'question_timed_out' ||
+                rawActiveAlert.type == 'question_answered' ||
+                rawActiveAlert.type == 'endgame');
+        final visiblePushAlert = suppressEndedAlert ? null : rawActiveAlert;
+
         final hasGpsOrPushAttention =
             !trackingState.isTracking ||
             !trackingState.isOnline ||
@@ -1139,13 +1192,13 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
           ),
           body: Column(
             children: [
-              if (pushState.activeAlert != null)
+              if (visiblePushAlert != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
                   child: _ForegroundPushBanner(
-                    alert: pushState.activeAlert!,
+                    alert: visiblePushAlert,
                     onTap: () {
-                      final alert = pushState.activeAlert!;
+                      final alert = visiblePushAlert;
                       pushCtrl.dismissActiveAlert();
                       handleAlertTap(alert.type, alert.questionId);
                     },
