@@ -9,13 +9,13 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.12.3+25` |
-| **Last Completed Step** | **Step 12 (`v0.12.3+25`):** Background Permission Resume Refresh, `geolocator_android` Upgrade Fix & Decoupled Real-Time GPS Cadence |
-| **Next Step to Build** | **Step 13:** Private Hider-Only Endgame Detection & Push Notifications (FCM) |
-| **Last Installed on Pixel 9 Pro XL** | `v0.12.3+25` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched via USB (`ACCESS_BACKGROUND_LOCATION: granted=true` preserved) |
-| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS `NSLocationAlwaysAndWhenInUseUsageDescription` & `UIBackgroundModes: location` wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 12 patch @ `0.12.3+25`) |
-| **Open Blockers / Pending User Inputs** | Step 12 GPS real-time cadence & background permission refresh verified on Pixel 9 Pro XL; Step 13 FCM push notifications ready next. |
+| **Current App Version** | `0.13.0+26` |
+| **Last Completed Step** | **Step 13 (`v0.13.0+26`):** Private Hider-Only Endgame Detection (`checkEndgame` RTDB trigger) & Push Notifications (FCM) |
+| **Next Step to Build** | **Step 14:** End-to-End Question & Answer Flow (Manual Mode, Photos & Timers) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.13.0+26` (`com.paulmonkey.hideandseek`) installed in-place (`adb install -r`) & launched via USB (`ACCESS_BACKGROUND_LOCATION: granted=true` preserved) |
+| **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS `UIBackgroundModes: remote-notification` & APNs priority headers pre-wired) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 13 @ `0.13.0+26`) |
+| **Open Blockers / Pending User Inputs** | Step 13 Android notification prompt: Tap **Allow** on Pixel 9 Pro XL; Step 14 Photo/Camera permissions ready next; iOS APNs `.p8` key deferred until Milestone F. |
 
 ---
 
@@ -68,6 +68,23 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.13.0+26 — 2026-12-15 — Step 13: Private Hider-Only Endgame Detection & Push Notifications (FCM)
+* **Summary of Changes:**
+  * Built RTDB off-transit Endgame detection ([endgameLogic.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/location/endgameLogic.ts) + [checkEndgame.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/location/checkEndgame.ts)) watching `/liveLocations/{gameId}/seekers/{seekerUid}`: checks Haversine zone radius + off-transit walking speed (`<= 2.5 m/s` sustained `>= 20s` with implied teleport-spike rejection), writing `endgameTriggeredAtEpochMs` **strictly inside `rounds/{roundId}/hiderPrivate/state`** while keeping public `round.phase === 'seeking'` so Seekers see zero leak.
+  * Built reusable high-priority FCM push sender ([sendPush.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/notifications/sendPush.ts)) reading owner-only `users/{uid}/private/pushTokens` ([firestore.rules](file:///c:/Project%20Files/hide_and_seek/firestore.rules)) with `hide_and_seek_alerts` Android channel (`IMPORTANCE_HIGH`), APNs `apns-priority: 10` headers, and automatic dead-token pruning.
+  * Wired [roundLogic.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/roundLogic.ts) & [roundTransitions.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/roundTransitions.ts) so Hider-only private Endgame (`trigger_endgame` / `checkEndgame`) targets only `hiderUid`, while `start_hiding`, `begin_seeking`, `pause_round`, `resume_round`, `mark_found`, and Host Dev `dev_test_push` dispatch high-priority alerts cleanly.
+  * Added `firebase_messaging: ^15.2.5`, Android `hide_and_seek_alerts` notification channel ([MainActivity.kt](file:///c:/Project%20Files/hide_and_seek/android/app/src/main/kotlin/com/paulmonkey/hide_and_seek/MainActivity.kt), [AndroidManifest.xml](file:///c:/Project%20Files/hide_and_seek/android/app/src/main/AndroidManifest.xml)), iOS `UIBackgroundModes: remote-notification` ([Info.plist](file:///c:/Project%20Files/hide_and_seek/ios/Runner/Info.plist)), [push_notification_service.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/services/push_notification_service.dart), [main.dart](file:///c:/Project%20Files/hide_and_seek/lib/main.dart) listeners, `RoundState.forViewer` ([round_state.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/round_state.dart)), private Endgame UI ([round_hud_bar.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/state/round_hud_bar.dart), [active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart)), and Step 13 Host Dev test shortcuts ([dev_tools_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/state/dev_tools_sheet.dart)).
+* **Files Added / Modified:**
+  * Added `functions/src/notifications/sendPush.ts`, `functions/src/location/endgameLogic.ts`, `functions/src/location/checkEndgame.ts`, `functions/src/location/checkEndgame.test.ts`, `lib/core/services/push_notification_service.dart`, `test/endgame_push_test.dart`.
+  * Modified `firestore.rules`, `functions/src/index.ts`, `functions/src/game/roundLogic.ts`, `functions/src/game/roundTransitions.ts`, `functions/src/game/roundTransitions.test.ts`, `pubspec.yaml`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `android/app/src/main/kotlin/com/paulmonkey/hide_and_seek/MainActivity.kt`, `android/app/src/main/AndroidManifest.xml`, `ios/Runner/Info.plist`, `lib/main.dart`, `lib/core/models/round_state.dart`, `lib/features/gameplay/state/round_state_provider.dart`, `lib/features/gameplay/state/round_hud_bar.dart`, `lib/features/gameplay/state/dev_tools_sheet.dart`, `lib/features/game_lobby/active_game_shell_screen.dart`, `test/app_shell_test.dart`, `test/game_lobby_test.dart`, `test/location_tracking_test.dart`, `test/round_state_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Tests & Verification:**
+  * Backend: `npm --prefix functions run build` clean; **28/28** Vitest tests passed (`checkEndgame.test.ts`, `roundTransitions.test.ts`, etc.).
+  * Flutter: `flutter analyze` **0 issues**; **54/54** Flutter tests passed (including `endgame_push_test.dart`).
+  * Firebase: `firestore.rules` + all 8 Cloud Functions (`checkEndgame` RTDB trigger + 7 callables) deployed cleanly to `hide-and-seek-van`.
+  * Pixel 9 Pro XL (`4A181FDAS002ED`): `adb install -r` installed `v0.13.0+26` (`versionCode=26`) with `ACCESS_BACKGROUND_LOCATION: granted=true` preserved, launched cleanly.
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`.
+* **Next Up / Notes for Next Session:** Ready for **Step 14** (End-to-End Question & Answer Flow, Photo Uploads & Pre-Taken Photo Vault).
 
 ### v0.12.3+25 — 2026-12-15 — Step 12 Patch v3: Fix Sticky "Allow All The Time" Banner & Decoupled Real-Time GPS Cadence
 * **Summary of Changes:**

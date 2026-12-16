@@ -60,7 +60,7 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 - [x] **Step 10:** Game Lobby, Room Codes, Pack Snapshotting & Role Assignment (1 Hider vs. 1–3 Seekers)
 - [x] **Step 11:** Round State Machine, Server-Anchored Timers, Pause/Rest & Hiding Zone Lock-In
 - [x] **Step 12:** Background Live GPS Tracking (RTDB), Role-Based Visibility & Offline Breadcrumb Buffering
-- [ ] **Step 13:** Private Hider-Only Endgame Detection & Push Notifications (FCM)
+- [x] **Step 13:** Private Hider-Only Endgame Detection & Push Notifications (FCM)
 
 ### Milestone D — Question Workflow, Auto-Answering & Interactive Map Cutdown
 - [ ] **Step 14:** End-to-End Question & Answer Flow (Manual Mode, Photo Uploads, Pre-Taken Photo Vault & Timers)
@@ -88,8 +88,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | User-scoped via `areaPacks/{packId}` (`North Shore Only`, `Vancouver Only`, `Metro Vancouver` templates live) | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 12 (v0.12.3+25)` — Background Permission Resume Refresh, `geolocator_android` Upgrade Fix & Decoupled Real-Time GPS Cadence | Step 12 |
-| **Known Device / Env Notes** | `v0.12.3+25` installed in-place (`adb install -r`) on Pixel 9 Pro XL; RTDB `database.rules.json` + 7 Cloud Functions live; `52/52` Flutter tests + `21/21` Vitest + `9/9` pytest clean | Step 12 |
+| **Last Completed Step & Commit** | `Step 13 (v0.13.0+26)` — Private Hider-Only Endgame Detection (`checkEndgame` RTDB trigger) & High-Priority FCM Push Alerts | Step 13 |
+| **Known Device / Env Notes** | `v0.13.0+26` installed in-place (`adb install -r`) on Pixel 9 Pro XL; `firestore.rules` + 8 Cloud Functions (`checkEndgame` + 7 callables) deployed; `54/54` Flutter tests + `28/28` Vitest + `9/9` pytest clean | Step 13 |
 
 ---
 

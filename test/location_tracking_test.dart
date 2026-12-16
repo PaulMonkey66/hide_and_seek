@@ -211,6 +211,9 @@ class _FakeRoundRepo implements RoundRepository {
 
   @override
   Future<void> devResetRound({required String gameId}) async {}
+
+  @override
+  Future<void> devTestPush({required String gameId, int delaySec = 0}) async {}
 }
 
 class _FakeAuthRepo implements AuthRepository {

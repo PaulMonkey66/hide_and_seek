@@ -324,6 +324,9 @@ class _InMemoryRoundRepo implements RoundRepository {
   @override
   Future<void> devResetRound({required String gameId}) async {}
 
+  @override
+  Future<void> devTestPush({required String gameId, int delaySec = 0}) async {}
+
   Future<void> dispose() async {
     await _roundCtrl.close();
     await _privateCtrl.close();
@@ -836,15 +839,15 @@ void main() {
         expect(find.text('STEP 3/5'), findsOneWidget);
 
         await tester.scrollUntilVisible(
-          find.text('Simulate Endgame (Step 13 Preview)'),
+          find.text('Seekers Entered Zone (Start Endgame)'),
           150,
           scrollable: find.byType(Scrollable).last,
         );
         await tester.ensureVisible(
-          find.text('Simulate Endgame (Step 13 Preview)'),
+          find.text('Seekers Entered Zone (Start Endgame)'),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Simulate Endgame (Step 13 Preview)'));
+        await tester.tap(find.text('Seekers Entered Zone (Start Endgame)'));
         await tester.pumpAndSettle();
 
         expect(capturedConfig!.circles.first.strokeWidth, 5);

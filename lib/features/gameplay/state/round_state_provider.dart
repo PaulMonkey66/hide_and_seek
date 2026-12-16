@@ -61,6 +61,8 @@ abstract class RoundRepository {
   Future<void> devClearZone({required String gameId});
 
   Future<void> devResetRound({required String gameId});
+
+  Future<void> devTestPush({required String gameId, int delaySec = 0});
 }
 
 /// Production implementation backed by Firestore + Firebase Cloud Functions v2.
@@ -275,6 +277,15 @@ class FirebaseRoundRepository implements RoundRepository {
     return _callTransition({
       'gameId': gameId,
       'action': 'dev_reset_round',
+    });
+  }
+
+  @override
+  Future<void> devTestPush({required String gameId, int delaySec = 0}) {
+    return _callTransition({
+      'gameId': gameId,
+      'action': 'dev_test_push',
+      'delaySec': delaySec,
     });
   }
 }

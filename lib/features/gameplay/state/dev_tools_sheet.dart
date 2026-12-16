@@ -22,6 +22,9 @@ Future<void> showDevToolsSheet(
   required VoidCallback onResetRound,
   VoidCallback? onSimulateHiderGps,
   VoidCallback? onSimulateSeekerGps,
+  VoidCallback? onSimulateSeekerTransitInZone,
+  VoidCallback? onSimulateSeekerWalkInZone,
+  VoidCallback? onSendTestPush,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -72,6 +75,24 @@ Future<void> showDevToolsSheet(
               Navigator.of(sheetCtx).pop();
               onSimulateSeekerGps();
             },
+      onSimulateSeekerTransitInZone: onSimulateSeekerTransitInZone == null
+          ? null
+          : () {
+              Navigator.of(sheetCtx).pop();
+              onSimulateSeekerTransitInZone();
+            },
+      onSimulateSeekerWalkInZone: onSimulateSeekerWalkInZone == null
+          ? null
+          : () {
+              Navigator.of(sheetCtx).pop();
+              onSimulateSeekerWalkInZone();
+            },
+      onSendTestPush: onSendTestPush == null
+          ? null
+          : () {
+              Navigator.of(sheetCtx).pop();
+              onSendTestPush();
+            },
     ),
   );
 }
@@ -90,6 +111,9 @@ class _DevToolsSheetBody extends StatelessWidget {
     required this.onResetRound,
     this.onSimulateHiderGps,
     this.onSimulateSeekerGps,
+    this.onSimulateSeekerTransitInZone,
+    this.onSimulateSeekerWalkInZone,
+    this.onSendTestPush,
   });
 
   final GameSession session;
@@ -105,6 +129,9 @@ class _DevToolsSheetBody extends StatelessWidget {
   final VoidCallback onResetRound;
   final VoidCallback? onSimulateHiderGps;
   final VoidCallback? onSimulateSeekerGps;
+  final VoidCallback? onSimulateSeekerTransitInZone;
+  final VoidCallback? onSimulateSeekerWalkInZone;
+  final VoidCallback? onSendTestPush;
 
   static const _orderedPhases = RoundPhase.values;
 
@@ -299,6 +326,28 @@ class _DevToolsSheetBody extends StatelessWidget {
                   avatar: const Icon(Icons.directions_run, size: 15),
                   label: const Text('Simulate Seeker GPS'),
                   onPressed: onSimulateSeekerGps,
+                ),
+              if (onSimulateSeekerTransitInZone != null)
+                ActionChip(
+                  avatar: const Icon(Icons.train, size: 15),
+                  label: const Text('Sim Seeker: Transit (70 km/h)'),
+                  onPressed: round.hidingZoneLocked
+                      ? onSimulateSeekerTransitInZone
+                      : null,
+                ),
+              if (onSimulateSeekerWalkInZone != null)
+                ActionChip(
+                  avatar: const Icon(Icons.directions_walk, size: 15),
+                  label: const Text('Sim Seeker: Walk in Zone'),
+                  onPressed: round.hidingZoneLocked
+                      ? onSimulateSeekerWalkInZone
+                      : null,
+                ),
+              if (onSendTestPush != null)
+                ActionChip(
+                  avatar: const Icon(Icons.notifications_active, size: 15),
+                  label: const Text('Test Push (5s Delay)'),
+                  onPressed: onSendTestPush,
                 ),
             ],
           ),

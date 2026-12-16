@@ -11,3 +11,4 @@ export {
   updateLobbyAndStart,
 } from './game/createGame';
 export { roundTransition } from './game/roundTransitions';
+export { checkEndgame } from './location/checkEndgame';

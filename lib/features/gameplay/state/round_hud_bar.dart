@@ -408,6 +408,42 @@ class RoundHudBar extends StatelessWidget {
                     ),
                   ),
                 ),
+              if (_isHider && round.phase == RoundPhase.endgame)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: JetLagColors.signalRed.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+                    border: Border.all(
+                      color: JetLagColors.signalRed,
+                      width: 1.4,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'ENDGAME ACTIVE (Private to Hider)',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: JetLagColors.signalRed,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${hiderPrivate?.endgameTriggerSource == 'auto_gps' ? 'Auto GPS (Seekers off-transit in zone)' : 'Manual override'} — Seekers see no Endgame alert.',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: JetLagColors.midnightNavy,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -418,11 +454,11 @@ class RoundHudBar extends StatelessWidget {
                       icon: const Icon(Icons.zoom_in, size: 17),
                       label: const Text('Zoom to Zone'),
                     ),
-                  if (round.phase == RoundPhase.seeking && _canControlStart)
+                  if (round.phase == RoundPhase.seeking && _isHider)
                     OutlinedButton.icon(
                       onPressed: isBusy ? null : onTriggerEndgame,
                       icon: const Icon(Icons.center_focus_strong, size: 16),
-                      label: const Text('Simulate Endgame (Step 13 Preview)'),
+                      label: const Text('Seekers Entered Zone (Start Endgame)'),
                     ),
                   FilledButton.icon(
                     onPressed: isBusy ? null : onMarkFound,

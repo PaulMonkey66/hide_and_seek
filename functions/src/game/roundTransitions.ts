@@ -7,6 +7,7 @@ import {
   type UnitSystemWire,
 } from './gameLobbyLogic';
 import { syncLiveMetaToRtdb } from './liveMetaSync';
+import { sendPushToUsers } from '../notifications/sendPush';
 import {
   applyBeginSeeking,
   applyDevClearHidingZone,
@@ -19,7 +20,8 @@ import {
   applyResumeRound,
   applySetStartStation,
   applyStartHiding,
-  applyTriggerEndgame,
+  applyTriggerPrivateEndgame,
+  clearPrivateEndgameState,
   createInitialRoundDocs,
   stripUndefined,
   type CompletedRoundSummaryWire,
@@ -142,6 +144,13 @@ export const roundTransition = onCall(
 
       let writeRound = !roundSnap.exists;
       let writePrivate = !privateSnap.exists;
+      let pendingPush: {
+        uids: string[];
+        title: string;
+        body: string;
+        data: Record<string, string>;
+        delaySec?: number;
+      } | null = null;
       const gameUpdates: Record<string, unknown> = {
         currentRoundId: roundId,
         updatedAtEpochMs: nowMs,
@@ -204,6 +213,16 @@ export const roundTransition = onCall(
             writeRound = true;
             gameUpdates.status = 'active';
             gameUpdates.phase = roundDoc.phase;
+            const mins = Math.max(
+              1,
+              Math.round((roundDoc.timers.hidingDurationSec ?? 1800) / 60),
+            );
+            pendingPush = {
+              uids: playerUids,
+              title: 'Hiding Period Started',
+              body: `Hider is on the move (${mins} min countdown).`,
+              data: { type: 'phase', phase: 'hiding', gameId, roundId },
+            };
             break;
           }
 
@@ -265,6 +284,12 @@ export const roundTransition = onCall(
             writeRound = true;
             gameUpdates.status = 'active';
             gameUpdates.phase = roundDoc.phase;
+            pendingPush = {
+              uids: playerUids,
+              title: 'Seeking Has Begun!',
+              body: 'Hiding timer ended — Seekers may depart now.',
+              data: { type: 'phase', phase: 'seeking', gameId, roundId },
+            };
             break;
           }
 
@@ -272,6 +297,12 @@ export const roundTransition = onCall(
             roundDoc = applyPauseRound(roundDoc, { nowMs });
             writeRound = true;
             gameUpdates.status = 'paused';
+            pendingPush = {
+              uids: playerUids.filter((id) => id !== uid),
+              title: 'Round Paused',
+              body: 'Live hiding clock frozen for a rest break.',
+              data: { type: 'pause', gameId, roundId },
+            };
             break;
           }
 
@@ -280,15 +311,36 @@ export const roundTransition = onCall(
             writeRound = true;
             gameUpdates.status = 'active';
             gameUpdates.phase = roundDoc.phase;
+            pendingPush = {
+              uids: playerUids.filter((id) => id !== uid),
+              title: 'Round Resumed',
+              body: 'Clocks are running again!',
+              data: { type: 'resume', gameId, roundId },
+            };
             break;
           }
 
           case 'trigger_endgame': {
-            requireHostOrHider();
-            roundDoc = applyTriggerEndgame(roundDoc, { nowMs });
-            writeRound = true;
-            gameUpdates.status = 'active';
-            gameUpdates.phase = roundDoc.phase;
+            const isDevHostOverride =
+              gameData.isDevMode === true && uid === hostUid;
+            if (uid !== roundDoc.hiderUid && !isDevHostOverride) {
+              throw new HttpsError(
+                'permission-denied',
+                'Only the current Hider can manually start Endgame.',
+              );
+            }
+            const privEndgame = applyTriggerPrivateEndgame(roundDoc, privateDoc, {
+              nowMs,
+              source: 'manual',
+            });
+            privateDoc = privEndgame.privateState;
+            writePrivate = true;
+            pendingPush = {
+              uids: [roundDoc.hiderUid],
+              title: 'ENDGAME STARTED — FREEZE!',
+              body: 'Endgame triggered manually. Freeze in your hiding spot — Seekers see no alert.',
+              data: { type: 'endgame', gameId, roundId },
+            };
             break;
           }
 
@@ -320,6 +372,12 @@ export const roundTransition = onCall(
               (r) => r.roundNumber !== roundDoc.roundNumber,
             );
             gameUpdates.completedRounds = [...filtered, entry];
+            pendingPush = {
+              uids: playerUids,
+              title: 'Hider Found!',
+              body: `Round ${roundDoc.roundNumber} finished — final clock locked.`,
+              data: { type: 'phase', phase: 'found', gameId, roundId },
+            };
             break;
           }
 
@@ -350,11 +408,26 @@ export const roundTransition = onCall(
               typeof devDurationRaw === 'number' && Number.isFinite(devDurationRaw)
                 ? devDurationRaw
                 : undefined;
-            roundDoc = applyDevSetPhase(roundDoc, {
-              targetPhase: rawTarget,
-              nowMs,
-              durationSec,
-            });
+            if (rawTarget === 'endgame') {
+              roundDoc = applyDevSetPhase(roundDoc, {
+                targetPhase: 'seeking',
+                nowMs,
+                durationSec,
+              });
+              privateDoc = applyTriggerPrivateEndgame(roundDoc, privateDoc, {
+                nowMs,
+                source: 'manual',
+              }).privateState;
+              writePrivate = true;
+            } else {
+              roundDoc = applyDevSetPhase(roundDoc, {
+                targetPhase: rawTarget,
+                nowMs,
+                durationSec,
+              });
+              privateDoc = clearPrivateEndgameState(privateDoc, nowMs);
+              writePrivate = true;
+            }
             writeRound = true;
             gameUpdates.status = 'active';
             gameUpdates.phase = roundDoc.phase;
@@ -428,6 +501,22 @@ export const roundTransition = onCall(
             break;
           }
 
+          case 'dev_test_push': {
+            requireDevHost();
+            const rawDelay = Number(payload.delaySec ?? 0);
+            const delaySec = Number.isFinite(rawDelay)
+              ? Math.min(5, Math.max(0, Math.round(rawDelay)))
+              : 0;
+            pendingPush = {
+              uids: [uid],
+              title: 'Hide + Seek Push Test',
+              body: 'High-priority FCM alerts are working on this device!',
+              data: { type: 'test', gameId, roundId },
+              delaySec,
+            };
+            break;
+          }
+
           default:
             throw new HttpsError(
               'invalid-argument',
@@ -461,6 +550,7 @@ export const roundTransition = onCall(
           hiderUid: roundDoc.hiderUid,
           playerUids,
         },
+        pendingPush,
       };
     });
 
@@ -468,6 +558,20 @@ export const roundTransition = onCall(
       ...outcome.syncMeta,
       trackerReversed: false,
     });
+
+    if (outcome.pendingPush != null) {
+      const push = outcome.pendingPush;
+      if ((push.delaySec ?? 0) > 0) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, (push.delaySec ?? 0) * 1000),
+        );
+      }
+      await sendPushToUsers(push.uids, {
+        title: push.title,
+        body: push.body,
+        data: push.data,
+      });
+    }
 
     return {
       ok: outcome.ok,

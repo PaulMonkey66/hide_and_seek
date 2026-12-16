@@ -14,6 +14,8 @@ import {
   applySetStartStation,
   applyStartHiding,
   applyTriggerEndgame,
+  applyTriggerPrivateEndgame,
+  clearPrivateEndgameState,
   createInitialRoundDocs,
   defaultHidingDurationSec,
   defaultZoneRadiusMeters,
@@ -214,5 +216,37 @@ describe('roundLogic (Step 11)', () => {
     );
     expect(cleared.round.hidingZoneLocked).toBe(false);
     expect(cleared.privateState.chosenStationId).toBeUndefined();
+  });
+
+  it('activates private Endgame strictly on hiderPrivate while keeping public round phase seeking', () => {
+    const { roundDoc, hiderPrivateDoc } = createInitialRoundDocs({
+      roundNumber: 1,
+      hiderUid: 'u_hider',
+      seekerUids: ['u_seeker1'],
+      scale: 'small',
+      unitSystem: 'metric',
+      nowMs: 1_000_000,
+    });
+    const hiding = applyStartHiding(roundDoc, { nowMs: 1_010_000, durationSec: 60 });
+    const locked = applyLockHidingZone(hiding, hiderPrivateDoc, {
+      stationId: 'hub_lonsdale',
+      stationName: 'Lonsdale Quay',
+      lat: 49.3105,
+      lng: -123.0835,
+      nowMs: 1_020_000,
+    });
+    const seeking = applyBeginSeeking(locked.round, { nowMs: 1_030_000 });
+
+    const privEnd = applyTriggerPrivateEndgame(seeking, locked.privateState, {
+      nowMs: 1_050_000,
+      source: 'manual',
+    });
+    expect(privEnd.round.phase).toBe('seeking');
+    expect(privEnd.privateState.endgameTriggeredAtEpochMs).toBe(1_050_000);
+    expect(privEnd.privateState.endgameTriggerSource).toBe('manual');
+
+    const cleared = clearPrivateEndgameState(privEnd.privateState, 1_060_000);
+    expect(cleared.endgameTriggeredAtEpochMs).toBeUndefined();
+    expect(cleared.endgameTriggerSource).toBeUndefined();
   });
 });

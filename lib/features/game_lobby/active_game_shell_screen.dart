@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -12,6 +13,7 @@ import '../../app/design_tokens.dart';
 import '../../core/models/game_session.dart';
 import '../../core/models/round_state.dart';
 import '../../core/models/transit_data.dart';
+import '../../core/services/push_notification_service.dart';
 import '../../core/widgets/jetlag_hud/avatar_teardrop_pin.dart';
 import '../../core/widgets/jetlag_hud/broadcast_timer_card.dart';
 import '../../core/widgets/jetlag_hud/placeholder_card.dart';
@@ -328,14 +330,18 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                     (session.roundStartedAtEpochMs ?? serverNowMs) + 600000,
               ),
             );
+        final viewerRound = effectiveRound.forViewer(
+          isHider: isHider,
+          hiderPrivate: hiderPrivate,
+        );
 
         // Shared Starting Hub marker during Prep / Hiding when selected.
         final extraMarkers = <Marker>{...overlays.markers};
-        if (effectiveRound.startStationId != null &&
-            (effectiveRound.phase == RoundPhase.prep ||
-                effectiveRound.phase == RoundPhase.hiding)) {
+        if (viewerRound.startStationId != null &&
+            (viewerRound.phase == RoundPhase.prep ||
+                viewerRound.phase == RoundPhase.hiding)) {
           for (final hub in activeStations) {
-            if (hub.hubId == effectiveRound.startStationId) {
+            if (hub.hubId == viewerRound.startStationId) {
               extraMarkers.add(
                 Marker(
                   markerId: const MarkerId('start_hub_marker'),
@@ -358,7 +364,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
         final extraCircles = <Circle>{};
         if (isHider && hiderPrivate != null && hiderPrivate.hasZone) {
           final center = hiderPrivate.zoneCenter!;
-          final inEndgame = effectiveRound.phase == RoundPhase.endgame;
+          final inEndgame = viewerRound.phase == RoundPhase.endgame;
           extraCircles.add(
             Circle(
               circleId: const CircleId('hider_zone_circle'),
@@ -383,7 +389,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
               ),
               infoWindow: InfoWindow(
                 title: 'Hiding Zone: ${hiderPrivate.chosenStationName ?? "Locked"}',
-                snippet: '${effectiveRound.formattedZoneRadius} private radius',
+                snippet: '${viewerRound.formattedZoneRadius} private radius',
               ),
             ),
           );
@@ -392,7 +398,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
               '${hiderPrivate.chosenStationId}_${hiderPrivate.lockedAtEpochMs ?? 0}';
           final enteredEndgame =
               _lastObservedPhase != RoundPhase.endgame &&
-              effectiveRound.phase == RoundPhase.endgame;
+              viewerRound.phase == RoundPhase.endgame;
           if (_lastFocusedZoneKey != zoneKey || enteredEndgame) {
             _lastFocusedZoneKey = zoneKey;
             WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -404,15 +410,15 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
             });
           }
         }
-        _lastObservedPhase = effectiveRound.phase;
+        _lastObservedPhase = viewerRound.phase;
 
         final clockSnapshot = computeRoundClock(
-          round: effectiveRound,
+          round: viewerRound,
           serverNowEpochMs: serverNowMs,
         );
         final standings = buildBroadcastStandings(
           session: session,
-          round: effectiveRound,
+          round: viewerRound,
           liveHidingSec: clockSnapshot.liveHidingSec,
         );
 
@@ -520,6 +526,8 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
         final locationCtrl = ref.read(
           locationTrackingControllerProvider.notifier,
         );
+        final pushState = ref.watch(pushNotificationControllerProvider);
+        final pushCtrl = ref.read(pushNotificationControllerProvider.notifier);
         final shouldAutoStartGps =
             !_userStoppedGps &&
             _autoStartedGameId != session.gameId &&
@@ -536,7 +544,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
             roundId: roundId,
             uid: currentUid,
             isHider: isActuallyHider,
-            isEndgame: effectiveRound.phase == RoundPhase.endgame,
+            isEndgame: viewerRound.phase == RoundPhase.endgame,
           );
           if (shouldAutoStartGps) {
             unawaited(
@@ -545,7 +553,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                 roundId: roundId,
                 uid: currentUid,
                 isHider: isActuallyHider,
-                isEndgame: effectiveRound.phase == RoundPhase.endgame,
+                isEndgame: viewerRound.phase == RoundPhase.endgame,
               ),
             );
           }
@@ -597,7 +605,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                       : () => showDevToolsSheet(
                             context,
                             session: session,
-                            round: effectiveRound,
+                            round: viewerRound,
                             previewAsSeeker: previewAsSeeker,
                             isHostActuallyHider: isActuallyHider,
                             onTogglePreviewAsSeeker: () => setState(
@@ -706,6 +714,83 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                               );
                               _panMapTo(LatLng(lat, lng), zoom: 14.0);
                             }),
+                            onSimulateSeekerTransitInZone: () =>
+                                _runRoundAction(() async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              final zone = hiderPrivate?.zoneCenter;
+                              if (zone == null) return;
+                              final seekerTargetUid =
+                                  session.seekers.isNotEmpty
+                                      ? session.seekers.first.uid
+                                      : (isActuallyHider
+                                          ? 'dev_mock_seeker'
+                                          : currentUid);
+                              await locationCtrl.pushSimulatedFix(
+                                gameId: session.gameId,
+                                roundId: roundId,
+                                uid: currentUid,
+                                targetUid: seekerTargetUid,
+                                isHider: false,
+                                lat: zone.latitude + 0.0004,
+                                lng: zone.longitude + 0.0004,
+                                speedMps: 19.4,
+                              );
+                              _panMapTo(zone, zoom: 14.4);
+                              if (!mounted) return;
+                              messenger.showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Sent 70 km/h Seeker pass inside zone — should NOT trigger Endgame.',
+                                  ),
+                                ),
+                              );
+                            }),
+                            onSimulateSeekerWalkInZone: () =>
+                                _runRoundAction(() async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              final zone = hiderPrivate?.zoneCenter;
+                              if (zone == null) return;
+                              final seekerTargetUid =
+                                  session.seekers.isNotEmpty
+                                      ? session.seekers.first.uid
+                                      : (isActuallyHider
+                                          ? 'dev_mock_seeker'
+                                          : currentUid);
+                              await locationCtrl.pushSimulatedFix(
+                                gameId: session.gameId,
+                                roundId: roundId,
+                                uid: currentUid,
+                                targetUid: seekerTargetUid,
+                                isHider: false,
+                                lat: zone.latitude + 0.0003,
+                                lng: zone.longitude + 0.0003,
+                                speedMps: 1.2,
+                              );
+                              _panMapTo(zone, zoom: 14.4);
+                              if (!mounted) return;
+                              messenger.showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Sent walking Seeker (1.2 m/s) inside zone. Tap again after 20s to trigger Auto-Endgame + Push!',
+                                  ),
+                                ),
+                              );
+                            }),
+                            onSendTestPush: () => _runRoundAction(() async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              await repo.devTestPush(
+                                gameId: session.gameId,
+                                delaySec: 5,
+                              );
+                              if (!mounted) return;
+                              messenger.showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Test push queued (5s) — lock your screen now to verify alert!',
+                                  ),
+                                ),
+                              );
+                            }),
                           ),
                   icon: const Icon(Icons.build_circle_outlined),
                 ),
@@ -749,7 +834,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                         },
                       ),
                     ),
-                    if (effectiveRound.phase == RoundPhase.endgame)
+                    if (viewerRound.phase == RoundPhase.endgame)
                       Positioned(
                         top: 12,
                         left: 12,
@@ -816,9 +901,20 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                 child: ListView(
                   padding: const EdgeInsets.all(12),
                   children: [
+                    if (pushState.activeAlert != null) ...[
+                      _ForegroundPushBanner(
+                        alert: pushState.activeAlert!,
+                        onDismiss: pushCtrl.dismissActiveAlert,
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     _LiveGpsStatusStrip(
                       trackingState: trackingState,
                       nowEpochMs: localNowMs,
+                      pushPermissionDenied:
+                          !kIsWeb && pushState.permissionDenied,
+                      onEnablePushAlerts: () =>
+                          pushCtrl.requestPermissionAndSync(currentUid),
                       onStart: () {
                         setState(() => _userStoppedGps = false);
                         locationCtrl.startTracking(
@@ -826,7 +922,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                           roundId: roundId,
                           uid: currentUid,
                           isHider: isActuallyHider,
-                          isEndgame: effectiveRound.phase == RoundPhase.endgame,
+                          isEndgame: viewerRound.phase == RoundPhase.endgame,
                         );
                       },
                       onStop: () {
@@ -884,7 +980,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                       ),
                     RoundHudBar(
                       session: session,
-                      round: effectiveRound,
+                      round: viewerRound,
                       hiderPrivate: hiderPrivate,
                       clockSnapshot: clockSnapshot,
                       myRole: effectiveRole,
@@ -906,7 +1002,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                           title: 'Pick Starting Hub',
                           subtitle:
                               'Shared starting transit stop for all Seekers & the Hider.',
-                          currentStationId: effectiveRound.startStationId,
+                          currentStationId: viewerRound.startStationId,
                           confirmVerb: 'Set Start Hub',
                         );
                         if (picked == null) return;
@@ -930,7 +1026,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                           stations: activeStations,
                           title: 'Lock Private Hiding Zone',
                           subtitle:
-                              'Center stop for your ${effectiveRound.formattedZoneRadius} Hiding Zone. Hidden from Seekers.',
+                              'Center stop for your ${viewerRound.formattedZoneRadius} Hiding Zone. Hidden from Seekers.',
                           currentStationId: hiderPrivate?.chosenStationId,
                           confirmVerb: 'Lock Hiding Zone',
                         );
@@ -949,7 +1045,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                           );
                           _panMapTo(
                             picked.latLng,
-                            zoom: effectiveRound.zoneRadiusMeters >= 900
+                            zoom: viewerRound.zoneRadiusMeters >= 900
                                 ? 13.4
                                 : 14.4,
                           );
@@ -966,7 +1062,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                           : null,
                       onBeginSeeking: () => _runRoundAction(() async {
                         TransitHub? fallback;
-                        if (!effectiveRound.hidingZoneLocked) {
+                        if (!viewerRound.hidingZoneLocked) {
                           fallback = await _resolveFallbackStation(
                             activeStations,
                             initialBounds,
@@ -987,7 +1083,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                         }
                       }),
                       onTogglePause: () => _runRoundAction(
-                        () => effectiveRound.isPaused
+                        () => viewerRound.isPaused
                             ? repo.resumeRound(gameId: session.gameId)
                             : repo.pauseRound(gameId: session.gameId),
                       ),
@@ -1042,12 +1138,12 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
                     ),
                     const SizedBox(height: 8),
                     const StepPlaceholderCard(
-                      title: 'Auto Endgame, Q&A & Hider Deck',
+                      title: 'Question Workflow, Auto-Cutdown & Hider Deck',
                       description:
-                          'Automatic Hider-only Endgame & FCM Push arrive in Step 13, Question Workflow in Step 14, and Digital Deck in Step 17.',
-                      stepBadge: 'Next: Step 13',
+                          'Question Workflow & Pre-Taken Photo Vault arrive in Step 14, Auto-Evaluation in Step 15, Map Cutdown in Step 16, and Digital Deck in Step 17.',
+                      stepBadge: 'Next: Step 14',
                       accentColor: JetLagColors.midnightNavy,
-                      icon: Icons.notifications_active_outlined,
+                      icon: Icons.help_outline,
                     ),
                   ],
                 ),
@@ -1060,10 +1156,89 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen>
   }
 }
 
+class _ForegroundPushBanner extends StatelessWidget {
+  const _ForegroundPushBanner({required this.alert, required this.onDismiss});
+
+  final IncomingPushAlert alert;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final isEndgame = alert.isEndgame;
+    final bgColor = isEndgame
+        ? JetLagColors.signalRed
+        : JetLagColors.midnightNavy;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(JetLagRadii.tileRadius),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x28000000),
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isEndgame
+                ? Icons.warning_amber_rounded
+                : Icons.notifications_active_outlined,
+            color: JetLagColors.cardPureWhite,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  alert.title,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                    color: JetLagColors.cardPureWhite,
+                  ),
+                ),
+                if (alert.body.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    alert.body,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: JetLagColors.cardPureWhite,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Dismiss Alert',
+            onPressed: onDismiss,
+            icon: const Icon(
+              Icons.close,
+              size: 18,
+              color: JetLagColors.cardPureWhite,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _LiveGpsStatusStrip extends StatelessWidget {
   const _LiveGpsStatusStrip({
     required this.trackingState,
     required this.nowEpochMs,
+    this.pushPermissionDenied = false,
+    this.onEnablePushAlerts,
     required this.onStart,
     required this.onStop,
     required this.onUpgradeBackground,
@@ -1072,6 +1247,8 @@ class _LiveGpsStatusStrip extends StatelessWidget {
 
   final LocationTrackingState trackingState;
   final int nowEpochMs;
+  final bool pushPermissionDenied;
+  final VoidCallback? onEnablePushAlerts;
   final VoidCallback onStart;
   final VoidCallback onStop;
   final VoidCallback onUpgradeBackground;
@@ -1192,6 +1369,31 @@ class _LiveGpsStatusStrip extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
                     ),
                     child: const Text('Allow All Time'),
+                  ),
+                ],
+              ),
+            ),
+          if (pushPermissionDenied && onEnablePushAlerts != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Push alerts are off — enable notifications to wake on Endgame.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: JetLagColors.signalRed,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: onEnablePushAlerts,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text('Enable Push Alerts'),
                   ),
                 ],
               ),

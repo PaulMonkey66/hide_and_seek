@@ -1,15 +1,23 @@
+import 'dart:async';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'app/router.dart';
 import 'app/theme.dart';
+import 'core/services/push_notification_service.dart';
 import 'features/auth/auth_provider.dart';
 import 'features/auth/firebase_bootstrap.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeFirebaseServices();
+  if (!kIsWeb) {
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  }
   runApp(const ProviderScope(child: HideAndSeekApp()));
 }
 
@@ -27,6 +35,8 @@ class HideAndSeekApp extends ConsumerStatefulWidget {
 class _HideAndSeekAppState extends ConsumerState<HideAndSeekApp> {
   late final GoRouter _router;
 
+  bool get _isMobilePlatform => !(widget.overrideIsWeb ?? kIsWeb);
+
   @override
   void initState() {
     super.initState();
@@ -36,6 +46,20 @@ class _HideAndSeekAppState extends ConsumerState<HideAndSeekApp> {
       refreshListenable: refreshListenable,
       overrideIsWeb: widget.overrideIsWeb,
     );
+
+    if (_isMobilePlatform) {
+      Future.microtask(() {
+        if (!mounted) return;
+        final initialUid = ref.read(authControllerProvider).profile?.uid;
+        if (initialUid != null && initialUid.isNotEmpty) {
+          unawaited(
+            ref
+                .read(pushNotificationControllerProvider.notifier)
+                .initializeForUser(initialUid),
+          );
+        }
+      });
+    }
   }
 
   @override
@@ -46,6 +70,32 @@ class _HideAndSeekAppState extends ConsumerState<HideAndSeekApp> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isMobilePlatform) {
+      ref.listen<AuthState>(authControllerProvider, (prev, next) {
+        final uid = next.profile?.uid;
+        if (uid != null && uid.isNotEmpty && prev?.profile?.uid != uid) {
+          unawaited(
+            ref
+                .read(pushNotificationControllerProvider.notifier)
+                .initializeForUser(uid),
+          );
+        }
+      });
+
+      ref.listen<PushNotificationState>(pushNotificationControllerProvider, (
+        prev,
+        next,
+      ) {
+        final targetGameId = next.pendingOpenGameId;
+        if (targetGameId != null && targetGameId.isNotEmpty) {
+          _router.go('/play/game/$targetGameId');
+          ref
+              .read(pushNotificationControllerProvider.notifier)
+              .consumePendingOpenGameId();
+        }
+      });
+    }
+
     return MaterialApp.router(
       title: 'Hide + Seek',
       debugShowCheckedModeBanner: false,

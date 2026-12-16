@@ -1,0 +1,326 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Top-level background FCM isolate handler registered in `main()`.
+///
+/// Android displays the notification payload automatically via the high-importance
+/// `hide_and_seek_alerts` notification channel configured in `MainActivity.kt`.
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  // No-op: high-priority notification payload wakes lock screen via channel.
+}
+
+/// Standardized foreground or opened-app push alert payload.
+class IncomingPushAlert {
+  const IncomingPushAlert({
+    required this.id,
+    required this.type,
+    required this.title,
+    required this.body,
+    this.gameId,
+    this.roundId,
+    required this.receivedAtEpochMs,
+  });
+
+  final String id;
+  final String type;
+  final String title;
+  final String body;
+  final String? gameId;
+  final String? roundId;
+  final int receivedAtEpochMs;
+
+  bool get isEndgame => type == 'endgame';
+
+  factory IncomingPushAlert.fromRemoteMessage(RemoteMessage message) {
+    final data = message.data;
+    final title =
+        message.notification?.title ??
+        data['title']?.toString() ??
+        'Hide + Seek Alert';
+    final body =
+        message.notification?.body ?? data['body']?.toString() ?? '';
+    final gameIdRaw = data['gameId']?.toString().trim();
+    final roundIdRaw = data['roundId']?.toString().trim();
+    return IncomingPushAlert(
+      id: message.messageId ?? '${DateTime.now().millisecondsSinceEpoch}',
+      type: (data['type'] ?? 'phase').toString(),
+      title: title,
+      body: body,
+      gameId: (gameIdRaw != null && gameIdRaw.isNotEmpty) ? gameIdRaw : null,
+      roundId: (roundIdRaw != null && roundIdRaw.isNotEmpty)
+          ? roundIdRaw
+          : null,
+      receivedAtEpochMs: DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+}
+
+/// UI-facing FCM push permission, registration & foreground banner state.
+class PushNotificationState {
+  const PushNotificationState({
+    this.permissionAuthorized = false,
+    this.permissionDenied = false,
+    this.tokenRegistered = false,
+    this.activeAlert,
+    this.pendingOpenGameId,
+    this.errorMessage,
+  });
+
+  final bool permissionAuthorized;
+  final bool permissionDenied;
+  final bool tokenRegistered;
+  final IncomingPushAlert? activeAlert;
+  final String? pendingOpenGameId;
+  final String? errorMessage;
+
+  PushNotificationState copyWith({
+    bool? permissionAuthorized,
+    bool? permissionDenied,
+    bool? tokenRegistered,
+    IncomingPushAlert? activeAlert,
+    bool clearActiveAlert = false,
+    String? pendingOpenGameId,
+    bool clearPendingOpenGameId = false,
+    String? errorMessage,
+    bool clearError = false,
+  }) {
+    return PushNotificationState(
+      permissionAuthorized: permissionAuthorized ?? this.permissionAuthorized,
+      permissionDenied: permissionDenied ?? this.permissionDenied,
+      tokenRegistered: tokenRegistered ?? this.tokenRegistered,
+      activeAlert: clearActiveAlert ? null : (activeAlert ?? this.activeAlert),
+      pendingOpenGameId: clearPendingOpenGameId
+          ? null
+          : (pendingOpenGameId ?? this.pendingOpenGameId),
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
+}
+
+/// Abstract gateway isolating `FirebaseMessaging` + Firestore token persistence.
+abstract class PushMessagingGateway {
+  Future<AuthorizationStatus> requestPermission();
+
+  Future<String?> getToken();
+
+  Stream<String> onTokenRefresh();
+
+  Stream<IncomingPushAlert> onForegroundMessage();
+
+  Future<IncomingPushAlert?> getInitialOpenedAlert();
+
+  Stream<IncomingPushAlert> onMessageOpenedApp();
+
+  Future<void> saveTokenForUser({required String uid, required String token});
+}
+
+/// Production FCM + Firestore `users/{uid}/private/pushTokens` gateway.
+class FirebasePushMessagingGateway implements PushMessagingGateway {
+  FirebasePushMessagingGateway({
+    FirebaseMessaging? messaging,
+    FirebaseFirestore? firestore,
+  }) : _messaging = messaging,
+       _firestore = firestore;
+
+  final FirebaseMessaging? _messaging;
+  final FirebaseFirestore? _firestore;
+
+  FirebaseMessaging get _fcm => _messaging ?? FirebaseMessaging.instance;
+  FirebaseFirestore get _db => _firestore ?? FirebaseFirestore.instance;
+
+  @override
+  Future<AuthorizationStatus> requestPermission() async {
+    final settings = await _fcm.requestPermission(
+      alert: true,
+      badge: true,
+      sound: true,
+      provisional: false,
+    );
+    return settings.authorizationStatus;
+  }
+
+  @override
+  Future<String?> getToken() => _fcm.getToken();
+
+  @override
+  Stream<String> onTokenRefresh() => _fcm.onTokenRefresh;
+
+  @override
+  Stream<IncomingPushAlert> onForegroundMessage() =>
+      FirebaseMessaging.onMessage.map(IncomingPushAlert.fromRemoteMessage);
+
+  @override
+  Future<IncomingPushAlert?> getInitialOpenedAlert() async {
+    final msg = await _fcm.getInitialMessage();
+    if (msg == null) return null;
+    return IncomingPushAlert.fromRemoteMessage(msg);
+  }
+
+  @override
+  Stream<IncomingPushAlert> onMessageOpenedApp() =>
+      FirebaseMessaging.onMessageOpenedApp.map(
+        IncomingPushAlert.fromRemoteMessage,
+      );
+
+  @override
+  Future<void> saveTokenForUser({
+    required String uid,
+    required String token,
+  }) async {
+    final cleanToken = token.trim();
+    if (uid.trim().isEmpty || cleanToken.isEmpty) return;
+    final platform = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+        ? 'ios'
+        : 'android';
+    await _db
+        .collection('users')
+        .doc(uid)
+        .collection('private')
+        .doc('pushTokens')
+        .set({
+          'tokens': FieldValue.arrayUnion([cleanToken]),
+          'platform': platform,
+          'updatedAtEpochMs': DateTime.now().millisecondsSinceEpoch,
+        }, SetOptions(merge: true));
+  }
+}
+
+/// Coordinates runtime notification permissions, token sync & foreground alerts.
+class PushNotificationController extends StateNotifier<PushNotificationState> {
+  PushNotificationController({
+    required PushMessagingGateway gateway,
+    bool isWebOverride = kIsWeb,
+  }) : _gateway = gateway,
+       _isWeb = isWebOverride,
+       super(const PushNotificationState());
+
+  final PushMessagingGateway _gateway;
+  final bool _isWeb;
+
+  String? _initializedUid;
+  StreamSubscription<String>? _tokenSub;
+  StreamSubscription<IncomingPushAlert>? _fgSub;
+  StreamSubscription<IncomingPushAlert>? _openSub;
+
+  bool _isGrantedStatus(AuthorizationStatus status) =>
+      status == AuthorizationStatus.authorized ||
+      status == AuthorizationStatus.provisional;
+
+  /// Requests permission (mobile only), registers FCM token, and attaches listeners.
+  Future<void> initializeForUser(String uid) async {
+    if (_isWeb || uid.trim().isEmpty) return;
+    if (_initializedUid == uid) return;
+    _initializedUid = uid;
+
+    await _attachListeners(uid);
+    await _requestAndSync(uid);
+
+    try {
+      final initial = await _gateway.getInitialOpenedAlert();
+      if (initial?.gameId != null) {
+        state = state.copyWith(pendingOpenGameId: initial!.gameId);
+      }
+    } catch (_) {
+      // Ignore in headless environments.
+    }
+  }
+
+  /// User-initiated retry if notifications were initially denied.
+  Future<void> requestPermissionAndSync(String uid) async {
+    if (_isWeb || uid.trim().isEmpty) return;
+    await _attachListeners(uid);
+    await _requestAndSync(uid);
+  }
+
+  Future<void> _attachListeners(String uid) async {
+    try {
+      await _tokenSub?.cancel();
+      _tokenSub = _gateway.onTokenRefresh().listen((token) {
+        unawaited(_persistToken(uid, token));
+      }, onError: (_) {});
+
+      await _fgSub?.cancel();
+      _fgSub = _gateway.onForegroundMessage().listen((alert) {
+        if (alert.isEndgame) {
+          unawaited(HapticFeedback.heavyImpact());
+        } else {
+          unawaited(HapticFeedback.mediumImpact());
+        }
+        state = state.copyWith(activeAlert: alert);
+      }, onError: (_) {});
+
+      await _openSub?.cancel();
+      _openSub = _gateway.onMessageOpenedApp().listen((alert) {
+        if (alert.gameId != null) {
+          state = state.copyWith(pendingOpenGameId: alert.gameId);
+        }
+      }, onError: (_) {});
+    } catch (_) {
+      // Ignore in headless widget tests without initialized Firebase.
+    }
+  }
+
+  Future<void> _requestAndSync(String uid) async {
+    try {
+      final authStatus = await _gateway.requestPermission();
+      final granted = _isGrantedStatus(authStatus);
+      state = state.copyWith(
+        permissionAuthorized: granted,
+        permissionDenied: authStatus == AuthorizationStatus.denied,
+        clearError: true,
+      );
+      if (!granted) return;
+
+      final token = await _gateway.getToken();
+      if (token != null && token.trim().isNotEmpty) {
+        await _persistToken(uid, token);
+      }
+    } catch (e) {
+      state = state.copyWith(
+        errorMessage: 'Push setup skipped ($e)',
+      );
+    }
+  }
+
+  Future<void> _persistToken(String uid, String token) async {
+    try {
+      await _gateway.saveTokenForUser(uid: uid, token: token);
+      state = state.copyWith(tokenRegistered: true, clearError: true);
+    } catch (e) {
+      state = state.copyWith(errorMessage: 'Could not save push token: $e');
+    }
+  }
+
+  void dismissActiveAlert() {
+    state = state.copyWith(clearActiveAlert: true);
+  }
+
+  void consumePendingOpenGameId() {
+    state = state.copyWith(clearPendingOpenGameId: true);
+  }
+
+  @override
+  void dispose() {
+    _tokenSub?.cancel();
+    _fgSub?.cancel();
+    _openSub?.cancel();
+    super.dispose();
+  }
+}
+
+final pushMessagingGatewayProvider = Provider<PushMessagingGateway>(
+  (ref) => FirebasePushMessagingGateway(),
+);
+
+final pushNotificationControllerProvider =
+    StateNotifierProvider<PushNotificationController, PushNotificationState>(
+      (ref) => PushNotificationController(
+        gateway: ref.watch(pushMessagingGatewayProvider),
+      ),
+    );

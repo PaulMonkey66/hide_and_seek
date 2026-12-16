@@ -135,6 +135,50 @@ class RoundState {
     return '$zoneRadiusMeters m';
   }
 
+  /// Returns a viewer-scoped copy of this round where Endgame phase is
+  /// activated **strictly for the Hider** via [hiderPrivate].
+  RoundState forViewer({
+    required bool isHider,
+    required HiderPrivateState? hiderPrivate,
+  }) {
+    if (!isHider ||
+        phase != RoundPhase.seeking ||
+        hiderPrivate == null ||
+        !hiderPrivate.isEndgameActive) {
+      return this;
+    }
+    return RoundState(
+      roundId: roundId,
+      roundNumber: roundNumber,
+      hiderUid: hiderUid,
+      seekerUids: seekerUids,
+      phase: RoundPhase.endgame,
+      scale: scale,
+      unitSystem: unitSystem,
+      zoneRadiusMeters: zoneRadiusMeters,
+      startStationId: startStationId,
+      startStationName: startStationName,
+      hidingZoneLocked: hidingZoneLocked,
+      hidingZoneLockedAtEpochMs: hidingZoneLockedAtEpochMs,
+      timers: RoundTimers(
+        prepStartedAtEpochMs: timers.prepStartedAtEpochMs,
+        prepEndsAtEpochMs: timers.prepEndsAtEpochMs,
+        prepDurationSec: timers.prepDurationSec,
+        hidingStartedAtEpochMs: timers.hidingStartedAtEpochMs,
+        hidingEndsAtEpochMs: timers.hidingEndsAtEpochMs,
+        hidingDurationSec: timers.hidingDurationSec,
+        seekingStartedAtEpochMs: timers.seekingStartedAtEpochMs,
+        pausedAtEpochMs: timers.pausedAtEpochMs,
+        totalPausedSec: timers.totalPausedSec,
+        seekingPausedSec: timers.seekingPausedSec,
+        endgameStartedAtEpochMs: hiderPrivate.endgameTriggeredAtEpochMs,
+        foundAtEpochMs: timers.foundAtEpochMs,
+      ),
+      finalRawHidingSec: finalRawHidingSec,
+      updatedAtEpochMs: updatedAtEpochMs,
+    );
+  }
+
   factory RoundState.fromJson(String docId, Map<String, dynamic> json) {
     final scale = GameScale.fromWire(json['scale']?.toString());
     final unitSystem = (json['unitSystem'] ?? 'metric').toString();
@@ -178,6 +222,9 @@ class HiderPrivateState {
     this.zoneRadiusMeters = 500,
     this.lockedAtEpochMs,
     this.autoLocked = false,
+    this.endgameTriggeredAtEpochMs,
+    this.endgameTriggerSource,
+    this.endgameTriggeredBySeekerUid,
   });
 
   final String hiderUid;
@@ -188,6 +235,11 @@ class HiderPrivateState {
   final int zoneRadiusMeters;
   final int? lockedAtEpochMs;
   final bool autoLocked;
+  final int? endgameTriggeredAtEpochMs;
+  final String? endgameTriggerSource;
+  final String? endgameTriggeredBySeekerUid;
+
+  bool get isEndgameActive => endgameTriggeredAtEpochMs != null;
 
   bool get hasZone =>
       chosenStationId != null &&
@@ -210,6 +262,11 @@ class HiderPrivateState {
       zoneRadiusMeters: (json['zoneRadiusMeters'] as num?)?.toInt() ?? 500,
       lockedAtEpochMs: (json['lockedAtEpochMs'] as num?)?.toInt(),
       autoLocked: json['autoLocked'] == true,
+      endgameTriggeredAtEpochMs:
+          (json['endgameTriggeredAtEpochMs'] as num?)?.toInt(),
+      endgameTriggerSource: json['endgameTriggerSource']?.toString(),
+      endgameTriggeredBySeekerUid:
+          json['endgameTriggeredBySeekerUid']?.toString(),
     );
   }
 }

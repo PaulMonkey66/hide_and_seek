@@ -35,6 +35,15 @@ export interface RoundDocWire {
   updatedAtEpochMs: number;
 }
 
+export interface SeekerZoneDwellWire {
+  enteredAtEpochMs: number;
+  lastSeenAtEpochMs: number;
+  lastLat: number;
+  lastLng: number;
+  lastDistanceM: number;
+  lastSpeedMps: number;
+}
+
 export interface HiderPrivateStateWire {
   hiderUid: string;
   chosenStationId?: string;
@@ -44,6 +53,10 @@ export interface HiderPrivateStateWire {
   zoneRadiusMeters: number;
   lockedAtEpochMs?: number;
   autoLocked?: boolean;
+  endgameTriggeredAtEpochMs?: number;
+  endgameTriggerSource?: 'auto_gps' | 'manual';
+  endgameTriggeredBySeekerUid?: string;
+  seekerDwellByUid?: Record<string, SeekerZoneDwellWire>;
   updatedAtEpochMs: number;
 }
 
@@ -315,7 +328,7 @@ export function applyResumeRound(
   });
 }
 
-/** Transitions `seeking` -> `endgame` (temporary dev trigger before Step 13 GPS). */
+/** Transitions `seeking` -> `endgame` (legacy public transition helper). */
 export function applyTriggerEndgame(
   round: RoundDocWire,
   params: { nowMs: number },
@@ -332,6 +345,55 @@ export function applyTriggerEndgame(
     },
     updatedAtEpochMs: params.nowMs,
   });
+}
+
+/**
+ * Privately activates Endgame strictly inside `hiderPrivate/state` while keeping
+ * `round.phase === 'seeking'` so Seekers receive zero Endgame spoiler leak.
+ */
+export function applyTriggerPrivateEndgame(
+  round: RoundDocWire,
+  privateState: HiderPrivateStateWire,
+  params: {
+    nowMs: number;
+    source: 'auto_gps' | 'manual';
+    seekerUid?: string;
+  },
+): { round: RoundDocWire; privateState: HiderPrivateStateWire } {
+  if (round.phase !== 'seeking') {
+    throw new Error('Can only enter Endgame from the Seeking phase.');
+  }
+  const nextPrivate: HiderPrivateStateWire = {
+    ...privateState,
+    hiderUid: round.hiderUid,
+    endgameTriggeredAtEpochMs: params.nowMs,
+    endgameTriggerSource: params.source,
+    ...(params.seekerUid
+      ? { endgameTriggeredBySeekerUid: params.seekerUid }
+      : {}),
+    updatedAtEpochMs: params.nowMs,
+  };
+  delete nextPrivate.seekerDwellByUid;
+  return {
+    round,
+    privateState: stripUndefined(nextPrivate),
+  };
+}
+
+/** Clears private Endgame & Seeker dwell tracking from `hiderPrivate/state`. */
+export function clearPrivateEndgameState(
+  privateState: HiderPrivateStateWire,
+  nowMs: number,
+): HiderPrivateStateWire {
+  const cleaned: HiderPrivateStateWire = {
+    ...privateState,
+    updatedAtEpochMs: nowMs,
+  };
+  delete cleaned.endgameTriggeredAtEpochMs;
+  delete cleaned.endgameTriggerSource;
+  delete cleaned.endgameTriggeredBySeekerUid;
+  delete cleaned.seekerDwellByUid;
+  return stripUndefined(cleaned);
 }
 
 /** Transitions `seeking` | `endgame` -> `found` and locks raw hiding time. */
