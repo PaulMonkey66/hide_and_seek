@@ -850,10 +850,12 @@ hide_and_seek/
   * `docs/FIELD_TEST_CHECKLIST.md` (short checklist for a real SkyTrain + SeaBus + RapidBus test run).
 * **Implementation Details:**
   * Test entering **Canada Line / Dunsmuir / Evergreen tunnels** (airplane mode simulation for 3 minutes): verify timers stay exact, GPS breadcrumbs queue locally and backfill on reconnect, and queued manual actions resolve cleanly.
-  * Tune location accuracy/distance filters (`distanceFilter: 25m` during Seeking, `10m` during Endgame) to keep battery drain reasonable over a full day.
+  * **Optional GPS Battery Saver Toggle (per-device, live GPS strip / Settings):**
+    * **Real-Time Mode (Default):** Streams live map pins every `2 seconds` or `3 meters` moved (`1s / 2m` in Endgame) while keeping historical replay breadcrumbs at `10s / 25m` (`5s / 10m` in Endgame).
+    * **Battery Saver Mode (Toggle):** Relaxes Prep/Hiding/Seeking cadence to **`12–15 seconds` or `25 meters` moved** with a lower OS polling frequency to stretch long game-day battery life, while automatically stepping back up to high-accuracy real-time tracking (`1s / 2m`) during Endgame so final-search tracking stays crisp.
   * Verify `uncluttered_transit.json` map contrast and font legibility outdoors.
 * **Detailed Testing & Verification Protocol:**
-  * **Automated:** Automated offline-queue stress test (500 queued GPS pings flushed cleanly without duplicates or OOM).
+  * **Automated:** Automated offline-queue stress test (500 queued GPS pings flushed cleanly without duplicates or OOM) and unit tests verifying Real-Time vs. Battery Saver throttle thresholds + automatic Endgame step-up.
   * **Pixel 9 Pro XL + iPhone 17 Pro (Live Metro Vancouver Field Dry-Run via TestFlight Checkpoint #9):**
     1. Push any tuning fixes to GitHub → Codemagic TestFlight → update **iPhone 17 Pro** & direct-push **Pixel 9 Pro XL**.
     2. Play a mini 1-round live game across SkyTrain (passing through Dunsmuir or Canada Line tunnel) + SeaBus/RapidBus.
