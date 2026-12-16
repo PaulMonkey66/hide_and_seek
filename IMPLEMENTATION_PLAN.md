@@ -66,6 +66,7 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 - [ ] **Step 14:** End-to-End Question & Answer Flow (Manual Mode, Photo Uploads, Pre-Taken Photo Vault & Timers)
 - [ ] **Step 15:** Automatic & Auto-Suggest Question Evaluation Engine (Cloud Functions + `@turf/turf` + Elevation DEM + Trickster Guard)
 - [ ] **Step 16:** Interactive Map Cutdown ("Fog of War" `Polygon.holes`, Remaining Stations Counter & "What-If" Split Preview)
+- [ ] **Step 16B:** Hunch Marking, Team Scratchpad, Station Triage & Endgame Search Coverage (Options A, B & D)
 
 ### Milestone E — Digital Hider Deck, 74-Curse Engine & Scoring
 - [ ] **Step 17:** Digital Hider Deck, Draw-and-Keep, Hand Limits, Time Bonuses & All 12 Power-Ups (incl. Move & Time Traps)
@@ -745,6 +746,27 @@ hide_and_seek/
   * **iPhone 17 Pro (GitHub → Codemagic → TestFlight Checkpoint #6):** Push to GitHub → Codemagic TestFlight → install on **iPhone 17 Pro** → play a 2-device Q&A + Cutdown test (Pixel Hider, iPhone Seeker) → specifically verify `google_maps_flutter` on iOS renders `Polygon.holes` + diagonal-hatch `TileOverlay` smoothly without Apple Maps/iOS Google Maps polygon flickering or frame drops, and verify Steps 14–15 Q&A + Photo upload work on iPhone.
   * **GitHub Backup:** Commit and push Step 16 (`feat(step-16): fog of war polygon cutdown and what-if preview`).
 
+#### Step 16B: Hunch Marking, Team Scratchpad, Station Triage & Endgame Search Coverage
+* **Goal:** Give Seekers (shared across their 1–3 player team) and the Hider (strictly private) fast, reversible tools for soft human deduction — map hunch pins, team scratchpad notes, station suspect/strikethrough triage, and Endgame street-sweep trails — without ever mutating the official Fog-of-War math or leaking hunches across roles.
+* **User Input Required (Ask Before Proceeding):**
+  * None — uses existing multi-client Android setup (**Pixel 9 Pro XL** + **SM_X820 tablet** or Solo Dev Mode role preview).
+* **Active Placeholders:**
+  * Saved hunch pins & station triage live in role-scoped round documents during active gameplay; post-game **Replay Cameo** integration arrives in Step 20.
+* **Files & Components:**
+  * `firestore.rules` (add `games/{gameId}/rounds/{roundId}/seekerPrivate/{docId}` readable/writable ONLY by current round Seekers `request.auth.uid != hiderUid`, completely blocked from the Hider; Hider uses `hiderPrivate/notes`).
+  * `lib/features/gameplay/hunches/hunch_repository.dart` & `hunch_models.dart`.
+  * `lib/features/gameplay/hunches/hunch_pins_layer.dart` & `team_scratchpad_drawer.dart`.
+  * Updates to `remaining_stations_drawer.dart`, `stop_details_sheet.dart`, and `active_game_shell_screen.dart` (`Hunches: ON/OFF` + `Search Trails: ON/OFF` map toggles).
+* **Implementation Details:**
+  * **Role-Isolated Sync:** Seekers share `seekerPrivate/notes` in real time across 1–3 phones (invisible to Hider); Hider writes to `hiderPrivate/notes` (invisible to Seekers, useful for tracking candidate spots or pre-taken vault locations).
+  * **Option A — Quick Map Pins & Team Scratchpad:** Long-press anywhere on the map to drop a typed pin with a quick label/note (`Suspect / Hunch` 🟡, `Checked / Cleared` 🟢, `Plan / Target` 🔵), paired with a collapsible real-time **Team Scratchpad** drawer.
+  * **Option B — Station Triage & Soft Strikethrough:** Inside Step 16's Remaining Stations list and stop popups, tag surviving stations as ⭐ **Prime Suspect** (gold highlight + pinned to top), ❓ **Possible** (default), or ❌ **Soft-Eliminated** (reversible strikethrough with optional reason like *"Wrong street grid"* or *"Unreachable in 30m"*) without altering the mathematical Fog of War.
+  * **Option D — Endgame Search Coverage (`Search Trails: ON/OFF`):** Render faint translucent green GPS breadcrumb trails behind each Seeker's recent walking movement (e.g., last 15–30 min) during final foot searches so multi-Seeker teams don't re-search already-cleared blocks or parks.
+* **Detailed Testing & Verification Protocol:**
+  * **Automated:** Firestore rules unit check confirming `seekerPrivate/notes` denies Hider reads/writes (`hiderUid`) while allowing all `seekerUids`; Flutter unit/widget test verifying `Suspect`/`Cleared`/`Plan` pins, station triage pinning/sorting (`Prime Suspect` sorted first), and `Hunches: ON/OFF` toggle leaving mathematical Fog-of-War mask untouched.
+  * **Pixel 9 Pro XL + Tablet (`SM_X820`):** Sign in with 2 Seeker accounts or swap roles in Dev Mode → long-press map to drop a 🟡 Suspect pin & ⭐ Prime Suspect tag on a station → confirm instant sync on second Seeker while Hider sees zero pins/notes → toggle `Search Trails` while walking to verify faint green foot-sweep trail renders cleanly.
+  * **GitHub Backup:** Commit and push Step 16B (`feat(step-16b): hunch pins, station triage, and endgame walk trails`).
+
 ---
 
 ### Milestone E — Digital Hider Deck, 74-Curse Engine & Scoring
@@ -830,6 +852,7 @@ hide_and_seek/
   * `lib/features/history_replay/stats_dashboard_screen.dart`.
 * **Implementation Details:**
   * **Replay Visual Fidelity:** Reuse the exact `Maps.png` / `Seeker Map.png` cartographic style, bold colored route trails, hatched `#1E3A52` Fog-of-War cuts, teardrop photo avatar pins, twilight-purple active curse pills, and bottom-right broadcast clock card so replays look like an episode of *Jet Lag: The Game*.
+  * **Optional Hunch & Suspect Replay Cameo:** When compiling `archive`, also promote timestamped Seeker `seekerPrivate/notes` Hunch Pins & Prime Suspects so post-game replays include an optional `"Show Seeker Hunches"` toggle (*"You thought I was at Capilano Mall for 40 minutes!"*).
   * **Match & Round Stats:** Base clock vs. bonus minutes breakdown, total distance traveled (km) per player, questions asked by category, average Hider response time, **"MVP Question"** (question that eliminated the largest % of remaining area/stations), curses cast & cleared, and Time Traps triggered.
   * **Career Stats & Friends Leaderboard:** Aggregated in `users/{uid}.careerStats` (best hiding run, total games, win rate, favorite station, total km ridden).
   * **"New Game from This Setup"** button pre-fills Lobby with the exact Area Pack, Card Pack, Scale, and Answering Policy.
