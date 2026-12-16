@@ -55,6 +55,9 @@ describe('gameLobbyLogic', () => {
         { uid: 'u4', displayName: 'Adam', role: 'seeker', joinedAtEpochMs: 4 },
       ]),
     ).not.toThrow();
+    expect(() =>
+      validateStartRoundPlayers([samplePlayers[0]], { allowSoloDev: true }),
+    ).not.toThrow();
   });
 
   it('forces Photos category override to manual unconditionally', () => {

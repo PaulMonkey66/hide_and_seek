@@ -21,6 +21,7 @@ import '../gameplay/map/gtfs_repository.dart';
 import '../gameplay/map/hiding_zone_picker_sheet.dart';
 import '../gameplay/map/map_dot_icons.dart';
 import '../gameplay/map/station_viewport_filter.dart';
+import '../gameplay/state/dev_tools_sheet.dart';
 import '../gameplay/state/round_hud_bar.dart';
 import '../gameplay/state/round_state_provider.dart';
 import '../gameplay/transit/stop_details_sheet.dart';
@@ -44,6 +45,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
   bool _actionBusy = false;
   bool _autoLockInFlight = false;
   String? _autoLockedRoundId;
+  bool _devPreviewAsSeeker = false;
 
   LatLng? _focusTarget;
   double _focusZoom = 14.4;
@@ -213,13 +215,19 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
             )
             .valueOrNull;
         final myRole = session.roleFor(currentUid) ?? PlayerRole.seeker;
-        final isHider = myRole == PlayerRole.hider;
+        final isActuallyHider = myRole == PlayerRole.hider;
+        final isHost = session.isHost(currentUid);
+        final isDevHost = session.isDevMode && isHost;
+        final previewAsSeeker =
+            _devPreviewAsSeeker && isDevHost && isActuallyHider;
+        final effectiveRole = previewAsSeeker ? PlayerRole.seeker : myRole;
+        final isHider = effectiveRole == PlayerRole.hider;
         final roundId = session.effectiveRoundId;
 
         final round = ref
             .watch(roundStateProvider((gameId: session.gameId, roundId: roundId)))
             .valueOrNull;
-        final hiderPrivate = isHider && round != null
+        final hiderPrivate = isActuallyHider && round != null
             ? ref
                   .watch(
                     hiderPrivateStateProvider((
@@ -305,7 +313,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
           }
         }
 
-        // Hiding Zone Circle drawn STRICTLY ONLY on the Hider's map.
+        // Hiding Zone Circle drawn STRICTLY ONLY when showing Hider view.
         final extraCircles = <Circle>{};
         if (isHider && hiderPrivate != null && hiderPrivate.hasZone) {
           final center = hiderPrivate.zoneCenter!;
@@ -374,7 +382,7 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
               session: session,
               round: round,
               clockSnapshot: clockSnapshot,
-              isHider: isHider,
+              isHider: isActuallyHider,
               activeStations: activeStations,
               bounds: initialBounds,
             );
@@ -390,13 +398,13 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
             ),
             actions: [
               Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: 6),
                 child: Chip(
                   backgroundColor: isHider
                       ? JetLagColors.signalRed
                       : JetLagColors.measuringGreen,
                   label: Text(
-                    myRole.label,
+                    effectiveRole.label,
                     style: GoogleFonts.montserrat(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
@@ -405,7 +413,55 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
                   ),
                 ),
               ),
-              if (session.isHost(currentUid))
+              if (isDevHost)
+                IconButton(
+                  tooltip: 'Dev Tools',
+                  onPressed: _actionBusy
+                      ? null
+                      : () => showDevToolsSheet(
+                            context,
+                            session: session,
+                            round: effectiveRound,
+                            previewAsSeeker: previewAsSeeker,
+                            isHostActuallyHider: isActuallyHider,
+                            onTogglePreviewAsSeeker: () => setState(
+                              () => _devPreviewAsSeeker = !_devPreviewAsSeeker,
+                            ),
+                            onSwapServerHider: (targetUid) => _runRoundAction(
+                              () async {
+                                await repo.devSwapRole(
+                                  gameId: session.gameId,
+                                  targetUid: targetUid,
+                                );
+                                _lastFocusedZoneKey = null;
+                                if (mounted) {
+                                  setState(() => _devPreviewAsSeeker = false);
+                                }
+                              },
+                            ),
+                            onJumpPhase: (phase, {devDurationSec}) =>
+                                _runRoundAction(() async {
+                              await repo.devSetPhase(
+                                gameId: session.gameId,
+                                targetPhase: phase,
+                                devDurationSec: devDurationSec,
+                              );
+                            }),
+                            onExpireTimer: () => _runRoundAction(
+                              () => repo.devExpireTimer(gameId: session.gameId),
+                            ),
+                            onClearZone: () => _runRoundAction(() async {
+                              await repo.devClearZone(gameId: session.gameId);
+                              _lastFocusedZoneKey = null;
+                            }),
+                            onResetRound: () => _runRoundAction(() async {
+                              await repo.devResetRound(gameId: session.gameId);
+                              _lastFocusedZoneKey = null;
+                            }),
+                          ),
+                  icon: const Icon(Icons.build_circle_outlined),
+                ),
+              if (isHost)
                 IconButton(
                   tooltip: 'End / Abandon Game Early',
                   onPressed: _actionBusy
@@ -512,15 +568,67 @@ class _ActiveGameShellScreenState extends ConsumerState<ActiveGameShellScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(12),
                   children: [
+                    if (previewAsSeeker)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: JetLagColors.warmMarigold.withValues(
+                            alpha: 0.25,
+                          ),
+                          borderRadius: BorderRadius.circular(
+                            JetLagRadii.tileRadius,
+                          ),
+                          border: Border.all(
+                            color: JetLagColors.warmMarigold,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.visibility_outlined,
+                              size: 16,
+                              color: JetLagColors.midnightNavy,
+                            ),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'PREVIEWING AS SEEKER (Local Only)',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: JetLagColors.midnightNavy,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () =>
+                                  setState(() => _devPreviewAsSeeker = false),
+                              child: const Text('Exit Preview'),
+                            ),
+                          ],
+                        ),
+                      ),
                     RoundHudBar(
                       session: session,
                       round: effectiveRound,
                       hiderPrivate: hiderPrivate,
                       clockSnapshot: clockSnapshot,
-                      myRole: myRole,
-                      isHost: session.isHost(currentUid),
+                      myRole: effectiveRole,
+                      isHost: isHost,
                       isBusy: _actionBusy,
                       hasStationsLoaded: activeStations.isNotEmpty,
+                      onDevJumpPhase: isDevHost
+                          ? (phase) => _runRoundAction(
+                              () => repo.devSetPhase(
+                                gameId: session.gameId,
+                                targetPhase: phase,
+                              ),
+                            )
+                          : null,
                       onPickStartStation: () async {
                         final picked = await showStationPickerSheet(
                           context,

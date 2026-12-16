@@ -101,7 +101,8 @@ class _LobbyRoomScreenState extends ConsumerState<LobbyRoomScreen> {
           );
         }
 
-        if (session.status == GameStatus.active) {
+        if (session.status == GameStatus.active ||
+            session.status == GameStatus.paused) {
           return ActiveGameShellScreen(gameId: session.gameId);
         }
 
@@ -169,6 +170,30 @@ class _LobbyRoomScreenState extends ConsumerState<LobbyRoomScreen> {
                               color: JetLagColors.cardPureWhite,
                             ),
                           ),
+                          if (session.isDevMode) ...[
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: JetLagColors.expansionPurple,
+                                borderRadius: BorderRadius.circular(
+                                  JetLagRadii.tileRadius,
+                                ),
+                              ),
+                              child: Text(
+                                'DEV TEST MODE • SOLO START ALLOWED',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.7,
+                                  color: JetLagColors.cardPureWhite,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -366,7 +391,9 @@ class _LobbyRoomScreenState extends ConsumerState<LobbyRoomScreen> {
                 if (!session.canStart) ...[
                   const SizedBox(height: 6),
                   Text(
-                    'Need 2–4 players (1 Hider + 1–3 Seekers) to start.',
+                    session.isDevMode
+                        ? 'Dev mode requires 1 Hider to start.'
+                        : 'Need 2–4 players (1 Hider + 1–3 Seekers) to start.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),

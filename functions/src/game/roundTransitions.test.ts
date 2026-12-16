@@ -3,6 +3,10 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   applyBeginSeeking,
+  applyDevClearHidingZone,
+  applyDevExpireTimer,
+  applyDevSetPhase,
+  applyDevSwapHider,
   applyLockHidingZone,
   applyMarkFound,
   applyPauseRound,
@@ -155,5 +159,60 @@ describe('roundLogic (Step 11)', () => {
     expect(rulesText).toContain('get(/databases/$(database)/documents/games/$(gameId)/rounds/$(roundId)).data.hiderUid == request.auth.uid');
     expect(rulesText).toContain('currentHiderUid == request.auth.uid');
     expect(rulesText).toContain('allow write: if false;');
+  });
+
+  it('supports dev phase rewind/jump, expire timer, clear zone, and role swap', () => {
+    const { roundDoc, hiderPrivateDoc } = createInitialRoundDocs({
+      roundNumber: 1,
+      hiderUid: 'u_host',
+      seekerUids: ['u_guest'],
+      scale: 'small',
+      unitSystem: 'metric',
+      nowMs: 1_000_000,
+    });
+
+    const locked = applyLockHidingZone(roundDoc, hiderPrivateDoc, {
+      stationId: 'hub_lonsdale',
+      stationName: 'Lonsdale Quay',
+      lat: 49.3105,
+      lng: -123.0835,
+      nowMs: 1_005_000,
+    });
+
+    const endgame = applyDevSetPhase(locked.round, {
+      targetPhase: 'endgame',
+      nowMs: 1_010_000,
+    });
+    expect(endgame.phase).toBe('endgame');
+    expect(endgame.timers.endgameStartedAtEpochMs).toBe(1_010_000);
+
+    // Jump backward to Hiding and expire timer immediately.
+    const rewound = applyDevSetPhase(endgame, {
+      targetPhase: 'hiding',
+      nowMs: 1_020_000,
+      durationSec: 60,
+    });
+    expect(rewound.phase).toBe('hiding');
+    expect(rewound.timers.endgameStartedAtEpochMs).toBeUndefined();
+    const expired = applyDevExpireTimer(rewound, { nowMs: 1_025_000 });
+    expect(expired.timers.hidingEndsAtEpochMs).toBe(1_024_000);
+
+    // Swap Hider -> Guest & clear zone.
+    const swapped = applyDevSwapHider(expired, locked.privateState, {
+      newHiderUid: 'u_guest',
+      allPlayerUids: ['u_host', 'u_guest'],
+      nowMs: 1_030_000,
+    });
+    expect(swapped.round.hiderUid).toBe('u_guest');
+    expect(swapped.round.seekerUids).toEqual(['u_host']);
+    expect(swapped.privateState.hiderUid).toBe('u_guest');
+
+    const cleared = applyDevClearHidingZone(
+      swapped.round,
+      swapped.privateState,
+      { nowMs: 1_035_000 },
+    );
+    expect(cleared.round.hidingZoneLocked).toBe(false);
+    expect(cleared.privateState.chosenStationId).toBeUndefined();
   });
 });

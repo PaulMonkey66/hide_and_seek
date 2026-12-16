@@ -44,6 +44,23 @@ abstract class RoundRepository {
   Future<void> markFound({required String gameId});
 
   Future<void> abandonGame({required String gameId});
+
+  Future<void> devSetPhase({
+    required String gameId,
+    required RoundPhase targetPhase,
+    int? devDurationSec,
+  });
+
+  Future<void> devSwapRole({
+    required String gameId,
+    required String targetUid,
+  });
+
+  Future<void> devExpireTimer({required String gameId});
+
+  Future<void> devClearZone({required String gameId});
+
+  Future<void> devResetRound({required String gameId});
 }
 
 /// Production implementation backed by Firestore + Firebase Cloud Functions v2.
@@ -208,6 +225,56 @@ class FirebaseRoundRepository implements RoundRepository {
     return _callTransition({
       'gameId': gameId,
       'action': 'abandon_game',
+    });
+  }
+
+  @override
+  Future<void> devSetPhase({
+    required String gameId,
+    required RoundPhase targetPhase,
+    int? devDurationSec,
+  }) {
+    return _callTransition({
+      'gameId': gameId,
+      'action': 'dev_set_phase',
+      'targetPhase': targetPhase.wireValue,
+      'devDurationSec': ?devDurationSec,
+    });
+  }
+
+  @override
+  Future<void> devSwapRole({
+    required String gameId,
+    required String targetUid,
+  }) {
+    return _callTransition({
+      'gameId': gameId,
+      'action': 'dev_swap_role',
+      'targetUid': targetUid,
+    });
+  }
+
+  @override
+  Future<void> devExpireTimer({required String gameId}) {
+    return _callTransition({
+      'gameId': gameId,
+      'action': 'dev_expire_timer',
+    });
+  }
+
+  @override
+  Future<void> devClearZone({required String gameId}) {
+    return _callTransition({
+      'gameId': gameId,
+      'action': 'dev_clear_zone',
+    });
+  }
+
+  @override
+  Future<void> devResetRound({required String gameId}) {
+    return _callTransition({
+      'gameId': gameId,
+      'action': 'dev_reset_round',
     });
   }
 }

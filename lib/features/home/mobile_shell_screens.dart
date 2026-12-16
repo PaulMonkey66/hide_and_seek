@@ -1,3 +1,4 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -119,6 +120,91 @@ class MobileHomePlaceholderView extends ConsumerWidget {
     final regionData = ref.watch(lowerMainlandRegionProvider).valueOrNull;
     final activeGames =
         ref.watch(activeUserGamesProvider).valueOrNull ?? const <GameSession>[];
+
+    final currentUid = profile?.uid ?? '';
+    final hostedGames = activeGames
+        .where((g) => g.isHost(currentUid))
+        .toList();
+    final hostedDevGames = hostedGames
+        .where((g) => g.isDevMode)
+        .toList();
+
+    Future<void> runGameCleanupAction(Future<void> Function() task) async {
+      try {
+        await task();
+      } catch (e) {
+        if (!context.mounted) return;
+        final msg = e is FirebaseFunctionsException
+            ? (e.message ?? e.code)
+            : e.toString().replaceFirst('Exception: ', '');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Game action failed: $msg')),
+        );
+      }
+    }
+
+    Future<void> confirmDeleteGames(List<GameSession> targets, String title) async {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          title: Text(title),
+          content: Text(
+            targets.length == 1
+                ? 'Permanently delete room ${targets.first.roomCode} and its snapshots? This cannot be undone.'
+                : 'Permanently delete ${targets.length} rooms and their Cloud Storage snapshots? This cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: JetLagColors.signalRed,
+                foregroundColor: JetLagColors.cardPureWhite,
+              ),
+              onPressed: () => Navigator.of(dialogCtx).pop(true),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+      await runGameCleanupAction(
+        () => ref
+            .read(gameRepositoryProvider)
+            .deleteGames(targets.map((g) => g.gameId).toList()),
+      );
+    }
+
+    Future<void> confirmArchiveAll(List<GameSession> targets) async {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          title: Text('Archive ${targets.length} Hosted Games?'),
+          content: const Text(
+            'Moves all your hosted rooms off Home into Archive / History and stops live timers.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(true),
+              child: const Text('Archive All'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+      await runGameCleanupAction(() async {
+        final repo = ref.read(gameRepositoryProvider);
+        for (final g in targets) {
+          await repo.updateLobby(gameId: g.gameId, action: 'abandon_game');
+        }
+      });
+    }
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -251,18 +337,126 @@ class MobileHomePlaceholderView extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         if (activeGames.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                Text(
+                  'ACTIVE GAMES (${activeGames.length})',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.7,
+                    color: JetLagColors.midnightNavy,
+                  ),
+                ),
+                const Spacer(),
+                if (hostedDevGames.isNotEmpty || hostedGames.length >= 2)
+                  PopupMenuButton<String>(
+                    tooltip: 'Clean Up Rooms',
+                    onSelected: (choice) {
+                      if (choice == 'delete_dev' && hostedDevGames.isNotEmpty) {
+                        confirmDeleteGames(
+                          hostedDevGames,
+                          'Delete ${hostedDevGames.length} Dev Game${hostedDevGames.length == 1 ? '' : 's'}?',
+                        );
+                      } else if (choice == 'archive_hosted' &&
+                          hostedGames.isNotEmpty) {
+                        confirmArchiveAll(hostedGames);
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      if (hostedDevGames.isNotEmpty)
+                        PopupMenuItem<String>(
+                          value: 'delete_dev',
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.delete_sweep_outlined,
+                                size: 18,
+                                color: JetLagColors.signalRed,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Delete All Dev Games (${hostedDevGames.length})',
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (hostedGames.isNotEmpty)
+                        PopupMenuItem<String>(
+                          value: 'archive_hosted',
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.archive_outlined,
+                                size: 18,
+                                color: JetLagColors.midnightNavy,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Archive All Hosted (${hostedGames.length})',
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: JetLagColors.midnightNavy.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(
+                          JetLagRadii.tileRadius,
+                        ),
+                        border: Border.all(
+                          color: JetLagColors.midnightNavy.withValues(
+                            alpha: 0.2,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.cleaning_services_outlined,
+                            size: 13,
+                            color: JetLagColors.midnightNavy,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Clean Up',
+                            style: GoogleFonts.montserrat(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: JetLagColors.midnightNavy,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           for (final game in activeGames)
             Container(
               margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
               decoration: BoxDecoration(
-                color: JetLagColors.signalRed,
+                color: game.isDevMode
+                    ? JetLagColors.expansionPurple
+                    : JetLagColors.signalRed,
                 borderRadius: BorderRadius.circular(JetLagRadii.hudCardRadius),
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.play_circle_outline,
+                  Icon(
+                    game.isDevMode
+                        ? Icons.build_circle_outlined
+                        : Icons.play_circle_outline,
                     color: JetLagColors.cardPureWhite,
                   ),
                   const SizedBox(width: 10),
@@ -270,14 +464,42 @@ class MobileHomePlaceholderView extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'RESUME ${game.status.label.toUpperCase()} • ${game.roomCode}',
-                          style: GoogleFonts.montserrat(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.7,
-                            color: JetLagColors.cardPureWhite,
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'RESUME ${game.status.label.toUpperCase()} • ${game.roomCode}',
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.7,
+                                  color: JetLagColors.cardPureWhite,
+                                ),
+                              ),
+                            ),
+                            if (game.isDevMode) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: JetLagColors.warmMarigold,
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                                child: Text(
+                                  'DEV',
+                                  style: GoogleFonts.montserrat(
+                                    fontSize: 8.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: JetLagColors.midnightNavy,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -292,13 +514,90 @@ class MobileHomePlaceholderView extends ConsumerWidget {
                     style: FilledButton.styleFrom(
                       backgroundColor: JetLagColors.cardPureWhite,
                       foregroundColor: JetLagColors.midnightNavy,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                     ),
                     onPressed: () => context.push(
-                      game.status == GameStatus.active
+                      game.status == GameStatus.active ||
+                              game.status == GameStatus.paused
                           ? '/play/game/${game.gameId}'
                           : '/play/lobby/${game.gameId}',
                     ),
                     child: const Text('Open'),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Game options',
+                    icon: const Icon(
+                      Icons.more_vert,
+                      color: JetLagColors.cardPureWhite,
+                    ),
+                    onSelected: (action) {
+                      if (action == 'archive') {
+                        runGameCleanupAction(
+                          () => ref.read(gameRepositoryProvider).updateLobby(
+                            gameId: game.gameId,
+                            action: 'abandon_game',
+                          ),
+                        );
+                      } else if (action == 'delete') {
+                        confirmDeleteGames(
+                          [game],
+                          'Delete Room ${game.roomCode}?',
+                        );
+                      } else if (action == 'leave') {
+                        runGameCleanupAction(
+                          () => ref.read(gameRepositoryProvider).updateLobby(
+                            gameId: game.gameId,
+                            action: 'leave_game',
+                          ),
+                        );
+                      }
+                    },
+                    itemBuilder: (_) {
+                      final isHost = game.isHost(currentUid);
+                      return [
+                        if (isHost) ...[
+                          const PopupMenuItem<String>(
+                            value: 'archive',
+                            child: Row(
+                              children: [
+                                Icon(Icons.archive_outlined, size: 18),
+                                SizedBox(width: 8),
+                                Text('Archive'),
+                              ],
+                            ),
+                          ),
+                          const PopupMenuItem<String>(
+                            value: 'delete',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.delete_forever_outlined,
+                                  size: 18,
+                                  color: JetLagColors.signalRed,
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Delete Permanently',
+                                  style: TextStyle(
+                                    color: JetLagColors.signalRed,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ] else
+                          const PopupMenuItem<String>(
+                            value: 'leave',
+                            child: Row(
+                              children: [
+                                Icon(Icons.exit_to_app, size: 18),
+                                SizedBox(width: 8),
+                                Text('Leave Room'),
+                              ],
+                            ),
+                          ),
+                      ];
+                    },
                   ),
                 ],
               ),

@@ -364,3 +364,176 @@ export function applyMarkFound(
     updatedAtEpochMs: params.nowMs,
   });
 }
+
+/**
+ * Dev Test Mode ONLY: jumps forward or backward to any phase (`prep`..`found`),
+ * cleanly re-anchoring or clearing phase-dependent timers.
+ */
+export function applyDevSetPhase(
+  round: RoundDocWire,
+  params: {
+    targetPhase: RoundPhaseWire;
+    nowMs: number;
+    durationSec?: number;
+  },
+): RoundDocWire {
+  const prepDurationSec = round.timers.prepDurationSec ?? 600;
+  const hidingDurationSec = Math.min(
+    21600,
+    Math.max(30, Math.round(params.durationSec ?? 60)),
+  );
+  const timers: RoundTimersWire = {
+    prepStartedAtEpochMs: round.timers.prepStartedAtEpochMs || params.nowMs,
+    prepEndsAtEpochMs:
+      round.timers.prepEndsAtEpochMs || params.nowMs + prepDurationSec * 1000,
+    prepDurationSec,
+    totalPausedSec: round.timers.totalPausedSec ?? 0,
+    seekingPausedSec: round.timers.seekingPausedSec ?? 0,
+  };
+
+  switch (params.targetPhase) {
+    case 'prep':
+      timers.prepStartedAtEpochMs = params.nowMs;
+      timers.prepEndsAtEpochMs = params.nowMs + prepDurationSec * 1000;
+      timers.totalPausedSec = 0;
+      timers.seekingPausedSec = 0;
+      return stripUndefined({
+        ...round,
+        phase: 'prep',
+        timers,
+        updatedAtEpochMs: params.nowMs,
+      });
+
+    case 'hiding':
+      timers.hidingStartedAtEpochMs = params.nowMs;
+      timers.hidingEndsAtEpochMs = params.nowMs + hidingDurationSec * 1000;
+      timers.hidingDurationSec = hidingDurationSec;
+      timers.seekingPausedSec = 0;
+      return stripUndefined({
+        ...round,
+        phase: 'hiding',
+        timers,
+        updatedAtEpochMs: params.nowMs,
+      });
+
+    case 'seeking':
+      timers.hidingStartedAtEpochMs =
+        round.timers.hidingStartedAtEpochMs ?? params.nowMs;
+      timers.hidingEndsAtEpochMs =
+        round.timers.hidingEndsAtEpochMs ?? params.nowMs;
+      timers.hidingDurationSec = round.timers.hidingDurationSec ?? 60;
+      timers.seekingStartedAtEpochMs =
+        round.timers.seekingStartedAtEpochMs ?? params.nowMs;
+      return stripUndefined({
+        ...round,
+        phase: 'seeking',
+        timers,
+        updatedAtEpochMs: params.nowMs,
+      });
+
+    case 'endgame':
+      timers.hidingStartedAtEpochMs =
+        round.timers.hidingStartedAtEpochMs ?? params.nowMs;
+      timers.hidingEndsAtEpochMs =
+        round.timers.hidingEndsAtEpochMs ?? params.nowMs;
+      timers.hidingDurationSec = round.timers.hidingDurationSec ?? 60;
+      timers.seekingStartedAtEpochMs =
+        round.timers.seekingStartedAtEpochMs ?? params.nowMs;
+      timers.endgameStartedAtEpochMs = params.nowMs;
+      return stripUndefined({
+        ...round,
+        phase: 'endgame',
+        timers,
+        updatedAtEpochMs: params.nowMs,
+      });
+
+    case 'found': {
+      const seekingStart =
+        round.timers.seekingStartedAtEpochMs ?? params.nowMs;
+      const seekingPausedSec = round.timers.seekingPausedSec ?? 0;
+      const finalRawHidingSec = Math.max(
+        0,
+        Math.floor((params.nowMs - seekingStart - seekingPausedSec * 1000) / 1000),
+      );
+      timers.hidingStartedAtEpochMs =
+        round.timers.hidingStartedAtEpochMs ?? params.nowMs;
+      timers.hidingEndsAtEpochMs =
+        round.timers.hidingEndsAtEpochMs ?? params.nowMs;
+      timers.hidingDurationSec = round.timers.hidingDurationSec ?? 60;
+      timers.seekingStartedAtEpochMs = seekingStart;
+      timers.endgameStartedAtEpochMs =
+        round.timers.endgameStartedAtEpochMs ?? params.nowMs;
+      timers.foundAtEpochMs = params.nowMs;
+      return stripUndefined({
+        ...round,
+        phase: 'found',
+        finalRawHidingSec,
+        timers,
+        updatedAtEpochMs: params.nowMs,
+      });
+    }
+  }
+}
+
+/** Dev Test Mode ONLY: immediately expires the current Prep or Hiding countdown. */
+export function applyDevExpireTimer(
+  round: RoundDocWire,
+  params: { nowMs: number },
+): RoundDocWire {
+  const timers: RoundTimersWire = { ...round.timers };
+  delete timers.pausedAtEpochMs;
+  if (round.phase === 'prep') {
+    timers.prepEndsAtEpochMs = params.nowMs - 1000;
+  } else if (round.phase === 'hiding') {
+    timers.hidingEndsAtEpochMs = params.nowMs - 1000;
+  }
+  return stripUndefined({
+    ...round,
+    timers,
+    updatedAtEpochMs: params.nowMs,
+  });
+}
+
+/** Dev Test Mode ONLY: clears any locked Hiding Zone station & coordinates. */
+export function applyDevClearHidingZone(
+  round: RoundDocWire,
+  privateState: HiderPrivateStateWire,
+  params: { nowMs: number },
+): { round: RoundDocWire; privateState: HiderPrivateStateWire } {
+  const cleanedRound: RoundDocWire = {
+    ...round,
+    hidingZoneLocked: false,
+    updatedAtEpochMs: params.nowMs,
+  };
+  delete cleanedRound.hidingZoneLockedAtEpochMs;
+
+  return {
+    round: stripUndefined(cleanedRound),
+    privateState: stripUndefined({
+      hiderUid: round.hiderUid,
+      zoneRadiusMeters: round.zoneRadiusMeters,
+      updatedAtEpochMs: params.nowMs,
+    }),
+  };
+}
+
+/** Dev Test Mode ONLY: transfers Hider ownership to [newHiderUid]. */
+export function applyDevSwapHider(
+  round: RoundDocWire,
+  privateState: HiderPrivateStateWire,
+  params: { newHiderUid: string; allPlayerUids: string[]; nowMs: number },
+): { round: RoundDocWire; privateState: HiderPrivateStateWire } {
+  return {
+    round: stripUndefined({
+      ...round,
+      hiderUid: params.newHiderUid,
+      seekerUids: params.allPlayerUids.filter((id) => id !== params.newHiderUid),
+      updatedAtEpochMs: params.nowMs,
+    }),
+    privateState: stripUndefined({
+      ...privateState,
+      hiderUid: params.newHiderUid,
+      updatedAtEpochMs: params.nowMs,
+    }),
+  };
+}

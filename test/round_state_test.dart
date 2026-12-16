@@ -42,6 +42,7 @@ class _TestRoundGameRepo implements GameRepository {
     required String unitSystem,
     required AnsweringPolicy answeringPolicy,
     required bool etaDefaultEnabled,
+    bool isDevMode = false,
     required String hostDisplayName,
     String? hostPhotoUrl,
   }) => throw UnimplementedError();
@@ -60,6 +61,9 @@ class _TestRoundGameRepo implements GameRepository {
     String? targetUid,
     List<String>? rotationOrder,
   }) async {}
+
+  @override
+  Future<void> deleteGames(List<String> gameIds) async {}
 
   @override
   Future<AreaPack?> loadAreaPackSnapshot(String storagePath) async => _areaPack;
@@ -222,6 +226,58 @@ class _InMemoryRoundRepo implements RoundRepository {
 
   @override
   Future<void> abandonGame({required String gameId}) async {}
+
+  @override
+  Future<void> devSetPhase({
+    required String gameId,
+    required RoundPhase targetPhase,
+    int? devDurationSec,
+  }) async {
+    round = RoundState(
+      roundId: round.roundId,
+      roundNumber: round.roundNumber,
+      hiderUid: round.hiderUid,
+      seekerUids: round.seekerUids,
+      phase: targetPhase,
+      scale: round.scale,
+      unitSystem: round.unitSystem,
+      zoneRadiusMeters: round.zoneRadiusMeters,
+      startStationId: round.startStationId,
+      startStationName: round.startStationName,
+      hidingZoneLocked: round.hidingZoneLocked,
+      timers: RoundTimers(
+        prepStartedAtEpochMs: nowMs,
+        prepEndsAtEpochMs: nowMs + 600_000,
+        hidingStartedAtEpochMs: targetPhase == RoundPhase.prep ? null : nowMs,
+        hidingEndsAtEpochMs:
+            targetPhase == RoundPhase.hiding ? nowMs + (devDurationSec ?? 60) * 1000 : null,
+        seekingStartedAtEpochMs:
+            (targetPhase == RoundPhase.seeking ||
+                    targetPhase == RoundPhase.endgame ||
+                    targetPhase == RoundPhase.found)
+                ? nowMs
+                : null,
+        totalPausedSec: 0,
+        seekingPausedSec: 0,
+      ),
+    );
+    _roundCtrl.add(round);
+  }
+
+  @override
+  Future<void> devSwapRole({
+    required String gameId,
+    required String targetUid,
+  }) async {}
+
+  @override
+  Future<void> devExpireTimer({required String gameId}) async {}
+
+  @override
+  Future<void> devClearZone({required String gameId}) async {}
+
+  @override
+  Future<void> devResetRound({required String gameId}) async {}
 
   Future<void> dispose() async {
     await _roundCtrl.close();
@@ -824,10 +880,207 @@ void main() {
         expect(roundRepo.seekerSubscribedToPrivate, isFalse);
         expect(capturedConfig!.circles, isEmpty);
         expect(find.textContaining('Lonsdale Quay'), findsNothing);
+        expect(find.byIcon(Icons.build_circle_outlined), findsNothing);
         expect(
           find.text('Hiding Zone Locked (private to Hider).'),
           findsOneWidget,
         );
+      },
+    );
+
+    test('GameSession enforces 24h lobby expiry and solo dev start rules', () {
+      const nowMs = 10_000_000_000;
+      const baseSummary = AreaPackSummary(
+        sourcePackId: 'ns',
+        name: 'North Shore',
+        regionId: 'lower_mainland_bc',
+        stationCount: 1,
+        areaSqKm: 100,
+        municipalityCount: 1,
+        poiCount: 0,
+      );
+      const cardSummary = CardPackSummary(
+        sourcePackId: 'c1',
+        name: 'Base',
+        includesExpansion1: false,
+        totalCardCopies: 100,
+      );
+      const paths = GameSnapshotPaths(areaPackPath: 'a', cardPackPath: 'c');
+      const soloPlayer = [
+        GamePlayer(
+          uid: 'u_host',
+          displayName: 'Scott',
+          role: PlayerRole.hider,
+          joinedAtEpochMs: 1,
+        ),
+      ];
+
+      final normalSolo = GameSession(
+        gameId: 'g_norm',
+        roomCode: 'AAAAAA',
+        hostUid: 'u_host',
+        status: GameStatus.lobby,
+        phase: 'lobby',
+        roundNumber: 1,
+        scale: GameScale.small,
+        unitSystem: 'metric',
+        etaDefaultEnabled: false,
+        isDevMode: false,
+        answeringPolicy: AnsweringPolicy(),
+        currentHiderUid: 'u_host',
+        playerUids: ['u_host'],
+        rotationOrder: ['u_host'],
+        players: soloPlayer,
+        areaPackSummary: baseSummary,
+        cardPackSummary: cardSummary,
+        snapshotPaths: paths,
+        updatedAtEpochMs: nowMs - const Duration(hours: 25).inMilliseconds,
+      );
+      expect(normalSolo.canStart, isFalse);
+      expect(normalSolo.isVisibleOnHome(nowEpochMs: nowMs), isFalse);
+
+      final devSolo = GameSession(
+        gameId: 'g_dev',
+        roomCode: 'BBBBBB',
+        hostUid: 'u_host',
+        status: GameStatus.lobby,
+        phase: 'lobby',
+        roundNumber: 1,
+        scale: GameScale.small,
+        unitSystem: 'metric',
+        etaDefaultEnabled: false,
+        isDevMode: true,
+        answeringPolicy: AnsweringPolicy(),
+        currentHiderUid: 'u_host',
+        playerUids: ['u_host'],
+        rotationOrder: ['u_host'],
+        players: soloPlayer,
+        areaPackSummary: baseSummary,
+        cardPackSummary: cardSummary,
+        snapshotPaths: paths,
+        updatedAtEpochMs: nowMs - const Duration(hours: 2).inMilliseconds,
+      );
+      expect(devSolo.canStart, isTrue);
+      expect(devSolo.isVisibleOnHome(nowEpochMs: nowMs), isTrue);
+    });
+
+    testWidgets(
+      'Host Dev Tools toggles Preview as Seeker and rewinds step cleanly',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(412, 915));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        final region = (await _FakeRegionRepo().loadRegion('lower_mainland_bc'))!;
+        final areaPack = AreaPackTemplates.northShoreOnly(
+          ownerUid: 'u_hider',
+          region: region,
+        );
+        final roundRepo = _InMemoryRoundRepo(
+          round: const RoundState(
+            roundId: 'round_1',
+            roundNumber: 1,
+            hiderUid: 'u_hider',
+            seekerUids: ['u_seeker'],
+            phase: RoundPhase.seeking,
+            scale: GameScale.small,
+            unitSystem: 'metric',
+            zoneRadiusMeters: 500,
+            hidingZoneLocked: true,
+            timers: RoundTimers(
+              prepStartedAtEpochMs: 900_000,
+              prepEndsAtEpochMs: 1_500_000,
+              seekingStartedAtEpochMs: 970_000,
+            ),
+          ),
+          hiderPrivate: const HiderPrivateState(
+            hiderUid: 'u_hider',
+            chosenStationId: 'hub_lonsdale',
+            chosenStationName: 'Lonsdale Quay',
+            zoneCenterLat: 49.3105,
+            zoneCenterLng: -123.0835,
+            zoneRadiusMeters: 500,
+          ),
+        );
+        addTearDown(roundRepo.dispose);
+
+        final devSession = GameSession(
+          gameId: 'g_dev_1',
+          roomCode: 'DEV123',
+          hostUid: 'u_hider',
+          status: GameStatus.active,
+          phase: 'seeking',
+          roundNumber: 1,
+          currentRoundId: 'round_1',
+          scale: GameScale.small,
+          unitSystem: 'metric',
+          etaDefaultEnabled: false,
+          isDevMode: true,
+          answeringPolicy: const AnsweringPolicy(),
+          currentHiderUid: 'u_hider',
+          playerUids: const ['u_hider', 'u_seeker'],
+          rotationOrder: const ['u_hider', 'u_seeker'],
+          players: buildSession().players,
+          areaPackSummary: buildSession().areaPackSummary,
+          cardPackSummary: buildSession().cardPackSummary,
+          snapshotPaths: buildSession().snapshotPaths,
+        );
+
+        GameMapSurfaceConfig? capturedConfig;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              authRepositoryProvider.overrideWithValue(
+                _StaticAuthRepo(
+                  const UserProfile(
+                    uid: 'u_hider',
+                    displayName: 'Scott',
+                    email: 'scott@example.com',
+                    providerIds: ['google.com'],
+                  ),
+                ),
+              ),
+              gameRepositoryProvider.overrideWithValue(
+                _TestRoundGameRepo(devSession, areaPack),
+              ),
+              regionRepositoryProvider.overrideWithValue(_FakeRegionRepo()),
+              gtfsRepositoryProvider.overrideWithValue(_FakeGtfsRepo()),
+              roundRepositoryProvider.overrideWithValue(roundRepo),
+              serverClockOffsetProvider.overrideWith((ref) => Stream.value(0)),
+              clockTickEpochMsProvider.overrideWith(
+                (ref) => Stream.value(1_000_000),
+              ),
+              unclutteredMapStyleProvider.overrideWith((ref) => '[]'),
+              gameMapSurfaceBuilderProvider.overrideWithValue((context, cfg) {
+                capturedConfig = cfg;
+                return const ColoredBox(color: Color(0xFF9EC6DC));
+              }),
+            ],
+            child: const MaterialApp(
+              home: ActiveGameShellScreen(gameId: 'g_dev_1'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(capturedConfig!.circles.length, 1);
+        expect(find.byIcon(Icons.build_circle_outlined), findsOneWidget);
+
+        // Open Host Dev Tools and toggle Preview as Seeker.
+        await tester.tap(find.byIcon(Icons.build_circle_outlined));
+        await tester.pumpAndSettle();
+        expect(find.text('HOST DEV TOOLS'), findsOneWidget);
+        await tester.tap(find.text('Preview as Seeker (Local Only)'));
+        await tester.pumpAndSettle();
+
+        expect(capturedConfig!.circles, isEmpty);
+        expect(find.textContaining('Lonsdale Quay'), findsNothing);
+        expect(find.text('PREVIEWING AS SEEKER (Local Only)'), findsOneWidget);
+
+        // Tap 1 Prep pill directly to rewind back to Step 1.
+        await tester.tap(find.text('1 Prep'));
+        await tester.pumpAndSettle();
+        expect(find.text('STEP 1/5'), findsOneWidget);
       },
     );
   });

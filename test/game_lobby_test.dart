@@ -63,6 +63,7 @@ class _InMemoryGameRepository implements GameRepository {
     required String unitSystem,
     required AnsweringPolicy answeringPolicy,
     required bool etaDefaultEnabled,
+    bool isDevMode = false,
     required String hostDisplayName,
     String? hostPhotoUrl,
   }) async {
@@ -81,6 +82,7 @@ class _InMemoryGameRepository implements GameRepository {
       scale: scale,
       unitSystem: unitSystem,
       etaDefaultEnabled: etaDefaultEnabled,
+      isDevMode: isDevMode,
       answeringPolicy: answeringPolicy,
       currentHiderUid: 'u_host',
       playerUids: const ['u_host'],
@@ -258,6 +260,14 @@ class _InMemoryGameRepository implements GameRepository {
   }
 
   @override
+  Future<void> deleteGames(List<String> gameIds) async {
+    for (final id in gameIds) {
+      _games.remove(id);
+    }
+    _userGamesCtrl.add(_games.values.toList());
+  }
+
+  @override
   Future<AreaPack?> loadAreaPackSnapshot(String storagePath) async =>
       _areaSnapshots[storagePath];
 }
@@ -412,6 +422,28 @@ class _FakeLobbyRoundRepo implements RoundRepository {
 
   @override
   Future<void> abandonGame({required String gameId}) async {}
+
+  @override
+  Future<void> devSetPhase({
+    required String gameId,
+    required RoundPhase targetPhase,
+    int? devDurationSec,
+  }) async {}
+
+  @override
+  Future<void> devSwapRole({
+    required String gameId,
+    required String targetUid,
+  }) async {}
+
+  @override
+  Future<void> devExpireTimer({required String gameId}) async {}
+
+  @override
+  Future<void> devClearZone({required String gameId}) async {}
+
+  @override
+  Future<void> devResetRound({required String gameId}) async {}
 }
 
 void main() {
@@ -472,6 +504,8 @@ void main() {
 
       expect(find.text('Host Game Room'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Create Room'), 200);
+      await tester.ensureVisible(find.text('Create Room'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Create Room'));
       await tester.pumpAndSettle();
 

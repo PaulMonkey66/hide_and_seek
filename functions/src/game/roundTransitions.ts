@@ -1,8 +1,17 @@
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
-import type { GamePlayerWire, GameScaleWire, UnitSystemWire } from './gameLobbyLogic';
+import {
+  assignHider,
+  type GamePlayerWire,
+  type GameScaleWire,
+  type UnitSystemWire,
+} from './gameLobbyLogic';
 import {
   applyBeginSeeking,
+  applyDevClearHidingZone,
+  applyDevExpireTimer,
+  applyDevSetPhase,
+  applyDevSwapHider,
   applyLockHidingZone,
   applyMarkFound,
   applyPauseRound,
@@ -15,9 +24,17 @@ import {
   type CompletedRoundSummaryWire,
   type HiderPrivateStateWire,
   type RoundDocWire,
+  type RoundPhaseWire,
 } from './roundLogic';
 
 const VALID_SCALES = new Set<GameScaleWire>(['small', 'medium', 'large']);
+const VALID_PHASES = new Set<RoundPhaseWire>([
+  'prep',
+  'hiding',
+  'seeking',
+  'endgame',
+  'found',
+]);
 
 /**
  * Firebase Callable (`roundTransition`): server-authoritative round lifecycle
@@ -143,6 +160,21 @@ export const roundTransition = onCall(
           throw new HttpsError(
             'permission-denied',
             'Only the current Hider can lock the Hiding Zone.',
+          );
+        }
+      };
+
+      const requireDevHost = () => {
+        if (gameData.isDevMode !== true) {
+          throw new HttpsError(
+            'permission-denied',
+            'Developer controls are only enabled in Developer Test Mode games.',
+          );
+        }
+        if (uid !== hostUid) {
+          throw new HttpsError(
+            'permission-denied',
+            'Only the room host can use Developer Test Mode controls.',
           );
         }
       };
@@ -300,6 +332,94 @@ export const roundTransition = onCall(
             gameUpdates.status = 'abandoned';
             gameUpdates.phase = 'abandoned';
             gameUpdates.endedAtEpochMs = nowMs;
+            break;
+          }
+
+          case 'dev_set_phase': {
+            requireDevHost();
+            const rawTarget = String(payload.targetPhase ?? '').trim() as RoundPhaseWire;
+            if (!VALID_PHASES.has(rawTarget)) {
+              throw new HttpsError(
+                'invalid-argument',
+                `Invalid targetPhase: ${rawTarget}`,
+              );
+            }
+            const devDurationRaw = payload.devDurationSec;
+            const durationSec =
+              typeof devDurationRaw === 'number' && Number.isFinite(devDurationRaw)
+                ? devDurationRaw
+                : undefined;
+            roundDoc = applyDevSetPhase(roundDoc, {
+              targetPhase: rawTarget,
+              nowMs,
+              durationSec,
+            });
+            writeRound = true;
+            gameUpdates.status = 'active';
+            gameUpdates.phase = roundDoc.phase;
+            break;
+          }
+
+          case 'dev_swap_role': {
+            requireDevHost();
+            const targetUid = String(payload.targetUid ?? '').trim();
+            if (!playerUids.includes(targetUid)) {
+              throw new HttpsError(
+                'invalid-argument',
+                'Selected player is not in this game.',
+              );
+            }
+            const updatedPlayers = assignHider(players, targetUid);
+            const swapped = applyDevSwapHider(roundDoc, privateDoc, {
+              newHiderUid: targetUid,
+              allPlayerUids: playerUids,
+              nowMs,
+            });
+            roundDoc = swapped.round;
+            privateDoc = swapped.privateState;
+            writeRound = true;
+            writePrivate = true;
+            gameUpdates.players = updatedPlayers;
+            gameUpdates.currentHiderUid = targetUid;
+            break;
+          }
+
+          case 'dev_expire_timer': {
+            requireDevHost();
+            roundDoc = applyDevExpireTimer(roundDoc, { nowMs });
+            writeRound = true;
+            gameUpdates.status = 'active';
+            break;
+          }
+
+          case 'dev_clear_zone': {
+            requireDevHost();
+            const cleared = applyDevClearHidingZone(roundDoc, privateDoc, {
+              nowMs,
+            });
+            roundDoc = cleared.round;
+            privateDoc = cleared.privateState;
+            writeRound = true;
+            writePrivate = true;
+            break;
+          }
+
+          case 'dev_reset_round': {
+            requireDevHost();
+            const fresh = createInitialRoundDocs({
+              roundNumber,
+              hiderUid: roundDoc.hiderUid,
+              seekerUids: roundDoc.seekerUids,
+              scale,
+              unitSystem,
+              nowMs,
+            });
+            roundDoc = fresh.roundDoc;
+            privateDoc = fresh.hiderPrivateDoc;
+            writeRound = true;
+            writePrivate = true;
+            gameUpdates.status = 'active';
+            gameUpdates.phase = 'prep';
             break;
           }
 

@@ -88,8 +88,8 @@ Analyze this workspace—specifically PROJECT_LOG.md, IMPLEMENTATION_PLAN.md, JE
 | **Default Unit System** | `metric` (Lower Mainland, BC) | Step 1 |
 | **Saved Dev Area Pack IDs** | User-scoped via `areaPacks/{packId}` (`North Shore Only`, `Vancouver Only`, `Metro Vancouver` templates live) | Step 8 |
 | **Saved Dev Card Pack IDs** | User-scoped via `cardPacks/{packId}` (`Card Pack Builder` live) | Step 4 |
-| **Last Completed Step & Commit** | `Step 11 (v0.11.1+20)` — Round State Machine, Single Broadcast Clock, Pause/Rest Period, Private Zone Zoom & 5-Step Workflow UX | Step 11 |
-| **Known Device / Env Notes** | `v0.11.1+20` installed & launched on Pixel 9 Pro XL (`4A181FDAS002ED`); Cloud Functions `roundTransition`, `createGame`, `joinGame`, `updateLobbyAndStart`, `getStopDepartures` & `getTransitEta` live in `us-central1`; `firestore.rules` updated with `exists(...)` guard for `rounds/{roundId}/hiderPrivate/`; `46/46` Flutter tests + `18/18` Vitest + `9/9` pytest clean | Step 11 |
+| **Last Completed Step & Commit** | `Step 11 (v0.11.2+21)` — Home Archive/Delete/Clean-Up, 24h Lobby Expiry & Host-Only Developer Test Mode (`Dev Tools`) | Step 11 |
+| **Known Device / Env Notes** | `v0.11.2+21` built & pushed; Cloud Functions `deleteGame`, `roundTransition`, `createGame`, `joinGame`, `updateLobbyAndStart`, `getStopDepartures` & `getTransitEta` live in `us-central1`; `48/48` Flutter tests + `19/19` Vitest + `9/9` pytest clean | Step 11 |
 
 ---
 

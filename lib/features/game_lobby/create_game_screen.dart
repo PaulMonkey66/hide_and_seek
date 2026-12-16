@@ -41,6 +41,7 @@ class _CreateGameScreenState extends ConsumerState<CreateGameScreen> {
     'tentacles': null,
   };
   bool _etaDefaultEnabled = false;
+  bool _isDevMode = false;
   bool _submitting = false;
   String? _errorText;
 
@@ -175,6 +176,7 @@ class _CreateGameScreenState extends ConsumerState<CreateGameScreen> {
         unitSystem: _unitSystem,
         answeringPolicy: policy,
         etaDefaultEnabled: _etaDefaultEnabled,
+        isDevMode: _isDevMode,
         hostDisplayName: profile?.displayName ?? 'Host',
         hostPhotoUrl: profile?.photoUrl,
       );
@@ -448,6 +450,28 @@ class _CreateGameScreenState extends ConsumerState<CreateGameScreen> {
                   subtitle: Text(
                     'Players can toggle ETA ON/OFF anytime on the map.',
                     style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                Card(
+                  margin: const EdgeInsets.only(top: 6),
+                  child: SwitchListTile(
+                    value: _isDevMode,
+                    onChanged: (v) => setState(() => _isDevMode = v),
+                    secondary: const Icon(
+                      Icons.build_circle_outlined,
+                      color: JetLagColors.expansionPurple,
+                    ),
+                    title: Text(
+                      'Developer Test Mode',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'Host-only tools: solo 1-player start, jump/rewind steps, role swap & Seeker preview. Excluded from real stats.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ),
                 ),
                 if (_errorText != null) ...[

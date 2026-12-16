@@ -24,6 +24,7 @@ abstract class GameRepository {
     required String unitSystem,
     required AnsweringPolicy answeringPolicy,
     required bool etaDefaultEnabled,
+    bool isDevMode = false,
     required String hostDisplayName,
     String? hostPhotoUrl,
   });
@@ -40,6 +41,8 @@ abstract class GameRepository {
     String? targetUid,
     List<String>? rotationOrder,
   });
+
+  Future<void> deleteGames(List<String> gameIds);
 
   Future<AreaPack?> loadAreaPackSnapshot(String storagePath);
 }
@@ -77,12 +80,7 @@ class FirebaseGameRepository implements GameRepository {
         .map((snap) {
           final games = snap.docs
               .map((doc) => GameSession.fromJson(doc.id, doc.data()))
-              .where(
-                (g) =>
-                    g.status == GameStatus.lobby ||
-                    g.status == GameStatus.active ||
-                    g.status == GameStatus.paused,
-              )
+              .where((g) => g.isVisibleOnHome())
               .toList();
           games.sort(
             (a, b) => b.updatedAtEpochMs.compareTo(a.updatedAtEpochMs),
@@ -109,6 +107,7 @@ class FirebaseGameRepository implements GameRepository {
     required String unitSystem,
     required AnsweringPolicy answeringPolicy,
     required bool etaDefaultEnabled,
+    bool isDevMode = false,
     required String hostDisplayName,
     String? hostPhotoUrl,
   }) async {
@@ -120,6 +119,7 @@ class FirebaseGameRepository implements GameRepository {
       'unitSystem': unitSystem,
       'answeringPolicy': answeringPolicy.toJson(),
       'etaDefaultEnabled': etaDefaultEnabled,
+      'isDevMode': isDevMode,
       'hostDisplayName': hostDisplayName,
       'hostPhotoUrl': ?hostPhotoUrl,
     });
@@ -164,6 +164,13 @@ class FirebaseGameRepository implements GameRepository {
       'targetUid': ?targetUid,
       'rotationOrder': ?rotationOrder,
     });
+  }
+
+  @override
+  Future<void> deleteGames(List<String> gameIds) async {
+    if (gameIds.isEmpty) return;
+    final callable = _fn.httpsCallable('deleteGame');
+    await callable.call<Map<String, dynamic>>({'gameIds': gameIds});
   }
 
   @override

@@ -75,6 +75,7 @@ class _ShellFakeGameRepository implements GameRepository {
     required String unitSystem,
     required AnsweringPolicy answeringPolicy,
     required bool etaDefaultEnabled,
+    bool isDevMode = false,
     required String hostDisplayName,
     String? hostPhotoUrl,
   }) => throw UnimplementedError();
@@ -93,6 +94,9 @@ class _ShellFakeGameRepository implements GameRepository {
     String? targetUid,
     List<String>? rotationOrder,
   }) async {}
+
+  @override
+  Future<void> deleteGames(List<String> gameIds) async {}
 
   @override
   Future<AreaPack?> loadAreaPackSnapshot(String storagePath) async => null;
@@ -224,8 +228,8 @@ void main() {
     expect(find.text('SCOTT BESSE'), findsOneWidget);
     expect(find.text('CAREER STATS'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('v0.11.1+20'), 150);
-    expect(find.text('v0.11.1+20'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('v0.11.2+21'), 150);
+    expect(find.text('v0.11.2+21'), findsOneWidget);
 
     await tester.tap(find.text('Live Map'));
     await tester.pumpAndSettle();
@@ -292,7 +296,7 @@ void main() {
     expect(find.text('AREA PACK CURATOR STUDIO'), findsOneWidget);
     expect(find.text('SAVED AREA PACKS'), findsOneWidget);
     expect(find.text('Scott Besse'), findsOneWidget);
-    expect(find.text('v0.11.1+20'), findsOneWidget);
+    expect(find.text('v0.11.2+21'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.style_outlined));
     await tester.pumpAndSettle();

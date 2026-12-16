@@ -104,15 +104,28 @@ export function sanitizeAnsweringPolicy(raw: unknown): AnsweringPolicyWire {
   };
 }
 
-/** Validates 2–4 total players with exactly 1 Hider and 1–3 Seekers. */
-export function validateStartRoundPlayers(players: GamePlayerWire[]): void {
-  if (players.length < 2 || players.length > 4) {
-    throw new Error('Round requires 2 to 4 players (1 Hider + 1–3 Seekers).');
+/** Validates player counts & roles (1–4 in dev test mode; 2–4 in normal games). */
+export function validateStartRoundPlayers(
+  players: GamePlayerWire[],
+  options?: { allowSoloDev?: boolean },
+): void {
+  const minPlayers = options?.allowSoloDev ? 1 : 2;
+  if (players.length < minPlayers || players.length > 4) {
+    throw new Error(
+      options?.allowSoloDev
+        ? 'Dev round requires 1 to 4 players.'
+        : 'Round requires 2 to 4 players (1 Hider + 1–3 Seekers).',
+    );
   }
   const hiders = players.filter((p) => p.role === 'hider');
   const seekers = players.filter((p) => p.role === 'seeker');
-  if (hiders.length !== 1 || seekers.length < 1 || seekers.length > 3) {
-    throw new Error('Round must have exactly 1 Hider and 1–3 Seekers.');
+  const minSeekers = options?.allowSoloDev ? 0 : 1;
+  if (hiders.length !== 1 || seekers.length < minSeekers || seekers.length > 3) {
+    throw new Error(
+      options?.allowSoloDev
+        ? 'Dev round must have exactly 1 Hider and 0–3 Seekers.'
+        : 'Round must have exactly 1 Hider and 1–3 Seekers.',
+    );
   }
 }
 

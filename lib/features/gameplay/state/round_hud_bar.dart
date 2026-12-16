@@ -25,6 +25,7 @@ class RoundHudBar extends StatelessWidget {
     this.onTogglePause,
     this.onTriggerEndgame,
     this.onMarkFound,
+    this.onDevJumpPhase,
   });
 
   final GameSession session;
@@ -44,6 +45,7 @@ class RoundHudBar extends StatelessWidget {
   final VoidCallback? onTogglePause;
   final VoidCallback? onTriggerEndgame;
   final VoidCallback? onMarkFound;
+  final void Function(RoundPhase targetPhase)? onDevJumpPhase;
 
   bool get _isHider => myRole == PlayerRole.hider;
   bool get _canControlStart => isHost || _isHider;
@@ -195,7 +197,10 @@ class RoundHudBar extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            _PhaseStepperStrip(activeStep: _stepIndex),
+            _PhaseStepperStrip(
+              activeStep: _stepIndex,
+              onStepTap: isBusy ? null : onDevJumpPhase,
+            ),
             const SizedBox(height: 8),
             Text(
               _roleGuidanceText(),
@@ -468,9 +473,10 @@ class RoundHudBar extends StatelessWidget {
 }
 
 class _PhaseStepperStrip extends StatelessWidget {
-  const _PhaseStepperStrip({required this.activeStep});
+  const _PhaseStepperStrip({required this.activeStep, this.onStepTap});
 
   final int activeStep;
+  final void Function(RoundPhase phase)? onStepTap;
 
   static const _labels = <String>[
     '1 Prep',
@@ -486,34 +492,40 @@ class _PhaseStepperStrip extends StatelessWidget {
       children: [
         for (var i = 0; i < _labels.length; i++) ...[
           Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              decoration: BoxDecoration(
-                color: (i + 1) == activeStep
-                    ? JetLagColors.midnightNavy
-                    : (i + 1) < activeStep
-                    ? JetLagColors.measuringGreen.withValues(alpha: 0.16)
-                    : JetLagColors.trayOffWhite,
-                borderRadius: BorderRadius.circular(3),
-                border: Border.all(
+            child: InkWell(
+              onTap: onStepTap == null
+                  ? null
+                  : () => onStepTap!(RoundPhase.values[i]),
+              borderRadius: BorderRadius.circular(3),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                decoration: BoxDecoration(
                   color: (i + 1) == activeStep
                       ? JetLagColors.midnightNavy
-                      : JetLagColors.midnightNavy.withValues(alpha: 0.12),
+                      : (i + 1) < activeStep
+                      ? JetLagColors.measuringGreen.withValues(alpha: 0.16)
+                      : JetLagColors.trayOffWhite,
+                  borderRadius: BorderRadius.circular(3),
+                  border: Border.all(
+                    color: (i + 1) == activeStep
+                        ? JetLagColors.midnightNavy
+                        : JetLagColors.midnightNavy.withValues(alpha: 0.12),
+                  ),
                 ),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                _labels[i],
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.montserrat(
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w800,
-                  color: (i + 1) == activeStep
-                      ? JetLagColors.cardPureWhite
-                      : JetLagColors.midnightNavy.withValues(
-                          alpha: (i + 1) < activeStep ? 0.9 : 0.55,
-                        ),
+                alignment: Alignment.center,
+                child: Text(
+                  _labels[i],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w800,
+                    color: (i + 1) == activeStep
+                        ? JetLagColors.cardPureWhite
+                        : JetLagColors.midnightNavy.withValues(
+                            alpha: (i + 1) < activeStep ? 0.9 : 0.55,
+                          ),
+                  ),
                 ),
               ),
             ),

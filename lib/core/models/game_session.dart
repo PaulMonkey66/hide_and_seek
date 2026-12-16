@@ -334,6 +334,7 @@ class GameSession {
     required this.scale,
     required this.unitSystem,
     required this.etaDefaultEnabled,
+    this.isDevMode = false,
     required this.answeringPolicy,
     required this.currentHiderUid,
     required this.playerUids,
@@ -360,6 +361,7 @@ class GameSession {
   final GameScale scale;
   final String unitSystem;
   final bool etaDefaultEnabled;
+  final bool isDevMode;
   final AnsweringPolicy answeringPolicy;
   final String currentHiderUid;
   final List<String> playerUids;
@@ -401,12 +403,32 @@ class GameSession {
     final hiderCount = players.where((p) => p.role == PlayerRole.hider).length;
     final seekerCount =
         players.where((p) => p.role == PlayerRole.seeker).length;
+    final minPlayers = isDevMode ? 1 : 2;
+    final minSeekers = isDevMode ? 0 : 1;
     return status == GameStatus.lobby &&
-        players.length >= 2 &&
+        players.length >= minPlayers &&
         players.length <= 4 &&
         hiderCount == 1 &&
-        seekerCount >= 1 &&
+        seekerCount >= minSeekers &&
         seekerCount <= 3;
+  }
+
+  /// Option 1B: Show lobby/active/paused games on Home while auto-hiding
+  /// unstarted lobbies older than 24 hours so forgotten rooms never pile up.
+  bool isVisibleOnHome({int? nowEpochMs}) {
+    final activeStatus =
+        status == GameStatus.lobby ||
+        status == GameStatus.active ||
+        status == GameStatus.paused;
+    if (!activeStatus) return false;
+    if (status == GameStatus.lobby && updatedAtEpochMs > 0) {
+      final now = nowEpochMs ?? DateTime.now().millisecondsSinceEpoch;
+      const maxLobbyAgeMs = 24 * 60 * 60 * 1000;
+      if (now - updatedAtEpochMs >= maxLobbyAgeMs) {
+        return false;
+      }
+    }
+    return true;
   }
 
   factory GameSession.fromJson(String docId, Map<String, dynamic> json) {
@@ -425,6 +447,7 @@ class GameSession {
       scale: GameScale.fromWire(json['scale']?.toString()),
       unitSystem: (json['unitSystem'] ?? 'metric').toString(),
       etaDefaultEnabled: json['etaDefaultEnabled'] == true,
+      isDevMode: json['isDevMode'] == true,
       answeringPolicy: json['answeringPolicy'] is Map
           ? AnsweringPolicy.fromJson(
               Map<String, dynamic>.from(json['answeringPolicy'] as Map),

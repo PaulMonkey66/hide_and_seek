@@ -9,12 +9,12 @@
 
 | Field | Current Value |
 | :--- | :--- |
-| **Current App Version** | `0.11.1+20` |
-| **Last Completed Step** | **Step 11 (`v0.11.1+20`):** Round State Machine, Single Broadcast Clock, Pause/Rest, Private Zone Zoom & 5-Step UX |
+| **Current App Version** | `0.11.2+21` |
+| **Last Completed Step** | **Step 11 (`v0.11.2+21`):** Home Game Archive/Delete/Clean-Up + Host-Only Developer Test Mode (`Dev Tools`) |
 | **Next Step to Build** | **Step 12:** Background Live GPS Tracking (RTDB), Role-Based Visibility & Offline Breadcrumb Buffering |
-| **Last Installed on Pixel 9 Pro XL** | `v0.11.1+20` (`com.paulmonkey.hideandseek`) installed & launched via USB (`4A181FDAS002ED`) |
+| **Last Installed on Pixel 9 Pro XL** | `v0.11.2+21` (`com.paulmonkey.hideandseek`) installed & launched via USB |
 | **Last Uploaded to TestFlight (iPhone 17 Pro)** | Deferred until Milestone F (Android-first strategy; iOS configs & Apple Sign-In wired) |
-| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 11 polish @ `0.11.1+20`) |
+| **Last GitHub Commit** | `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek` (Step 11.2 @ `0.11.2+21`) |
 | **Open Blockers / Pending User Inputs** | Step 12: Confirm background location ("Allow all the time") when testing live GPS on Pixel 9 Pro XL + Android Tablet (`SM_X820`). |
 
 ---
@@ -68,6 +68,23 @@ Every single code change (whether a full step or a small bugfix) **must** follow
 ---
 
 ## Version History (Newest First)
+
+### v0.11.2+21 — 2026-12-15 — Option 1B Game Clean-Up + Option 2A Host-Only Developer Test Mode
+* **Summary of Changes:**
+  * Implemented **Option 1B (Game Clean-Up)**: added Cloud Function `deleteGame` ([createGame.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/createGame.ts), exported in [index.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/index.ts)) to recursively delete Host-owned `games/{gameId}` + `rounds/` + `hiderPrivate/` subcollections and Cloud Storage snapshots (up to 25 per batch), added `isVisibleOnHome()` 24-hour stale lobby auto-hide in [game_session.dart](file:///c:/Project%20Files/hide_and_seek/lib/core/models/game_session.dart), fixed `paused` routing on Home `Open`, and added `⋮` (`Archive` / `Delete Permanently` / `Leave Room`) + `Clean Up` (`Delete All Dev Games` / `Archive All Hosted`) menus in [mobile_shell_screens.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/home/mobile_shell_screens.dart) & [game_repository.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/game_repository.dart).
+  * Implemented **Option 2A (Host-Only Developer Test Mode)**: added `isDevMode` switch on [create_game_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/create_game_screen.dart), solo 1-player dev start support in [gameLobbyLogic.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/gameLobbyLogic.ts) & [lobby_room_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/lobby_room_screen.dart), pure dev transitions (`applyDevSetPhase`, `applyDevExpireTimer`, `applyDevClearHidingZone`, `applyDevSwapHider`) in [roundLogic.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/roundLogic.ts) and Host-only `dev_set_phase`, `dev_swap_role`, `dev_expire_timer`, `dev_clear_zone`, `dev_reset_round` guards in [roundTransitions.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/roundTransitions.ts).
+  * Built collapsible Host-only `Dev Tools` drawer ([dev_tools_sheet.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/state/dev_tools_sheet.dart)) and tappable 5-step phase jumper pills in [round_hud_bar.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/gameplay/state/round_hud_bar.dart) + [active_game_shell_screen.dart](file:///c:/Project%20Files/hide_and_seek/lib/features/game_lobby/active_game_shell_screen.dart) with local `Preview as Seeker` toggle (`PREVIEWING AS SEEKER` banner), live server Hider reassignment, step rewind/jump, timer expiry shortcut, and round reset.
+  * Updated [gameLobby.test.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/gameLobby.test.ts), [roundTransitions.test.ts](file:///c:/Project%20Files/hide_and_seek/functions/src/game/roundTransitions.test.ts), [round_state_test.dart](file:///c:/Project%20Files/hide_and_seek/test/round_state_test.dart), [game_lobby_test.dart](file:///c:/Project%20Files/hide_and_seek/test/game_lobby_test.dart), [app_shell_test.dart](file:///c:/Project%20Files/hide_and_seek/test/app_shell_test.dart), and bumped app version to `0.11.2+21`.
+* **Files Added / Modified:**
+  * Added: `lib/features/gameplay/state/dev_tools_sheet.dart`.
+  * Modified: `functions/src/game/gameLobbyLogic.ts`, `functions/src/game/roundLogic.ts`, `functions/src/game/createGame.ts`, `functions/src/game/roundTransitions.ts`, `functions/src/index.ts`, `functions/src/game/gameLobby.test.ts`, `functions/src/game/roundTransitions.test.ts`, `lib/core/models/game_session.dart`, `lib/features/game_lobby/game_repository.dart`, `lib/features/home/mobile_shell_screens.dart`, `lib/features/game_lobby/create_game_screen.dart`, `lib/features/game_lobby/lobby_room_screen.dart`, `lib/features/gameplay/state/round_state_provider.dart`, `lib/features/gameplay/state/round_hud_bar.dart`, `lib/features/game_lobby/active_game_shell_screen.dart`, `pubspec.yaml`, `lib/core/widgets/jetlag_hud/version_badge.dart`, `test/app_shell_test.dart`, `test/game_lobby_test.dart`, `test/round_state_test.dart`, `IMPLEMENTATION_PLAN.md`, `PROJECT_LOG.md`.
+* **Verification / Tests Run:**
+  * `npm --prefix functions test`: **19/19 Vitest passed**; `npm --prefix functions run build`: **`tsc` clean**.
+  * `flutter analyze`: **0 issues**; `flutter test`: **48/48 passed**.
+  * `firebase deploy --only functions --force`: **`deleteGame`, `createGame`, `updateLobbyAndStart`, `roundTransition` live**.
+  * `flutter build apk --debug` + USB install/launch on attached Android device(s).
+* **GitHub Backup:** `main` pushed to `https://github.com/PaulMonkey66/hide_and_seek`.
+* **Next Up / Notes for Next Session:** Ready for **Step 12** (Background Live GPS Tracking in RTDB, Role-Based Visibility & Offline Breadcrumb Buffering).
 
 ### v0.11.1+20 — 2026-12-15 — Step 11 Polish: Fix `hiderPrivate` Rule Race, Single Clock, Zone Zoom & 5-Step Workflow UX
 * **Summary of Changes:**

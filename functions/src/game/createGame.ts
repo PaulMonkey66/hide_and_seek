@@ -63,6 +63,7 @@ export const createGame = onCall(
     const unitSystem: UnitSystemWire =
       payload.unitSystem === 'imperial' ? 'imperial' : 'metric';
     const etaDefaultEnabled = payload.etaDefaultEnabled === true;
+    const isDevMode = payload.isDevMode === true;
     const answeringPolicy = sanitizeAnsweringPolicy(payload.answeringPolicy);
 
     const areaSnapshotRaw = payload.areaPackSnapshot;
@@ -168,6 +169,7 @@ export const createGame = onCall(
         scale,
         unitSystem,
         etaDefaultEnabled,
+        isDevMode,
         answeringPolicy,
         currentHiderUid: uid,
         playerUids: [uid],
@@ -458,7 +460,9 @@ export const updateLobbyAndStart = onCall(
             );
           }
           try {
-            validateStartRoundPlayers(players);
+            validateStartRoundPlayers(players, {
+              allowSoloDev: data.isDevMode === true,
+            });
           } catch (e) {
             throw new HttpsError(
               'failed-precondition',
@@ -551,5 +555,70 @@ export const updateLobbyAndStart = onCall(
     });
 
     return { ok: true, gameId, action };
+  },
+);
+
+/**
+ * Firebase Callable (`deleteGame`): permanently deletes up to 25 Host-owned
+ * game documents (plus `rounds/` and `hiderPrivate/` subcollections and
+ * Cloud Storage snapshots) so test or old rooms never clutter Firestore.
+ */
+export const deleteGame = onCall(
+  {
+    region: 'us-central1',
+    invoker: 'public',
+    memory: '256MiB',
+    timeoutSeconds: 30,
+  },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError('unauthenticated', 'Sign-in required.');
+    }
+
+    const uid = request.auth.uid;
+    const payload = (request.data ?? {}) as Record<string, unknown>;
+    const rawIds: string[] = [];
+    if (typeof payload.gameId === 'string' && payload.gameId.trim().length > 0) {
+      rawIds.push(payload.gameId.trim());
+    }
+    if (Array.isArray(payload.gameIds)) {
+      for (const item of payload.gameIds) {
+        const s = String(item ?? '').trim();
+        if (s.length > 0) rawIds.push(s);
+      }
+    }
+    const gameIds = Array.from(new Set(rawIds)).slice(0, 25);
+    if (gameIds.length === 0) {
+      throw new HttpsError(
+        'invalid-argument',
+        'At least one gameId is required.',
+      );
+    }
+
+    const db = getFirestore();
+    const bucket = getStorage().bucket();
+    const deletedIds: string[] = [];
+
+    for (const gameId of gameIds) {
+      const gameRef = db.collection('games').doc(gameId);
+      const snap = await gameRef.get();
+      if (!snap.exists) continue;
+
+      const gameData = snap.data() as Record<string, unknown>;
+      if (String(gameData.hostUid ?? '') !== uid) {
+        throw new HttpsError(
+          'permission-denied',
+          'Only the room host can permanently delete a game.',
+        );
+      }
+
+      await db.recursiveDelete(gameRef);
+      await bucket
+        .deleteFiles({ prefix: `games/${gameId}/` })
+        .catch(() => undefined);
+      deletedIds.push(gameId);
+    }
+
+    return { ok: true, deletedIds };
   },
 );
